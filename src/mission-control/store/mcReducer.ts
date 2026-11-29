@@ -29,6 +29,7 @@ import { freshAttempt } from './missionAttempt';
 import { startedOccurrenceDate } from './occurrenceDay';
 import { expireLapsedSuspensions, setPrivilegeStatus } from './privileges';
 import { stampMissionActivity } from './missionActivity';
+import { windowsASaveOpens } from './settingsSaveRefusal';
 import { isStaleMissionAction } from './staleMissionAction';
 import { adjustedMissionEnd } from './missionEndAdjust';
 import { responsibilityPointChange } from './responsibilityPoint';
@@ -694,32 +695,31 @@ function _mcReducer(state: MCState, action: MCAction): MCState {
     }
 }
 
+/** The actions after which the Cream task is synced into the missions. */
+const SYNCS_CREAM = new Set<MCAction['type']>(['SET_SETTINGS', 'COMPLETE_TASK', 'SET_ACTIVE_MISSION', 'RESET_MISSION',
+    'RESET_MISSION_WITH_TIMER', 'CANCEL_MISSION', 'COMPLETE_MISSION_ROUTINE', 'LOCK_TASK', 'TOGGLE_WHINING', 'ADJUST_MISSION_END']);
+
 // Wrapper ensures invariants are always synced after *any* dispatch
-export function mcReducer(state: MCState, action: MCAction): MCState {
+function reduceAndSync(state: MCState, action: MCAction): MCState {
     // Any start or end stamps lastActiveAt, the scheduler's memory of a run (missionActivity.ts).
     const nextState = stampMissionActivity(state, _mcReducer(state, action), actionInstant(action));
-    
-    const shouldSync = 
-        action.type === 'SET_SETTINGS' ||
-        action.type === 'COMPLETE_TASK' ||
-        action.type === 'SET_ACTIVE_MISSION' ||
-        action.type === 'RESET_MISSION' ||
-        action.type === 'RESET_MISSION_WITH_TIMER' ||
-        action.type === 'CANCEL_MISSION' ||
-        action.type === 'COMPLETE_MISSION_ROUTINE' ||
-        action.type === 'LOCK_TASK' ||
-        action.type === 'TOGGLE_WHINING' ||
-        action.type === 'ADJUST_MISSION_END';
-
-    if (shouldSync) {
-        if (
-            nextState.missions !== state.missions || 
-            nextState.settings !== state.settings || 
-            nextState.creamTaskDaysLeft !== state.creamTaskDaysLeft
-        ) {
-            nextState.missions = syncCreamTask(nextState.missions, nextState.settings, nextState.creamTaskDaysLeft);
-        }
+    if (SYNCS_CREAM.has(action.type) && (nextState.missions !== state.missions
+        || nextState.settings !== state.settings || nextState.creamTaskDaysLeft !== state.creamTaskDaysLeft)) {
+        nextState.missions = syncCreamTask(nextState.missions, nextState.settings, nextState.creamTaskDaysLeft);
     }
     return nextState;
 }
 
+const refusedIn = (state: MCState, action: MCAction, next: MCState): ReturnType<typeof windowsASaveOpens> =>
+    action.type === 'SET_SETTINGS' ? windowsASaveOpens(state, next, Date.parse(actionInstant(action))) : [];
+
+/** The reducer. A Settings save that would open a window for a mission that has not run is refused whole (settingsSaveRefusal.ts). */
+export function mcReducer(state: MCState, action: MCAction): MCState {
+    const next = reduceAndSync(state, action);
+    return refusedIn(state, action, next).length > 0 ? state : next;
+}
+
+/** The windows a Settings save would open for a mission that has not run ([] when allowed, and for any other action). The log and MC Settings ask it too. */
+export function refusedSettingsSave(state: MCState, action: MCAction): ReturnType<typeof windowsASaveOpens> {
+    return action.type === 'SET_SETTINGS' ? refusedIn(state, action, reduceAndSync(state, action)) : [];
+}

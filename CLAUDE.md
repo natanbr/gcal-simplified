@@ -165,6 +165,16 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
   `useMissionScheduler.settings-retime*` tests, `store/occurrenceHandled.test.ts` and
   `activity-stamp-boundary.test.ts`. The scheduler makes the scheduled starts and the phone every other
   start; the only desktop action that ends a run is this logged save.
+  Nor is a Settings save a start on demand (2026-11-29): a save that would open a window for a mission
+  that has not run in it (a never-run evening moved to start a minute ago, a window that closed unseen
+  lengthened open again, also when the same save ends the running mission) is refused whole, by the
+  reducer and the log alike (`refusedSettingsSave`, `mcReducer.ts`, asking `windowsASaveOpens`,
+  `store/settingsSaveRefusal.ts`), and MC Settings stays open and says why (`useSettingsSave.ts`). A
+  window counts as opened when it is open and unrun after the save and was not open and unrun at that
+  same start before (a pending window only lengthened, or a save that changes no time, goes through).
+  Nothing is stored, so no reload or clock change releases it. A start still ahead stays automatic.
+  Guarded by `settings-save-refusal.test.ts`, `useMissionScheduler.save-refusal.test.tsx` and
+  `MCSettingsOverlay.save-refusal.test.tsx`.
   A Stop, a Reset (plain or full), a time adjustment, a whining toggle or a task
   tap naming a mission that is not the running one is refused by the reducer and the log alike
   (`isStaleMissionAction`, `mcReducer.stale-mission-action.test.ts`, `mcReducer.stale-whining-task.test.ts`):

@@ -8,7 +8,7 @@
 // ============================================================
 
 import type { MCState, MCAction, ActivityLogEntry } from '../types';
-import { mcReducer, selectTotalWealth } from './mcReducer';
+import { mcReducer, refusedSettingsSave, selectTotalWealth } from './mcReducer';
 import { isRefusedByShieldLock, shieldSegmentsLeft } from './missionStreak';
 import { bankLogEntry, isBankAction } from './bankLog';
 import { isStaleMissionAction } from './staleMissionAction';
@@ -142,6 +142,7 @@ export function createLogEntry(action: MCAction, state: MCState): ActivityLogEnt
             // PR 170). The reducer's own check, so no speculative pass and no drift.
             const phase = state.activeMission;
             if (phase === 'none' || !reschedulesRunningMission(state, action.settings)) return null;
+            if (refusedSettingsSave(state, action).length > 0) return null; // the reducer's refusal (settingsSaveRefusal.ts)
             const label = phase === 'morning' ? 'Morning' : 'Evening';
             return { id, timestamp: now, icon: '⏹️', message: `${label} mission ended: its start time was changed in Settings`, type: 'mission', colorKey: phase, ...snap() };
         }

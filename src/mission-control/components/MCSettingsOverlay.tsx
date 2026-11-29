@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useMCState, useMCDispatch } from '../store/useMCStore';
+import { useMCState } from '../store/useMCStore';
 import type { MCSettings } from '../types';
 import { REWARDS, clampRewardCost, isRewardEnabled, rewardCost } from '../rewardCatalogue';
 import { useRemoteStatus } from '../contexts/RemoteStatusContext';
@@ -16,6 +16,7 @@ import { LearningProgressPanel } from './progress/LearningProgressPanel';
 import { useLongPress } from '../hooks/useLongPress';
 import { TimeInput } from './TimeInput';
 import { missingTimesHint } from './missingTimesHint';
+import { useSettingsSave } from './useSettingsSave';
 import { RemotePairingPanel } from './RemotePairingPanel';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -212,7 +213,6 @@ interface MCSettingsOverlayProps {
 
 export function MCSettingsOverlay({ open, onClose }: MCSettingsOverlayProps) {
     const state   = useMCState();
-    const dispatch = useMCDispatch();
     const remoteStatus = useRemoteStatus();
 
     // Local draft — only committed on "Save"
@@ -230,10 +230,7 @@ export function MCSettingsOverlay({ open, onClose }: MCSettingsOverlayProps) {
     const timeHint = missingTimesHint(draft.morningStartsAt, draft.eveningStartsAt);
     const timesValid = timeHint === null;
 
-    const save = () => {
-        dispatch({ type: 'SET_SETTINGS', settings: draft });
-        onClose();
-    };
+    const { save, refusedHint } = useSettingsSave(draft, onClose); // refused when it would open a window for a mission that has not run
 
     return (
         <AnimatePresence onExitComplete={() => {}}>
@@ -564,6 +561,7 @@ export function MCSettingsOverlay({ open, onClose }: MCSettingsOverlayProps) {
                                     ⚠️ {timeHint}
                                 </span>
                             )}
+                            {refusedHint && <span data-testid="mc-settings-save-refused" role="alert" style={{ fontSize: 13, fontWeight: 800, color: 'var(--mc-text)' }}>⚠️ {refusedHint}</span>}
                             <motion.button
                                 data-testid="mc-settings-save"
                                 disabled={!timesValid}
