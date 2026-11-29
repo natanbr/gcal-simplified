@@ -57,16 +57,19 @@ manual restart path, not all access to scheduling settings.
 Closed by the owner's decision of 2026-11-13: a Settings save that moves a phase
 which already ran never starts it again as a fresh attempt. The save is stamped
 on the mission (`startsAtChangedAt`) when the run covered its occurrence at the
-old time (it was running, ran at or after the old start, or concluded), and the
-scheduler then counts as run the occurrence of the run's day and the next one
-when the run is nearer its start than the window before it
-(`store/occurrenceHandled.ts`). A phone run that ended before the old window
-covers nothing, so the moved window still starts. Pinned by the
-`useMissionScheduler.settings-retime*` tests and
-`store/occurrenceHandled.test.ts`. Known gap: a move made hours after the run to
-a time early the next day is weighed the same way (an evening missed at 00:30,
-moved at 08:00 to 08:30, skips that 08:30); the phone can start it. The save
-still ends a running mission with no miss (PR 170, open). What it was:
+old time (it was running, ran at or after the old start, concluded, or an earlier
+save kept it: `saveKeepsRun`). The scheduler then counts as run the occurrence of
+the run's day and the next one when the run is nearer its start than the window
+before it (`store/occurrenceHandled.ts`): a 23:30 evening moved at 23:50 to 00:10
+starts nothing that night. A phone run that ended before the old window covers
+nothing, so the moved window still starts. Pinned by the
+`useMissionScheduler.settings-retime*` tests and `store/occurrenceHandled.test.ts`.
+Known gap: the rule weighs the run's last activity, not when the save was made, so
+a move made hours after the run to a time early the next day is weighed the same
+way (an evening missed at 00:30, moved at 08:00 to 08:30, skips that 08:30); the
+phone can start it. Since 2026-11-29 the save says so in the log (see "A save that
+holds back the next occurrence says so", below). The save still ends a running
+mission with no miss (PR 170, open). What it was:
 
 Saving a new start time in MC Settings while a mission runs ends the run with no
 outcome and stamps `lastActiveAt` before the new time. The scheduler then reads
@@ -78,7 +81,7 @@ same-day change of the start time starts nothing, because the scheduler reads
 `lastCompletedOrFailed*Date`; `useRemoteControl.start.test.tsx` pins that. So
 "only the phone starts a retry" holds for desktop gestures, not for this path.
 
-## Known gap: a Settings save as a start on demand (closed 2026-11-15)
+## A Settings save as a start on demand (closed 2026-11-15)
 
 Owner-approved follow-up. A mission that had not run could be started from MC
 Settings: save its start time as a minute ago, or lengthen its duration so a
@@ -90,60 +93,158 @@ opens, one that was not open at that start before, by its start
 (`savedIntoWindows`, written only by `stampMissionActivity`), and
 `occurrenceHandled` counts exactly the window that starts there as handled (an
 entry in the future is ignored until the clock reaches it). The entry records no
-run, so `saveKeepsRun` ignores it. The phone
-start path (SET_ACTIVE_MISSION through REMOTE_ALLOWED_ACTIONS) is unchanged, and a
-start still ahead at the save stays automatic.
+run, so `saveKeepsRun` reads `ranOrConcluded`, never `occurrenceHandled`: otherwise
+a second save moving the start ahead would count the first as a run and the whole
+day would start nothing. The phone start path (SET_ACTIVE_MISSION through
+REMOTE_ALLOWED_ACTIONS) is unchanged, and a start still ahead at the save stays
+automatic. Nothing else is covered: a later day starts as normal, an earlier closed
+window keeps its "skipped" line, and a window already open and pending (behind
+another running mission) that is only lengthened still starts.
 
-The rule is no start into the past, not no start from Settings. Known gaps, each
-an owner decision (most found reviewing PR 209):
-- a start saved one minute ahead still starts a minute later, with a full timer
-  (a time still ahead stays automatic by design);
-- moving an open window that waits behind another running mission to a different
-  open start is recorded, so the scheduler never starts it (the phone can);
-- a save that ends the RUNNING mission (a new start time for it) lets the other
+### How the stamps work (reference)
+
+Three fields on the mission, each written only by `stampMissionActivity`
+(`store/missionActivity.ts`) in the save's own reducer pass, at the action's
+instant, and never cleared (`freshAttempt`, `store/missionAttempt.ts`, must not
+touch them). `activity-stamp-boundary.test.ts` reads the TypeScript parser, so
+shorthand, any assignment operator, `delete` and array mutators count as writes;
+aliases, `Object.assign` and `Object.defineProperty` are not followed.
+
+- `startsAtChangedAt`: the save's time, or the last activity if that is later (a
+  clock set back). A later move for the same run keeps an older stamp of it
+  (written over by a move made with the clock ahead, the stamp was in the future
+  and the window it covered started once the clock was put right).
+- `retimeCoversDay`: the occurrence ahead that the same save covers, a day or null
+  for none, decided at the save and stored beside the stamp: the next occurrence
+  when the run is nearer its start than the end of the window before it, in real
+  time, that window as long as the run was (`baseDurationMins`, which Settings
+  never changes), through `retimeAheadDay`. A later move for the same run that
+  leaves the occurrence ahead at the same instant keeps that decision
+  (`aheadDecision`: on the spring-forward night 02:40, which does not exist, is
+  read as 03:40, and deciding again on a move from one to the other uncovered
+  it). A stamp saved by PR 207, which stored no decision, is decided once at load
+  as PR 207 read it (the window behind as long as the mission is in the loaded
+  settings). A run's stored length is read by `isRunLengthMins` (at least one
+  second in whole seconds, under a day): a one-second run stores a hair under
+  1/60 min, and above zero alone let 5e-324 work the +/- cap from an empty run.
+- `savedIntoWindows`: one entry per window a save opened (`{ savedAt, windowStart }`,
+  `openedStamp`), and `savedIntoItsWindow` covers exactly the window that starts
+  there. Each window keeps its own entry with its earliest save, which no later
+  save replaces (taking the later one, a reopening under a clock running ahead put
+  the entry in the future). A mission keeps every window of the four latest local
+  days that have one (`KEPT_DAYS`, `keptWindows`), 64 at most (`MAX_KEPT_WINDOWS`,
+  the latest to start, for a damaged profile), and always the window a save just
+  opened. The scheduler's look-back reaches two local days, so a launch or a wake
+  writes no "skipped" line for a window a save explained (shortening it after the
+  save, covering the next day's window at the same start, or eight saves in one day
+  and a ninth window the next, each did). Kept by a count of eight, eight saves in
+  a day pushed out a window the look-back asks about; kept by an age, a clock
+  running a week ahead measured it wrong.
+
+`occurrenceHandled` reads no window's length, only where occurrences start: read
+with the length of the moment, a length save the minute before a start the retime
+rule held back released it (a fresh full-timer attempt after a miss), and one that
+shortened a window held back a start that was due.
+
+Hydration keeps each stamp only in the form the writer produces. Every instant
+(`lastActiveAt`, `startsAtChangedAt`, both instants of an entry) is kept only in
+the exact form `toISOString` writes (`isPastInstant`, `useMCStore.tsx`):
+`Date.parse` rolls '2026-02-30' over to 2 March and reads other shapes too. An
+entry is kept only when both instants are past and the window starts at or before
+the save, then as the writer keeps them (`keptWindows`: a profile of 10,000
+entries loads as 64). `baseDurationMins` is kept as a run length
+(`isRunLengthMins`). The run's day (`occurrenceDate`) is kept by its shape
+(`isDateKey`): dropped, a damaged day dated the outcome by the calendar, and a
+phone start at 00:30 for the 19:00 evening marked that day's evening done before
+it ran. `retimeCoversDay` is kept only beside a stamp: a real day (`isCalendarDay`,
+by round trip) or null; an absent one (PR 207 stored none) is decided once as PR
+207 read it, so a relaunch inside the window starts nothing after the upgrade too;
+anything else is damage and reads as null, no day ahead (the scheduled start goes
+ahead).
+
+### A skip through Settings costs the child nothing
+
+The covered window, or the occurrence the retime rule holds back, starts nothing,
+charges no miss, moves no shield and gets no "skipped" line. The save's own log
+line is its trace (below), with the exceptions listed in the known gaps.
+
+### Known gaps, each an owner decision
+
+The rule is no start into the past, not no start from Settings. Most were found
+reviewing PR 209.
+
+- A start saved one minute ahead still starts a minute later, with a full timer
+  (a time still ahead stays automatic by design).
+- Moving an open window that waits behind another running mission to a different
+  open start is recorded, so the scheduler never starts it (the phone can).
+- A save that ends the RUNNING mission (a new start time for it) lets the other
   phase's window, open and waiting behind it, start at once (pinned in
-  `useMissionScheduler.no-start-on-demand.coverage.test.tsx`);
-- a clock moved backward past a save's time releases the window it covered (an
+  `useMissionScheduler.no-start-on-demand.coverage.test.tsx`). It writes only the
+  "ended" line (with the retime line folded in for that mission), so a window the
+  same save opened for the other phase has no line of its own (the running mission
+  can be a phone start outside its own window, so the windows need not overlap).
+- A clock moved backward past a save's time releases the window it covered (an
   entry in the future is ignored until the clock reaches it), and a restart while
   the clock is still behind makes that permanent: hydration drops an entry in the
-  future, so the window stays released once the clock is put right; only the
-  save made under the wrong clock: a later save made with the clock ahead keeps
-  an earlier save's coverage;
-- the first start move on the spring-forward night onto another name of the
-  same instant (03:40 to 02:40) can change whether that occurrence is handled,
-  as the same-instant keep needs a decision to keep (PR 207 did the same);
-- after the clock is set back, a new run whose activity is older than an earlier
-  save's stamp is read as the run that save kept and inherits its covered day;
-- a mission whose last run predates `baseDurationMins` (v0.0.45) and has not run
-  since weighs the window behind with the length of the moment;
-- a covered window pushed out of the four kept days (or past 64) is covered no
-  more: a later look-back may report it "skipped", and saves under a clock
-  running ahead on four later days can push out the real open window;
-- saves that open windows on four or more later days under a clock days ahead
-  push out an earlier covered window that is still valid: the four days are
-  those in the list, not the real clock's (Monday 07:00 covered, saves on the
-  17th to the 20th under a clock ahead, the clock put back at Monday 07:01, a
-  relaunch: a scheduler start);
-- 64 distinct starts saved in one day and a length-only save the next day push
-  out a window the look-back still asks about: a launch writes its "skipped"
-  line (a log line only);
-- a save made once the clock is right does not always replace a stamp left in
-  the future, as `saveKeepsRun` refuses before `movedStamp` compares them (the
-  06:00 morning stopped at 06:10, moved to 07:00 under a clock reading tomorrow
-  06:15, then today at 06:20 to 07:10: 07:10 reads unhandled despite the run;
-  so on 70e3241 too);
-- the fixture-clock guard reads a spread after the timestamp (`...overrides`) as
-  the timestamp, though the spread can set it back to undefined;
-- a skip made through Settings costs the child nothing: no start, no miss, no
-  shield step and no "skipped" line; the save's one "not started" line (owner
-  decision 2026-11-16, `store/savedIntoWindowLog.ts`, left out for a mission that
-  already ran in the window; a running mission ended by the same save gets only
-  the "ended" line) is the only trace.
+  future, so the window stays released once the clock is put right. Only the save
+  made under the wrong clock: a later save made with the clock ahead keeps an
+  earlier save's coverage. The retime line inherits this.
+- The first start move on the spring-forward night onto another name of the same
+  instant (03:40 to 02:40) can change whether that occurrence is handled, as the
+  same-instant keep needs a decision to keep (PR 207 did the same).
+- After the clock is set back, a new run whose activity is older than an earlier
+  save's stamp is read as the run that save kept and inherits its covered day.
+- A mission whose last run predates `baseDurationMins` (v0.0.45) and has not run
+  since weighs the window behind with the length of the moment, so a length save
+  between two moves can still change what the second decides.
+- A covered window pushed out of the kept days (four local days, 64 entries) is
+  covered no more: 64 distinct starts saved in one day and a length-only save the
+  next day push out a window the look-back still asks about, and a launch writes
+  its "skipped" line (a log line only); saves that open windows on four or more
+  later days under a clock days ahead push out an earlier covered window that is
+  still valid, as the four days are those in the list, not the real clock's
+  (Monday 07:00 covered, saves on the 17th to the 20th under a clock ahead, the
+  clock put back at Monday 07:01, a relaunch: a scheduler start).
+- A save made once the clock is right does not always replace a stamp left in the
+  future, as `saveKeepsRun` refuses before `movedStamp` compares them (the 06:00
+  morning stopped at 06:10, moved to 07:00 under a clock reading tomorrow 06:15,
+  then today at 06:20 to 07:10: 07:10 reads unhandled despite the run).
+- The retime line keeps the first save's start time: a later move to another time
+  on the same covered day writes no second line, so the log names the start time of
+  the save that decided the day.
+
+### Log lines a save writes
+
+One entry per save: `createLogEntry` returns one entry per action, so a second
+line is folded into the first after " — ". Each is built from the state the
+reducer produces and never decides again.
+
+- A window the save opened that no run handled (owner decision 2026-11-16,
+  `store/savedIntoWindowLog.ts`): "⏭️ Evening mission not started: its 19:00
+  window was open when Settings was saved (start it from the phone)", and "Morning
+  and evening missions not started: their windows were open when Settings was
+  saved (start them from the phone)" when both. It asks the stamp's own question
+  (`openedWindow`, `store/missionActivity.ts`, with the same missions, settings and
+  instant), never the stored list, which a save covering a window again can leave
+  unchanged (06:59, then 07:01, then 06:59 at one instant wrote no line), and it
+  leaves out a mission that already ran in that window (`ranOrConcluded`, read
+  after the save: a completed or missed evening that is only lengthened, or a start
+  moved onto a run the retime rule counts, was not "not started").
+- An occurrence the retime rule holds back (owner decision 2026-11-29, below).
+- A running mission the save ended (PR 170): "⏹️ Evening mission ended: its start
+  time was changed in Settings".
+
+A save that cannot open a window costs no reducer pass. One that may costs one
+speculative pass to decide, shared by both lines, and a written line a second for
+its balance snapshot.
 
 Pinned by `useMissionScheduler.no-start-on-demand*.test.tsx`,
-`store/saveIntoWindow.test.ts`, `store/occurrenceHandled.test.ts`,
-`store/__tests__/settings-covers-window-log*.test.tsx`, `persistence-time.test.ts`,
-`persistence-saved-windows.test.ts` and `activity-stamp-boundary.test.ts`.
+`useMissionScheduler.saved-window-kept.test.tsx`, `store/saveIntoWindow.test.ts`,
+`store/occurrenceHandled.test.ts`, `store/__tests__/settings-covers-window-log*.test.tsx`,
+`persistence-time.test.ts`, `persistence-saved-windows.test.ts`,
+`activity-stamp-boundary.test.ts` and `src/__tests__/settings-fixture-clock-boundary.test.ts`
+(no fixture saves at the test's own clock; a spread after the `timestamp` is
+refused, since it can set the timestamp back to undefined).
 
 ## A length-only save changed which window starts (fixed 2026-11-27)
 
@@ -210,6 +311,55 @@ load was timed with the faked clock; it uses the real one. Pinned by
 `store/persistence-run-fields.test.ts`, `store/persistence-retime-decision.test.ts`,
 `store/hhmm.test.ts` and `store/persistence-saved-windows.test.ts`.
 
+## A save that holds back the next occurrence says so (owner decision 2026-11-29)
+
+The independent review of the final head of PR 209 found that the retime rule
+(2026-11-13) skips the next occurrence silently: the evening runs at 19:00 and is
+completed, and at 20:00 the child saves its start as 06:00. The run covers the
+next day's 06:00 (it is nearer it than the window before), so that evening starts
+nothing, charges no miss and gets no "skipped" line, with no trace of why. The
+owner decided (option a) that the rule stays and the save says so.
+
+A Settings save that moves a start time after the mission ran says so when the
+retime rule then holds back the occurrence ahead, in one line: "⏭️ Evening mission
+will not start its 06:00 window on 2 Dec: Settings moved its start after it ran
+(start it from the phone)", attributed 👤. When the save holds back both phases, one
+line names each window and day ("Morning and evening missions will not start their
+windows (morning 06:15 on 2 Dec, evening 06:00 on 2 Dec): Settings moved their
+starts after they ran (start them from the phone)").
+`store/retimeCoverLog.ts` writes it when three things hold: the covered day the
+save leaves in force (`retimeCoversDay`) was not in force before it; that
+occurrence has not closed at the save (one that closed could not have started at
+its new time); and no run handled it (not the run's own day, which a move later
+the same day covers, and no outcome or run in it: `runHandled`, the scheduler's own
+answer without the save). It reads the stored decision from the state the reducer
+produces and never decides the day again, so the line and the scheduler cannot
+disagree.
+
+- A later move to another time on the same covered day writes nothing more (the
+  log keeps the first save's start time, a known gap above); a new run after the
+  stamp is a new decision and writes again.
+- The same-night move (a 23:30 evening moved at 23:50 to 00:10) names the window by
+  the day it starts on, "on 2 Dec".
+- A save that also ends the running mission folds this line into the "ended" line
+  (`withRetimeCover`); a save that opens a window for the other phase folds it into
+  the "not started" line.
+- The scheduling rule is unchanged: the held-back occurrence still starts nothing
+  and charges no miss; the phone can start it.
+- Cost: the retime check takes no reducer pass unless a save moves the start time
+  of a mission that has run; the decision pass is shared with the "not started"
+  line, so a written line takes two passes. A save that can neither open a window
+  nor move such a start time costs none.
+
+Pinned by `store/__tests__/settings-retime-log.test.tsx` (the line, the folds, the
+nothing-written rows, reducer-spy pass counts),
+`useMissionScheduler.settings-retime-log.test.tsx` (the real scheduler: the line at
+the save, the 2nd starts nothing, the 3rd starts, a relaunch),
+`store/retimeCoverLog.property.test.ts` (over random histories, no save holds an
+occurrence back without a line naming it) and `retime-cover-log-boundary.test.ts`
+(no reducer case but `SET_SETTINGS` moves a start time, `createLogEntry` asks for
+the line, the line never decides the day again).
+
 ## Verification and handoff
 
 Status: development and independent architecture, QA, security and UI review
@@ -222,8 +372,9 @@ windows, the earliest save, the log line's question, the property and the
 fixture-clock guard) and its third (a clock-ahead move, covered windows by day,
 the upgrade as PR 207 read it, a one-second run's length, an impossible stored
 day, the nearness pinned) and its final round (a damaged run day, a damaged
-stored decision, a run length under a second, the load timing); the PR 209 follow-up awaits its own review. No merge or
-production release. The phone change is mc-remote #6, not yet merged.
+stored decision, a run length under a second, the load timing), and so is the line of 2026-11-29 (a save that
+holds back the next occurrence says so; the scheduling rule is unchanged); the PR 209 follow-up awaits its own
+review. No merge or production release. The phone change is mc-remote #6, not yet merged.
 
 - Desktop: component and structural tests must fail with the old Start controls;
   remote lifecycle tests must prove repeat starts and overlap refusal, a relaunch
@@ -246,6 +397,8 @@ production release. The phone change is mc-remote #6, not yet merged.
 - Desktop after the PR 209 review follow-up (2026-11-27): **3,214 tests in 268
   files** (3,212 passed, 2 skipped), lint and full `npm run tsc` clean. E2E not
   re-run for this follow-up (no Electron or E2E change; QA step 3.5.11b is new).
+  The later rounds and the 2026-11-29 line (QA step 3.5.11c is new) are not counted
+  here: their unit-suite results are on the PR's checks.
 - Phone: **114 tests**, lint and production build/typecheck passed. The final
   diff also passes the whitespace check. Vercel's PR preview check passed.
 - Interactive phone review at 390 x 844: repeat morning/evening starts, restart
