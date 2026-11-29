@@ -105,7 +105,7 @@ describe('allowed: the save opens no new window for a mission that has not run',
         const action = save({ eveningStartsAt: '19:05' }, 19, 10);
         expectAllowed(running, action);
         expect(mcReducer(running, action).activeMission).toBe('none');
-        expect(createLogEntry(action, running)?.message).toBe('Evening mission ended: its start time was changed in Settings');
+        expect(createLogEntry(action, running)?.message).toBe('Evening mission ended: its start time was changed in Settings — Evening start changed 19:00 → 19:05');
     });
 
     it('a stopped evening moved to a later start the same evening: the stop still covers it (PR 207), so nothing is opened', () => {

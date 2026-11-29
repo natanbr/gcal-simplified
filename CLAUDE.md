@@ -174,7 +174,15 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
   same start before (a pending window only lengthened, or a save that changes no time, goes through).
   Nothing is stored, so no reload or clock change releases it. A start still ahead stays automatic.
   Guarded by `settings-save-refusal.test.ts`, `useMissionScheduler.save-refusal.test.tsx` and
-  `MCSettingsOverlay.save-refusal.test.tsx`.
+  `MCSettingsOverlay.save-refusal.test.tsx`. Because the refusal reads the action's instant, a scheduler
+  test's fixture save made through `mcReducer` carries a `timestamp` the test chose (`SAVED_LONG_AGO`,
+  `schedulerTestKit.ts`), or it is decided at the real wall clock (`settings-fixture-clock-boundary.test.ts`).
+  Every start-time change an allowed save makes is logged (owner decision 2026-11-16): "✏️ Evening start
+  changed 19:00 → 17:00", built in `store/startTimeChangeLog.ts` and asked by `createLogEntry`'s
+  `SET_SETTINGS` case, which returns one entry per action, so when the save ends the running mission the
+  change follows that "ended" line after " — ". A save that changes no start writes nothing, and a refused
+  save writes nothing. Guarded by `store/__tests__/settings-start-change-log.test.tsx` and
+  `start-change-log-boundary.test.ts`.
   A Stop, a Reset (plain or full), a time adjustment, a whining toggle or a task
   tap naming a mission that is not the running one is refused by the reducer and the log alike
   (`isStaleMissionAction`, `mcReducer.stale-mission-action.test.ts`, `mcReducer.stale-whining-task.test.ts`):

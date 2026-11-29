@@ -17,6 +17,7 @@ import { completableRun } from './missionCompletion';
 import { responsibilityPointChange } from './responsibilityPoint';
 import { responsibilityClaim } from './responsibilityClaim';
 import { reschedulesRunningMission } from './missionReschedule';
+import { startTimeChanges, withStartChanges, type SettingsLine } from './startTimeChangeLog';
 import { effectivePrivilege, isPrivilegeSuspended } from './privileges';
 import { formatLogStamp, formatSuspensionLength, parseSuspensionEnd } from '../utils/timeUtils';
 import { gameTokenCapNote, gameTokenRoom } from './moodGauge';
@@ -138,13 +139,19 @@ export function createLogEntry(action: MCAction, state: MCState): ActivityLogEnt
         case 'CANCEL_MISSION':
             return { id, timestamp: now, icon: '⏹️', message: `Mission stopped`, type: 'mission', colorKey: action.missionPhase === 'none' ? undefined : action.missionPhase, ...snap() };
         case 'SET_SETTINGS': {
-            // A new start time for the RUNNING mission ends it (kept; open decision,
-            // PR 170). The reducer's own check, so no speculative pass and no drift.
+            // One line per save: the start-time change (startTimeChangeLog.ts) is folded into the
+            // "ended" line, or stands alone. A new start time for the RUNNING mission ends it (kept;
+            // open decision, PR 170), the reducer's own check. Passes: none for a save that writes no
+            // line; a candidate line asks the reducer's refusal (settingsSaveRefusal.ts: a refused save
+            // writes nothing) and a written one pays one more for its balance snapshot (snap).
             const phase = state.activeMission;
-            if (phase === 'none' || !reschedulesRunningMission(state, action.settings)) return null;
-            if (refusedSettingsSave(state, action).length > 0) return null; // the reducer's refusal (settingsSaveRefusal.ts)
-            const label = phase === 'morning' ? 'Morning' : 'Evening';
-            return { id, timestamp: now, icon: '⏹️', message: `${label} mission ended: its start time was changed in Settings`, type: 'mission', colorKey: phase, ...snap() };
+            const ended = phase !== 'none' && reschedulesRunningMission(state, action.settings);
+            const base: SettingsLine | null = ended
+                ? { icon: '⏹️', message: `${phase === 'morning' ? 'Morning' : 'Evening'} mission ended: its start time was changed in Settings`, colorKey: phase }
+                : null;
+            const line = withStartChanges(base, startTimeChanges(state, action.settings));
+            if (line === null || refusedSettingsSave(state, action).length > 0) return null;
+            return { id, timestamp: now, icon: line.icon, message: line.message, type: 'mission', colorKey: line.colorKey, ...snap() };
         }
         case 'MARK_MISSION_TIMEOUT':
             return null; // SET_ACTIVE_MISSION phase 'none' logs the expiry with its phase; this would duplicate it
