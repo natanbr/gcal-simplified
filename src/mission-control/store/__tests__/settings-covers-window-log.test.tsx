@@ -17,6 +17,7 @@ import { MCStoreProvider } from '../MCStoreProvider';
 import { useMCDispatch, useMCState } from '../useMCStore';
 import { initialState, mcReducer } from '../mcReducer';
 import { createLogEntry } from '../activityLog';
+import { COVERING_SAVES, NON_COVERING_SAVES, dateOn } from '../saveIntoWindowTestKit';
 import type { MCAction, MCSettings, MCState } from '../../types';
 
 // The real reducer, wrapped so a test can count the passes the log line costs.
@@ -122,6 +123,17 @@ describe('createLogEntry for a save that puts a window under the clock', () => {
         expect(reducerSpy).not.toHaveBeenCalled();
     });
 
+    it.each<[string, Partial<MCSettings>]>([
+        ['a save that changes no window (the Cream task)', { creamTaskEnabled: true }],
+        ['the same start time', { morningStartsAt: initialState.settings.morningStartsAt }],
+        ['the same duration', { morningDurationMins: initialState.settings.morningDurationMins }],
+    ])('costs no reducer pass for %s, though the morning window is open at the save', (_label, settings) => {
+        // Morning 06:00 for 30 min is open at 06:10: the cheap check asks whether the save changed a window first, not only whether one is open.
+        reducerSpy.mockClear();
+        expect(createLogEntry(save(settings, at(6, 10)), initialState)).toBeNull();
+        expect(reducerSpy).not.toHaveBeenCalled();
+    });
+
     it('a written line costs two reducer passes: one to decide it, one for its snapshot', () => {
         reducerSpy.mockClear();
         expect(createLogEntry(save({ morningStartsAt: '07:50' }, at(8, 0)), initialState)).not.toBeNull();
@@ -129,23 +141,13 @@ describe('createLogEntry for a save that puts a window under the clock', () => {
     });
 });
 
-describe('the line follows the stamp (saveIntoWindow.test.ts rows, on a profile where nothing ran)', () => {
-    const day = (d: number, h: number, m: number, s = 0, ms = 0) => new Date(2026, 10, d, h, m, s, ms).toISOString();
-    it.each<[string, Partial<MCSettings>, string, boolean]>([
-        ['a start a minute in the past', { morningStartsAt: '06:59' }, day(16, 7, 0), true],
-        ['a start at the very instant of the save', { morningStartsAt: '07:00' }, day(16, 7, 0), true],
-        ['a longer duration that reopens a closed window', { morningDurationMins: 90 }, day(16, 7, 0), true],
-        ["past midnight, onto last night's window", { eveningStartsAt: '23:30' }, day(17, 0, 10), true],
-        ['a start moved within the open window it was in', { morningStartsAt: '06:05' }, day(16, 6, 10), true],
-        ['a start still ahead', { morningStartsAt: '07:10' }, day(16, 7, 0), false],
-        ['a start 1 ms ahead', { morningStartsAt: '07:00' }, day(16, 6, 59, 59, 999), false],
-        ['a longer duration for the window already open', { morningDurationMins: 60 }, day(16, 6, 10), false],
-        ['a shorter duration that closes the open window', { morningDurationMins: 5 }, day(16, 6, 10), false],
-        ['a duration that leaves the window closed', { morningDurationMins: 45 }, day(16, 7, 0), false],
-        ['no window change (the Cream task)', { creamTaskEnabled: true }, day(16, 6, 10), false],
-        ['a cleared start time', { morningStartsAt: '' }, day(16, 6, 10), false],
-        ['the same start time', { morningStartsAt: '06:00' }, day(16, 6, 10), false],
-    ])('%s', (_label, settings, timestamp, stamped) => {
+describe('the line follows the stamp (the saves of saveIntoWindowTestKit.ts, as saveIntoWindow.test.ts reads them, on a profile where nothing ran)', () => {
+    const rows = [
+        ...COVERING_SAVES.map(({ label, settings, saveAt }) => ({ label, settings, saveAt, stamped: true })),
+        ...NON_COVERING_SAVES.map(({ label, settings, saveAt }) => ({ label, settings, saveAt, stamped: false })),
+    ];
+    it.each(rows)('$label', ({ settings, saveAt, stamped }) => {
+        const timestamp = dateOn(16, saveAt).toISOString();
         const saved = mcReducer(initialState, save(settings, timestamp));
         expect(saved.missions.some(m => m.savedIntoWindows !== undefined), 'the stamp').toBe(stamped);
         expect(createLogEntry(save(settings, timestamp), initialState) !== null, 'the line').toBe(stamped);

@@ -30,6 +30,7 @@ const TEST_SUPPORT = [
     'src/mission-control/games/quiz/quizTestKit.ts',
     'src/mission-control/hooks/schedulerTestKit.ts',
     'src/mission-control/components/pairingTestKit.tsx',
+    'src/mission-control/store/saveIntoWindowTestKit.ts',
     'src/viewSwitchTestKit.ts',
 ];
 

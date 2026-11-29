@@ -4,13 +4,16 @@
 // (occurrenceHandled.ts). Through the real reducer, with the action's
 // timestamp, as the app dispatches it. Scheduler-level cases:
 // hooks/useMissionScheduler.no-start-on-demand*.test.tsx and
-// hooks/useMissionScheduler.saved-window-kept.test.tsx.
+// hooks/useMissionScheduler.saved-window-kept.test.tsx. The saves of the first two
+// tables are saveIntoWindowTestKit.ts's, which the log line's suite
+// (store/__tests__/settings-covers-window-log.test.tsx) reads too.
 // ============================================================
 
 import { describe, it, expect } from 'vitest';
 import { initialState, mcReducer } from './mcReducer';
 import { stampMissionActivity } from './missionActivity';
 import { occurrenceHandled } from './occurrenceHandled';
+import { COVERING_SAVES, NON_COVERING_SAVES, dateOn } from './saveIntoWindowTestKit';
 import type { MCSettings, MCState, MissionPhase } from '../types';
 
 const nov = (day: number, h: number, m: number, s = 0, ms = 0) => new Date(2026, 10, day, h, m, s, ms);
@@ -23,32 +26,18 @@ const saveAt = (s: MCState, settings: Partial<MCSettings>, when: Date): MCState 
 const windowsOf = (s: MCState, phase: MissionPhase) => s.missions.find(m => m.phase === phase)?.savedIntoWindows;
 
 describe('a save that puts a window under the clock records that window by its start', () => {
-    it.each<[string, Partial<MCSettings>, Date, Date]>([
-        ['a start time a minute in the past (06:00 → 06:59 at 07:00)', { morningStartsAt: '06:59' }, nov(10, 7, 0), nov(10, 6, 59)],
-        ['a start time at the very instant of the save (the tie)', { morningStartsAt: '07:00' }, nov(10, 7, 0), nov(10, 7, 0)],
-        ['a longer duration that reopens a closed window (30 → 90 min at 07:00)', { morningDurationMins: 90 }, nov(10, 7, 0), nov(10, 6, 0)],
-        ['past midnight, onto last night\'s window (evening 19:00 → 23:30 at 00:10)', { eveningStartsAt: '23:30' }, nov(11, 0, 10), nov(10, 23, 30)],
-        ['a start moved within the open window it was in (06:00 → 06:05 at 06:10): another occurrence', { morningStartsAt: '06:05' }, nov(10, 6, 10), nov(10, 6, 5)],
-    ])('%s', (_name, settings, when, windowStart) => {
+    it.each(COVERING_SAVES)('$label', ({ settings, saveAt: saveMoment, windowStart }) => {
+        const when = dateOn(10, saveMoment);
         const saved = saveAt(initialState, settings, when);
         const phase = 'eveningStartsAt' in settings ? 'evening' : 'morning';
-        expect(windowsOf(saved, phase)).toEqual([{ savedAt: iso(when), windowStart: iso(windowStart) }]);
+        expect(windowsOf(saved, phase)).toEqual([{ savedAt: iso(when), windowStart: iso(dateOn(10, windowStart)) }]);
         expect(windowsOf(saved, phase === 'morning' ? 'evening' : 'morning'), 'the other phase').toBeUndefined();
     });
 });
 
 describe('savedIntoWindows gains nothing', () => {
-    it.each<[string, Partial<MCSettings>, Date]>([
-        ['a start still ahead (06:00 → 07:10 at 07:00)', { morningStartsAt: '07:10' }, nov(10, 7, 0)],
-        ['a start 1 ms ahead', { morningStartsAt: '07:00' }, nov(10, 6, 59, 59, 999)],
-        ['a longer duration for the window already open (30 → 60 min at 06:10)', { morningDurationMins: 60 }, nov(10, 6, 10)],
-        ['a shorter duration that closes the open window', { morningDurationMins: 5 }, nov(10, 6, 10)],
-        ['a duration that leaves the window closed (30 → 45 min at 07:00)', { morningDurationMins: 45 }, nov(10, 7, 0)],
-        ['a save that changes no window (the Cream task)', { creamTaskEnabled: true }, nov(10, 6, 10)],
-        ['a refused start time (a cleared field)', { morningStartsAt: '' }, nov(10, 6, 10)],
-        ['the same start time', { morningStartsAt: '06:00' }, nov(10, 6, 10)],
-    ])('%s', (_name, settings, when) => {
-        const saved = saveAt(initialState, settings, when);
+    it.each(NON_COVERING_SAVES)('$label', ({ settings, saveAt: saveMoment }) => {
+        const saved = saveAt(initialState, settings, dateOn(10, saveMoment));
         expect(saved.missions.map(m => m.savedIntoWindows)).toEqual([undefined, undefined]);
     });
 

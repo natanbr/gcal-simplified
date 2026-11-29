@@ -237,17 +237,36 @@ describe('hydration — the windows a save put under the clock', () => {
         expect(mission(restart(once), 'morning').savedIntoWindows).toEqual(windows);
     });
 
+    // Each bad entry has a start of its own: keptWindows keeps one entry per start,
+    // so a bad entry that shared the good one's start would be hidden by it.
     it('a bad entry is dropped and the good ones kept', () => {
         const good = { savedAt: ago(10), windowStart: ago(20) };
         const bad = [
-            { savedAt: new Date(Date.now() + 3_600_000).toISOString(), windowStart: ago(20) },
+            { savedAt: new Date(Date.now() + 3_600_000).toISOString(), windowStart: ago(30) },
             { savedAt: ago(20), windowStart: ago(10) },
-            { savedAt: 'yesterday', windowStart: ago(20) },
+            { savedAt: 'yesterday', windowStart: ago(50) },
             { savedAt: ago(10) },
             12345,
             null,
         ];
         expect(mission(restartMorningWith({ savedIntoWindows: [...bad, good] }), 'morning').savedIntoWindows).toEqual([good]);
+    });
+
+    // One bad field and one good one per entry, so each check on an instant is
+    // pinned alone: with both fields bad (or both checks weakened together), the
+    // other field's check dropped the entry and hid a weakened one. The good
+    // field is before March 2026 where the bad one is a rolled-over '2026-02-30',
+    // which Date.parse reads as 2 March, or the order check would drop the entry.
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    it.each<[string, { savedAt: string; windowStart: string }]>([
+        ['savedAt in the future', { savedAt: future, windowStart: ago(40) }],
+        ['savedAt an impossible day (30 February)', { savedAt: '2026-02-30T06:05:00.000Z', windowStart: '2026-02-27T06:05:00.000Z' }],
+        ['savedAt without milliseconds', { savedAt: '2026-02-27T06:05:00Z', windowStart: '2026-02-26T06:05:00.000Z' }],
+        ['windowStart an impossible day (30 February)', { savedAt: ago(10), windowStart: '2026-02-30T06:05:00.000Z' }],
+        ['windowStart without milliseconds', { savedAt: ago(10), windowStart: '2026-02-27T06:05:00Z' }],
+    ])('an entry with one bad instant is dropped: %s', (_label, bad) => {
+        const good = { savedAt: ago(10), windowStart: ago(20) };
+        expect(mission(restartMorningWith({ savedIntoWindows: [bad, good] }), 'morning').savedIntoWindows).toEqual([good]);
     });
 
     it.each<[string, unknown]>([['a single instant (the stamp before 2026-11-27)', ago(10)], ['an empty list', []], ['a list of bad entries', [{ savedAt: 'x', windowStart: 'y' }]], ['null', null]])('none at all: %s', (_label, value) => {

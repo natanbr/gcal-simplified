@@ -46,7 +46,9 @@ describe('hydration — the windows a save covered, as the writer keeps them', (
         const kept = reloadMorningWith(many);
         const elapsedMs = realNow() - startedAt;
         expect(kept).toEqual(many.slice(0, 64).reverse());
-        expect(elapsedMs, 'bounded work: the load takes about 70 ms alone on the real clock, so 2 s is generous for a loaded machine').toBeLessThan(2_000);
+        // The span holds the serialising, the localStorage write and the load: a few hundred ms on an idle machine,
+        // about a second on a busy one. 2 s leaves margin for that, and catches a blow-up, not a small slowdown.
+        expect(elapsedMs, 'bounded work: loading 10,000 entries must stay well under 2 s').toBeLessThan(2_000);
     });
 
     it('every window of the four latest days is kept, however many a day has (Codex: nine on two days)', () => {
