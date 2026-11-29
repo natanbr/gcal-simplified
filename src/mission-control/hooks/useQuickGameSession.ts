@@ -97,8 +97,8 @@ export function useQuickGameSession() {
 
     // A mission started (the scheduler, or the phone) while a game or the game
     // selector was open: end the session once. END_GAME is not refusable, and it
-    // moves no tokens (what the child paid for the game is not refunded; open
-    // decision in the PR). The line is hand-built, so it sets `source` itself:
+    // moves no tokens (what the child paid for the game is not refunded: owner
+    // decision 2026-11-27). The line is hand-built, so it sets `source` itself:
     // the app ended it, not the child. No score: the overlays hold it, and a
     // "Score: 0" for a game that was played would be false data in the audit trail.
     useEffect(() => {
