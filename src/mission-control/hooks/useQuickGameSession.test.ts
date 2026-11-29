@@ -9,6 +9,7 @@
 // ============================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createElement, StrictMode, type ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useQuickGameSession } from './useQuickGameSession';
 import { initialState } from '../store/mcReducer';
@@ -180,7 +181,19 @@ describe('useQuickGameSession when a mission starts under an open game', () => {
         expect(result.current.missionEndedGame).toBe(true);
     });
 
-    it('hides the game in the same render, before the effect runs', () => {
+    it('ends it once under StrictMode, whose mount runs the effect twice (src/main.tsx)', () => {
+        const wrapper = ({ children }: { children: ReactNode }) => createElement(StrictMode, null, children);
+        renderHook(() => useQuickGameSession(), { wrapper });
+        expect(endGames()).toHaveLength(1);
+        expect(loggedEntries()).toHaveLength(1);
+    });
+
+    it('dispatches END_GAME and its line, nothing else: no refund, no token moved', () => {
+        renderHook(() => useQuickGameSession());
+        expect(mockDispatch.mock.calls.map(([a]) => (a as MCAction).type)).toEqual(['END_GAME', 'ADD_LOG']);
+    });
+
+    it('hides the game while the mission runs, derived from the state alone', () => {
         const { result } = renderHook(() => useQuickGameSession());
         expect(result.current.gameShowing).toBe(false);
     });

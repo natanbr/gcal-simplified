@@ -106,7 +106,7 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
 - **Refusals must be silent in the log and visible on screen**: `isRefusedByShieldLock` is the single
   predicate the reducer and `activityLog.ts` both call, so a refused action writes no derived log
   line. A **hand-built** `ADD_LOG` bypasses that mirror entirely. There are four such sites:
-  `useQuickGameSession` (its game lines: start and end by the child, and the end a starting mission forces; only the start is refusable), the
+  `useQuickGameSession` (its game lines: the start, the overlay's close, and the end a starting mission forces; only the start is refusable), the
   scheduler's skipped-mission line (`useMissionScheduler`), the pairing-renewal line
   (`MCStoreProvider`, built in `store/pairingRenewal.ts`) and the load-time mission-time repair line
   (`MCStoreProvider`, built in `store/missionTimeRepair.ts`); `shieldLog` in `missionStreak.ts` is built

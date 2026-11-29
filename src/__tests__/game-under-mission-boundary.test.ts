@@ -45,6 +45,10 @@ describe('a quick game never stays open under a running mission', () => {
         expect(gate).toMatch(/^gameShowing$/);
     });
 
+    it('renders the card that says why the game closed', () => {
+        expect(src).toMatch(/\{\s*missionEndedGame\s*&&\s*<MissionStartingCard\b/);
+    });
+
     it('reads snakeGameActive nowhere else in MissionControl', () => {
         expect(src).not.toMatch(/snakeGameActive/);
     });
