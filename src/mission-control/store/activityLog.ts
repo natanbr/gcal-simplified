@@ -17,7 +17,8 @@ import { completableRun } from './missionCompletion';
 import { responsibilityPointChange } from './responsibilityPoint';
 import { responsibilityClaim } from './responsibilityClaim';
 import { reschedulesRunningMission } from './missionReschedule';
-import { coveredWindowLine } from './savedIntoWindowLog';
+import { coveredWindowLine, type SettingsLine } from './savedIntoWindowLog';
+import { retimeCoverLine, withRetimeCover } from './retimeCoverLog';
 import { effectivePrivilege, isPrivilegeSuspended } from './privileges';
 import { formatLogStamp, formatSuspensionLength, parseSuspensionEnd } from '../utils/timeUtils';
 import { gameTokenCapNote, gameTokenRoom } from './moodGauge';
@@ -139,18 +140,21 @@ export function createLogEntry(action: MCAction, state: MCState): ActivityLogEnt
         case 'CANCEL_MISSION':
             return { id, timestamp: now, icon: '⏹️', message: `Mission stopped`, type: 'mission', colorKey: action.missionPhase === 'none' ? undefined : action.missionPhase, ...snap() };
         case 'SET_SETTINGS': {
+            // One entry per save: the "ended" or "not started" line, with the window a moved run
+            // still covers folded in (retimeCoverLog.ts). The speculative pass that decides the "not
+            // started" line and the covered window is taken once, shared, and only for a save that may
+            // write one; a written line takes a second for its snapshot (snap): two passes at most.
+            let decided: MCState | undefined;
+            const reduced = () => (decided ??= mcReducer(state, { ...action, timestamp: now }));
             // A new start time for the RUNNING mission ends it (kept; open decision,
-            // PR 170). The reducer's own check, so no speculative pass and no drift.
+            // PR 170). The reducer's own check, so no drift.
             const phase = state.activeMission;
-            if (phase !== 'none' && reschedulesRunningMission(state, action.settings)) {
-                const label = phase === 'morning' ? 'Morning' : 'Evening';
-                return { id, timestamp: now, icon: '⏹️', message: `${label} mission ended: its start time was changed in Settings`, type: 'mission', colorKey: phase, ...snap() };
-            }
-            // A save that opens a window starts nothing (savedIntoWindows): say so. A save
-            // that may open one pays a speculative pass to decide (coveredWindowLine), and a
-            // written line a second one for its snapshot (snap): two reducer passes in all.
-            const covered = coveredWindowLine(state, action, now);
-            return covered && { id, timestamp: now, icon: '⏭️', message: covered.message, type: 'mission', colorKey: covered.colorKey, ...snap() };
+            const base: SettingsLine | null = phase !== 'none' && reschedulesRunningMission(state, action.settings)
+                ? { icon: '⏹️', message: `${phase === 'morning' ? 'Morning' : 'Evening'} mission ended: its start time was changed in Settings`, colorKey: phase }
+                // A save that opens a window starts nothing (savedIntoWindows): say so.
+                : coveredWindowLine(state, action, now, reduced);
+            const line = withRetimeCover(base, retimeCoverLine(state, action, now, reduced));
+            return line && { id, timestamp: now, icon: line.icon, message: line.message, type: 'mission', colorKey: line.colorKey, ...snap() };
         }
         case 'MARK_MISSION_TIMEOUT':
             return null; // SET_ACTIVE_MISSION phase 'none' logs the expiry with its phase; this would duplicate it

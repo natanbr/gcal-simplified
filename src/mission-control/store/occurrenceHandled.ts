@@ -100,25 +100,27 @@ function savedIntoItsWindow(m: Mission, o: Occurrence, nowMs: number): boolean {
 }
 
 /**
- * What the phase's runs did for `o`: it concluded (completed or failed; the
- * outcome is dated by the day its window started, occurrenceDay.ts, so a timer
- * firing after midnight is judged against the evening that began before it), it
- * is running now, it last started or ended at or after `o`'s start (what covers
- * a STOP, which records no outcome: without it a stopped mission was restarted
- * 8 ms later), or a Settings save moved the start time onto the run it had
- * (retimedOntoItsRun). A last activity after `nowMs` is ignored: written under a
- * clock set ahead, trusting it would skip every occurrence, silently, until the
- * clock caught up.
+ * What the phase's runs themselves did for `o`, before any Settings save is
+ * weighed: it concluded (completed or failed; the outcome is dated by the day its
+ * window started, occurrenceDay.ts, so a timer firing after midnight is judged
+ * against the evening that began before it), it is running now, or it last
+ * started or ended at or after `o`'s start (what covers a STOP, which records no
+ * outcome: without it a stopped mission was restarted 8 ms later). A last
+ * activity after `nowMs` is ignored: written under a clock set ahead, trusting it
+ * would skip every occurrence, silently, until the clock caught up. The retime
+ * line asks it too (retimeCoverLog.ts): an occurrence a run handled is no skip.
  */
-export function ranOrConcluded(s: MCState, phase: Phase, m: Mission | undefined, o: Occurrence, nowMs: number): boolean {
+export function runHandled(s: MCState, phase: Phase, m: Mission | undefined, o: Occurrence, nowMs: number): boolean {
     const concluded = phase === 'morning'
         ? s.lastCompletedOrFailedMorningDate === o.day
         : s.lastCompletedOrFailedEveningDate === o.day;
     const activeAt = stampMs(m?.lastActiveAt);
-    return concluded
-        || s.activeMission === phase
-        || (activeAt >= o.startMs && activeAt <= nowMs)
-        || (m !== undefined && retimedOntoItsRun(m, o, nowMs));
+    return concluded || s.activeMission === phase || (activeAt >= o.startMs && activeAt <= nowMs);
+}
+
+/** What the phase's runs did for `o` (runHandled), or a Settings save moved the start time onto the run it had (retimedOntoItsRun). */
+export function ranOrConcluded(s: MCState, phase: Phase, m: Mission | undefined, o: Occurrence, nowMs: number): boolean {
+    return runHandled(s, phase, m, o, nowMs) || (m !== undefined && retimedOntoItsRun(m, o, nowMs));
 }
 
 /**

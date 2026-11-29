@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { formatSuspendedRemainingTime, formatSuspensionLength } from './timeUtils';
+import { formatLogDay, formatLogStamp, formatSuspendedRemainingTime, formatSuspensionLength } from './timeUtils';
 
 describe('formatSuspendedRemainingTime', () => {
     beforeEach(() => {
@@ -37,6 +37,14 @@ describe('formatSuspendedRemainingTime', () => {
         vi.setSystemTime(new Date('2026-05-27T12:00:00Z'));
         const futureDate = new Date('2026-05-27T12:45:00Z').toISOString(); // 45 minutes
         expect(formatSuspendedRemainingTime(futureDate)).toBe('45m left');
+    });
+});
+
+describe('formatLogDay and formatLogStamp', () => {
+    it('name the local day with a fixed month name, and the stamp adds the clock', () => {
+        const ms = new Date(2026, 11, 2, 6, 5).getTime();
+        expect(formatLogDay(ms)).toBe('2 Dec');
+        expect(formatLogStamp(ms)).toBe('2 Dec 06:05');
     });
 });
 

@@ -42,13 +42,19 @@ const HOUR_MS = 60 * 60 * 1000;
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
 /**
- * A log-line date, e.g. "23 Sep 10:00", in local time. Month names are fixed
- * rather than locale-formatted so the line reads the same on every machine.
+ * A log-line day, e.g. "23 Sep", in local time. Month names are fixed rather
+ * than locale-formatted so the line reads the same on every machine.
  */
+export function formatLogDay(ms: number): string {
+    const d = new Date(ms);
+    return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** A log-line date, e.g. "23 Sep 10:00", in local time (formatLogDay and the clock). */
 export function formatLogStamp(ms: number): string {
     const d = new Date(ms);
     const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${hhmm}`;
+    return `${formatLogDay(ms)} ${hhmm}`;
 }
 
 /**
