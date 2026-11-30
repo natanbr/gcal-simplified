@@ -5,7 +5,7 @@
 //         ADJUST_MISSION_END, SET_PRIVILEGE_STATUS, SET_SETTINGS
 // ============================================================
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mcReducer, initialState } from './mcReducer';
 import type { MCAction, MCState } from '../types';
 
@@ -433,6 +433,11 @@ describe('mcReducer — SET_PRIVILEGE_STATUS', () => {
 // ── SET_SETTINGS — endsAt computation ───────────────────────────────────────
 
 describe('mcReducer — SET_SETTINGS endsAt computation', () => {
+    // Noon: a save that opens an unrun window is refused (settingsSaveRefusal.ts), so at the real
+    // wall clock the 07:00 save failed from 07:00 to 07:30.
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 18, 12, 0)); });
+    afterEach(() => { vi.useRealTimers(); });
+
     it('updates morningStartsAt and recomputes endsAt from duration', () => {
         const state = mcReducer(initialState, {
             type: 'SET_SETTINGS',

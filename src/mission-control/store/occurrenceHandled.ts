@@ -16,7 +16,7 @@
 // ============================================================
 
 import type { MCSettings, MCState, Mission, MissionPhase } from '../types';
-import { nearerToStartOf, occurrenceOn, type Occurrence } from './missionOccurrence';
+import { dayTurnsOverBetween, nearerToStartOf, occurrenceOn, type Occurrence } from './missionOccurrence';
 
 export type Phase = Exclude<MissionPhase, 'none'>;
 
@@ -34,15 +34,19 @@ const stampMs = (stamp: string | undefined): number => (stamp === undefined ? Nu
  * the same day, however far) and the next occurrence when its last activity is
  * nearer that start than the window behind, in real time (nearerToStartOf): an
  * evening at 23:30 moved at 23:50 to 00:10 covers that night's 00:10, and the
- * night after starts as normal. Known gap: a move made long after the run, to
- * a time early the next day, is covered the same way (an evening missed at
- * 00:30 and moved at 08:00 to 08:30 skips that 08:30); the phone can start it.
+ * night after starts as normal. Not across the day's turnover (04:00,
+ * dayTurnsOverBetween): an evening missed at 00:30 and moved at 08:00 to 08:30
+ * starts at 08:30, as the next day's evening (owner decision 2026-11-30; it used
+ * to be skipped). Where the new time lands decides, against an hour no Setting
+ * moves: never when the save was made, the duration it set, or the morning time,
+ * so no wait, second save or other field uncovers an occurrence the run covered.
  */
 export function retimedOntoItsRun(m: Mission, settings: MCSettings, o: Occurrence, nowMs: number): boolean {
     const activeAt = stampMs(m.lastActiveAt);
     const movedAt = stampMs(m.startsAtChangedAt);
     if (!(activeAt <= movedAt && movedAt <= nowMs)) return false;
-    return m.occurrenceDate === o.day || nearerToStartOf(o, m, settings, activeAt);
+    if (m.occurrenceDate === o.day) return true;
+    return nearerToStartOf(o, m, settings, activeAt) && !dayTurnsOverBetween(activeAt, o.startMs);
 }
 
 /**

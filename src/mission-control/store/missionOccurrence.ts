@@ -108,6 +108,20 @@ export function nearerToStartOf(o: Occurrence, m: MissionWindow, settings: MCSet
     return behind !== null && atMs < o.startMs && o.startMs - atMs <= atMs - behind.endMs;
 }
 
+/**
+ * When the family's day turns over: 04:00, a fixed hour no Setting moves (and
+ * clear of the 02:00 DST change). A boundary read from Settings, the morning
+ * start time, was one a child at MC Settings could move to win a second attempt
+ * the same night (review, 2026-11-30).
+ */
+export const DAY_TURNS_OVER_MINS = 4 * 60;
+
+/** Whether the day turns over (DAY_TURNS_OVER_MINS) after `fromMs` and by `toMs`. */
+export function dayTurnsOverBetween(fromMs: number, toMs: number): boolean {
+    if (!(fromMs < toMs)) return false;
+    return nextTimeOfDay(DAY_TURNS_OVER_MINS, new Date(fromMs)).getTime() <= toMs;
+}
+
 /** The latest occurrence that has closed by `instant` (the day before yesterday's while yesterday's is still open). */
 export function lastClosedOccurrence(m: MissionWindow, settings: MCSettings, instant: Date): Occurrence | null {
     for (const days of [0, -1, -2]) {
