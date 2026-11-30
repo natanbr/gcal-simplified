@@ -28,9 +28,15 @@ export { resetShip } from './ship';
 export interface WorldCarry {
     /** Background scroll, so the background does not jump at a level change. */
     scroll?: number;
-    /** The level before's capsule pool: those still falling are copied, so one in the air is not lost. */
-    pickups?: readonly Readonly<Pickup>[];
+    /**
+     * The level before's capsule pool: those still falling are copied, so one in the air is not lost. Each copy is
+     * marked `carried` whatever the source says (its miss arms no spare in the new world).
+     */
+    pickups?: readonly Readonly<CarriedPickup>[];
 }
+
+/** What a carried capsule is read for: not its `carried` mark (a save from before the mark has none). */
+type CarriedPickup = Omit<Pickup, 'carried'>;
 
 /** A capsule kind this game has: a weapon or the star (an old save's 'spread' is not). */
 function isCapsuleKind(kind: Pickup['capsule']): boolean {
@@ -38,7 +44,7 @@ function isCapsuleKind(kind: Pickup['capsule']): boolean {
 }
 
 /** Copies the carried capsules still falling into the new pool (as many as it holds); nonsense is dropped. */
-function carryPickups(into: Pickup[], from: readonly Readonly<Pickup>[] | undefined): void {
+function carryPickups(into: Pickup[], from: readonly Readonly<CarriedPickup>[] | undefined): void {
     if (from === undefined) return;
     let slot = 0;
     for (const p of from) {
@@ -46,6 +52,7 @@ function carryPickups(into: Pickup[], from: readonly Readonly<Pickup>[] | undefi
         if (!p.active || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !isCapsuleKind(p.capsule)) continue;
         const own = into[slot++];
         own.active = true;
+        own.carried = true;
         own.capsule = p.capsule;
         own.x = p.x;
         own.y = p.y;
@@ -68,7 +75,7 @@ const newShot = (): Shot => ({
     target: -1, aimed: false, freezes: false,
 });
 const newBomb = (): Bomb => ({ active: false, kind: 'toxin', x: 0, y: 0, vx: 0, vy: 0 });
-const newPickup = (): Pickup => ({ active: false, capsule: 'cannon', x: 0, y: 0 });
+const newPickup = (): Pickup => ({ active: false, capsule: 'cannon', x: 0, y: 0, carried: false });
 const newBeam = (): Beam => ({ active: false, x: 0, slope: 0, ttl: 0, width: 0, damage: 0 });
 const newArc = (): Arc => ({ active: false, x0: 0, y0: 0, x1: 0, y1: 0, ttl: 0 });
 const newPop = (): Pop => ({ active: false, x: 0, y: 0, age: 0, size: 1 });

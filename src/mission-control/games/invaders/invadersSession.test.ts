@@ -106,11 +106,11 @@ describe('what a world hands on', () => {
     it('the next level keeps a capsule that was still falling when the level cleared', () => {
         const next = nextLevelWorld(withFallingCapsule(), createRng(4));
         expect(next.level).toBe(2);
-        expect(next.pickups.filter(p => p.active)).toEqual([{ active: true, capsule: 'cannon', x: 200, y: 250 }]);
+        expect(next.pickups.filter(p => p.active)).toEqual([{ active: true, capsule: 'cannon', x: 200, y: 250, carried: true }]);
     });
 
     it('another round keeps it too', () => {
         const next = anotherRoundWorld(withFallingCapsule(), createRng(4));
-        expect(next.pickups.filter(p => p.active)).toEqual([{ active: true, capsule: 'cannon', x: 200, y: 250 }]);
+        expect(next.pickups.filter(p => p.active)).toEqual([{ active: true, capsule: 'cannon', x: 200, y: 250, carried: true }]);
     });
 });

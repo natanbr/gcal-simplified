@@ -354,6 +354,32 @@ describe('drops across levels (6.10, lifecycle)', () => {
         expect(carriers(next)).toHaveLength(1);
     });
 
+    // Review of 0982653 (finding F): the spare replaces a capsule THIS level offered and the child missed. A capsule
+    // carried over and then missed is the level before's, and used to arm the new level's spare.
+    it('a carried capsule missed in the new level arms no spare; the new level\'s own miss still does, from the same pool slot', () => {
+        const world = makeWorld(1);
+        const p = world.pickups[0];
+        p.active = true; p.capsule = 'laser'; p.x = 500; p.y = WORLD_H - 40;
+        for (const e of world.enemies) e.active = false;
+        step(world, IDLE, rng);
+        expect(world.signal).toEqual({ type: 'level-clear' });
+        const next = nextLevelWorld(world, createRng(2));
+        next.ship.invulnerable = 1e9;
+        next.ship.x = 44;
+        toughen(next);
+        expect(capsules(next)).toHaveLength(1);
+        for (let i = 0; i < 40 && capsules(next).length > 0; i++) step(next, LEFT, rng);
+        expect(capsules(next)).toHaveLength(0);
+        expect([next.caught, next.spareDrops, next.dropArmed]).toEqual([0, SPARE_DROPS_PER_LEVEL, false]);
+
+        kill(next, theCarrier(next));
+        step(next, LEFT, rng);
+        expect(capsules(next)).toEqual([next.pickups[0]]); // the carried capsule's slot, reused
+        for (let i = 0; i < 400 && capsules(next).length > 0; i++) step(next, LEFT, rng);
+        expect(capsules(next)).toHaveLength(0);
+        expect([next.caught, next.spareDrops, next.dropArmed]).toEqual([0, SPARE_DROPS_PER_LEVEL - 1, true]);
+    });
+
     it('"another round" rebuilds the level: wave 0, a fresh carrier, the spare back and the descent reset', () => {
         const world = makeWorld(9); // rung 9: three waves
         for (let w = 0; w < 2; w++) {

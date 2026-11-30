@@ -1634,7 +1634,8 @@ the band. Typical frames add nothing.
    wave cannot be cleared without a drop.
 7. **Miss:** a capsule past the bottom (`y > WORLD_H + PICKUP_HALF`) is gone, for no points. If `caught === 0` and
    `spareDrops > 0`: `spareDrops -= 1` and `dropArmed = true`, so the next hard kill drops a replacement with a new
-   roll.
+   roll. A capsule carried from the level before (item 10, `Pickup.carried`) arms no spare when it is missed: the
+   spare replaces what this level offered (review of 0982653).
 8. **Both in one kill:** a carrier killed while `dropArmed` drops one capsule, and `dropArmed` stays set for the next
    hard kill. Two qualifying kills in the same tick use the two queue slots. A third is dropped; it cannot happen
    under these rules.

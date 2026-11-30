@@ -14,7 +14,8 @@
 //    same carriers and the same capsules, whatever the seed.
 //  * Pity: a carrier targetable for PITY_FRAMES loses its mark and arms the
 //    next hard kill. A capsule missed while none was caught arms one
-//    replacement, once a level. Catching is in collisions.ts.
+//    replacement, once a level; one carried from the level before does not
+//    (`carried`). Catching is in collisions.ts.
 // Per-tick code: no allocation here (sim-boundary.test.ts).
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
 // ============================================================
@@ -160,6 +161,7 @@ export function spawnDrops(world: World): void {
         if (i < 0) continue;
         const p = world.pickups[i];
         p.active = true;
+        p.carried = false; // the slot may have held a carried capsule
         p.capsule = capsuleKindOf(world.weapons);
         p.x = slot.x < PICKUP_HALF ? PICKUP_HALF : slot.x > WORLD_W - PICKUP_HALF ? WORLD_W - PICKUP_HALF : slot.x;
         p.y = slot.y;
@@ -167,7 +169,10 @@ export function spawnDrops(world: World): void {
     world.dropCount = 0;
 }
 
-/** Capsules fall; one past the bottom is missed (6.7): while none was caught this level, the spare arms the next hard kill, once. */
+/**
+ * Capsules fall; one past the bottom is missed (6.7): while none was caught this level, the spare arms the next hard
+ * kill, once. A capsule carried over from the level before is not this level's to replace.
+ */
 export function moveCapsules(world: World): void {
     for (let i = 0; i < world.pickups.length; i++) {
         const p = world.pickups[i];
@@ -175,7 +180,7 @@ export function moveCapsules(world: World): void {
         p.y += PICKUP_SPEED;
         if (p.y <= WORLD_H + PICKUP_HALF) continue;
         p.active = false;
-        if (world.caught === 0 && world.spareDrops > 0) {
+        if (!p.carried && world.caught === 0 && world.spareDrops > 0) {
             world.spareDrops -= 1;
             world.dropArmed = true;
         }
