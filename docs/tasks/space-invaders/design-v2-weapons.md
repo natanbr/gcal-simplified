@@ -1262,10 +1262,10 @@ L13-L20 in 23.8-35.8 s, losing at most 1 life. The base cannon fails L12-L20 on 
 | Case | Status | Measured |
 |---|---|---|
 | B1 base clears L1-L3 | holds | 13.5, 16.5 and 21.6 s on every seed, no life lost. |
-| B2 base clearly slower from L8 | rewritten twice | L8 (rung 6): clears on every seed in 49-58 s, 1.89-2.24 × T; the test asks ≥ 1.7 × T when it clears. L10 (rung 8): ≥ 2 lives lost on every seed; 4 seeds fail with 17-65 % of the HP left, seed 2 clears after losing 2. |
+| B2 base clearly slower from L8 | rewritten twice | L8 (rung 6): clears on every seed in 49-58 s, 1.89-2.24 × T and 1.80-2.13 × the typical-L8 loadout's median (27.3 s); the test asks ≥ 1.7 × T and ≥ 1.5 × that median when it clears. L10 (rung 8): ≥ 2 lives lost on every seed; 4 seeds fail with 17-65 % of the HP left, seed 2 clears after losing 2. |
 | B3 typical-L8 clears L8 | holds | 26.8-28.8 s, no life lost (the bar: ≤ 1 life, ≤ 52 s). |
 | B4 maxed clears L8 | holds | 21.7-23.6 s, no life lost. |
-| B5 a parked ship runs out of lives | rewritten (v4 weapons) | Base: every life to a hook at L3. Maxed: clears L3-L6 before a hook comes, then runs out at L8 (seed 2), L9 (5), L10 (1, 3) or L12 (4). |
+| B5 a parked ship runs out of lives | rewritten (v4 weapons) | Base: every life to a hook at L3. Cannon 6 alone, the typical loadout at the start of L5 (4/0/0/1/0/0) and at the start of L8: clear L3 losing 1-2 lives, the rest to hooks at L4 (cannon 6 with 13 % of the HP left); the test asserts all four. Maxed (report only): clears L3-L6 before a hook comes, then runs out at L8 (seed 2), L9 (5), L10 (1, 3) or L12 (4). |
 | B6, B9 | hold | In every bot run, every tick. |
 | B7 FP never drops on a +1 | holds | Exhaustive, 20,736 loadouts (`firepower.test.ts`). |
 | B8 | report | The tables above. |
@@ -1274,7 +1274,8 @@ L13-L20 in 23.8-35.8 s, losing at most 1 life. The base cannon fails L12-L20 on 
 **What did not hold** (each claim is now asserted only as measured; the decisions are the owner's):
 
 1. **B2 as designed, "the base cannon fails L8".** It clears L8 on every seed, seed 1 without losing a life. The test
-   asks what holds: ≥ 1.7 × T (44 s), against the typical loadout's 1.05 × T.
+   asks what holds: ≥ 1.7 × T (44 s), against the typical loadout's 1.05 × T, and ≥ 1.5 × the typical-L8 loadout's
+   median time on the same seeds (a retune that slows every loadout cannot pass behind T).
 2. **B2 at L10, "a failed run leaves ≥ 20 % of the HP".** Taking the rng out of the drops moved the bombs' draws, and
    seed 4 now runs out of lives with 17 % left (47.5 s). The bar is now 15 %, and the test adds that every seed loses
    ≥ 2 lives (true on all 5: 3, 2, 3, 3, 3).
