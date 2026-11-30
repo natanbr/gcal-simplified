@@ -25,6 +25,13 @@ export const PRESSURE_CAP_LEVEL = 16;
 /** Lives a world can hold (the life-lost signals are preallocated up to this). */
 export const MAX_LIVES = 9;
 
+/**
+ * Play pauses itself (the Paused card: only a touch plays on) after this many frames of play with
+ * neither left nor right held: 20 s. Every weapon fires by itself, so a game the child walked away
+ * from would play on alone for minutes, its frame loop running all the while (review of 0982653).
+ */
+export const IDLE_PAUSE_FRAMES = 20 * FRAMES_PER_SECOND;
+
 // ---- Ship -------------------------------------------------------------
 
 /** Centre of the hull. The sprite spans about y-47 (nose) to y+35 (exhaust). */

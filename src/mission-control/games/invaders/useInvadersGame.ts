@@ -13,6 +13,10 @@
 //  * a hidden document or a blurred window pauses play (`paused`), and
 //    only resume() — the child touching the Paused card — plays on,
 //    with the clock re-synced (focus alone never restarts the game);
+//  * so does IDLE_PAUSE_FRAMES (20 s) of play with neither left nor
+//    right held (an abandoned game), counted by the loop, no timer; the
+//    count runs on across a level clear and starts again at anything
+//    the child does (a move, a touch on the card, any screen they answer);
 //  * HUD numbers reach React only when they changed and at most every
 //    6th frame (immediately at a phase change);
 //  * the loop effect is idempotent under StrictMode's double run.
@@ -29,6 +33,7 @@ import { step } from './sim/step';
 import { STEP_MS, type Rng, type WeaponId, type World, type WorldSignal } from './types';
 import { applyPick, applyUpgrade, continueVerdict, scoreStarQuiz, scoreUpgradeQuiz } from './upgradeRules';
 import { invadersQuizLevel } from './quizLevel';
+import { IDLE_PAUSE_FRAMES } from './config';
 import {
     HUD_EVERY_FRAMES, LEVEL_CLEAR_MS, MAX_STEPS_PER_FRAME,
     anotherRoundWorld, frameTime, hudMatches, hudOf, newGameWorld, nextLevelWorld, resumePlay, setWeapons,
@@ -85,6 +90,8 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
     const [paused, setPaused] = useState(false);
     const running = open && screen.phase === 'playing' && !paused;
     const { input, pointer } = useInvadersInput(running, open);
+    /** Steps played since the child last did anything; at IDLE_PAUSE_FRAMES the loop pauses play. */
+    const idleStepsRef = useRef(0);
 
     const pushHud = useCallback(() => {
         const world = worldRef.current;
@@ -96,6 +103,8 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
 
     const go = useCallback((next: InvadersScreen) => {
         screenRef.current = next;
+        // Every screen but play and the level-clear banner waits for the child: play after it is theirs.
+        if (next.phase !== 'playing' && next.phase !== 'level-clear') idleStepsRef.current = 0;
         pushHud();
         setPaused(false); // a pause belongs to the play it interrupted
         setScreen(next);
@@ -133,6 +142,7 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
             let steps = 0;
             while (acc + STEP_EPSILON >= STEP_MS && steps < MAX_STEPS_PER_FRAME) {
                 step(world, input, rngRef.current);
+                idleStepsRef.current = input.left || input.right ? 0 : idleStepsRef.current + 1;
                 acc -= STEP_MS;
                 steps += 1;
                 const signal = world.signal;
@@ -152,6 +162,10 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
                 onSignal(signal); // the phase change stops this loop: no next frame
                 return;
             }
+            if (idleStepsRef.current >= IDLE_PAUSE_FRAMES) {
+                pause(); // nobody has steered for 20 s: the Paused card, which only a touch resumes
+                return;
+            }
             if (frames % HUD_EVERY_FRAMES === 0) pushHud();
             raf = requestAnimationFrame(frame);
         };
@@ -165,7 +179,7 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
             if (raf !== 0) cancelAnimationFrame(raf);
             raf = 0;
         };
-        // Hidden or blurred: stop now and say so; only resume() (a touch on the card) plays on.
+        // Hidden, blurred or idle: stop now and say so; only resume() (a touch on the card) plays on.
         const pause = () => {
             halt();
             setPaused(true);
@@ -202,7 +216,9 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
     }, [go]);
 
     const resume = useCallback(() => {
-        if (screenRef.current.phase === 'playing') setPaused(false);
+        if (screenRef.current.phase !== 'playing') return;
+        idleStepsRef.current = 0; // the child touched the card
+        setPaused(false);
     }, []);
 
     // The v4 rule (review-brief-v2.md 6.1, upgradeRules.ts). A star adds its points; otherwise the loadout's
