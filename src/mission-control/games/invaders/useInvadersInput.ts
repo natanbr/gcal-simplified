@@ -6,7 +6,8 @@
 // the most recent one held decides, so a palm or a second finger can
 // neither stick a direction nor block the finger that is still down;
 // `pointercancel` (Windows palm rejection) releases like a lift. A long
-// touch hold opens no context menu.
+// touch hold opens no context menu. The zone's centre is measured at
+// each press and kept for the moves (a window resize forgets it).
 // Everything writes into ONE stable `Input` object the simulation
 // reads every step; nothing here is React state.
 // Disabled (any phase but playing, or paused) the input reads nothing
@@ -46,17 +47,25 @@ function keySide(key: string): Side | null {
     return null;
 }
 
-/** Which half of the zone the pointer is over; the split is the zone's horizontal centre. */
-function pointerSide(event: ReactPointerEvent<HTMLElement>): Side {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return event.clientX < rect.left + rect.width / 2 ? 'left' : 'right';
+/** The zone's horizontal centre in client pixels: left of it is the left half. A layout read. */
+function measureSplit(zone: HTMLElement): number {
+    const rect = zone.getBoundingClientRect();
+    return rect.left + rect.width / 2;
 }
+
+const sideOf = (clientX: number, splitX: number): Side => (clientX < splitX ? 'left' : 'right');
 
 interface HeldState {
     keyLeft: boolean;
     keyRight: boolean;
     /** Pointers held down on the zone, oldest first: the last one decides. */
     pointers: Map<number, Side>;
+    /**
+     * The zone's split, measured at the last press and kept for the moves (a move comes up to 120 times a
+     * second per finger, and each measure is a layout read). A window resize forgets it (null): the next
+     * move or press measures again.
+     */
+    splitX: number | null;
 }
 
 /**
@@ -65,7 +74,7 @@ interface HeldState {
  */
 export function useInvadersInput(enabled: boolean, open: boolean = enabled): InvadersInput {
     const inputRef = useRef<Input>({ left: false, right: false });
-    const heldRef = useRef<HeldState>({ keyLeft: false, keyRight: false, pointers: new Map() });
+    const heldRef = useRef<HeldState>({ keyLeft: false, keyRight: false, pointers: new Map(), splitX: null });
     const enabledRef = useRef(enabled);
     enabledRef.current = enabled;
 
@@ -96,8 +105,15 @@ export function useInvadersInput(enabled: boolean, open: boolean = enabled): Inv
             heldRef.current.pointers.clear();
             releaseKeys();
         };
+        const forgetSplit = () => {
+            heldRef.current.splitX = null;
+        };
         window.addEventListener('blur', releaseAll);
-        return () => window.removeEventListener('blur', releaseAll);
+        window.addEventListener('resize', forgetSplit);
+        return () => {
+            window.removeEventListener('blur', releaseAll);
+            window.removeEventListener('resize', forgetSplit);
+        };
     }, [open, releaseKeys]);
 
     useEffect(() => {
@@ -133,10 +149,11 @@ export function useInvadersInput(enabled: boolean, open: boolean = enabled): Inv
             onPointerDown(event) {
                 if (!enabledRef.current) return;
                 if (event.pointerType === 'mouse' && event.button !== 0) return;
-                const pointers = heldRef.current.pointers;
+                const held = heldRef.current;
+                held.splitX = measureSplit(event.currentTarget); // every press measures: the zone may have moved
                 // Re-inserted, so the newest finger is last and decides.
-                pointers.delete(event.pointerId);
-                pointers.set(event.pointerId, pointerSide(event));
+                held.pointers.delete(event.pointerId);
+                held.pointers.set(event.pointerId, sideOf(event.clientX, held.splitX));
                 try {
                     // Keeps move/up coming here when the finger slides off the zone, or a screen covers it.
                     event.currentTarget.setPointerCapture(event.pointerId);
@@ -146,11 +163,12 @@ export function useInvadersInput(enabled: boolean, open: boolean = enabled): Inv
                 sync();
             },
             onPointerMove(event) {
-                const pointers = heldRef.current.pointers;
-                if (!pointers.has(event.pointerId)) return;
-                const side = pointerSide(event);
-                if (pointers.get(event.pointerId) === side) return;
-                pointers.set(event.pointerId, side);
+                const held = heldRef.current;
+                if (!held.pointers.has(event.pointerId)) return;
+                held.splitX ??= measureSplit(event.currentTarget);
+                const side = sideOf(event.clientX, held.splitX);
+                if (held.pointers.get(event.pointerId) === side) return;
+                held.pointers.set(event.pointerId, side);
                 sync();
             },
             onPointerUp: release,

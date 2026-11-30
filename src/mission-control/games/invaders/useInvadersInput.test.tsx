@@ -197,6 +197,32 @@ describe('useInvadersInput — holding a half of the zone', () => {
         expect(fireEvent.contextMenu(zone)).toBe(false); // false: the default was prevented
     });
 
+    // Review of 0982653 (perf F3): every pointermove asked the zone for its rect (a layout read, up to 120 a
+    // second per finger on a touch display). The split is measured at the press and kept.
+    it('a held finger\'s moves read the zone\'s position once, at the press, not on every move', () => {
+        const { zone, input } = setup();
+        const measure = vi.mocked(zone.getBoundingClientRect);
+        touch('pointerDown', zone, 1, LEFT_X);
+        for (let i = 0; i < 20; i++) touch('pointerMove', zone, 1, i % 2 === 0 ? RIGHT_X : LEFT_X);
+        expect(input()).toEqual({ left: true, right: false });
+        touch('pointerMove', zone, 1, RIGHT_X);
+        expect(input()).toEqual({ left: false, right: true });
+        expect(measure).toHaveBeenCalledTimes(1);
+    });
+
+    it('after a window resize with a finger held, the next move measures the zone again (it may have moved)', () => {
+        const { zone, input } = setup();
+        touch('pointerDown', zone, 1, RIGHT_X);
+        expect(input()).toEqual({ left: false, right: true });
+        // The zone now starts at x 100: its split is 200, so x 150 is the left half.
+        vi.mocked(zone.getBoundingClientRect).mockReturnValue({
+            x: 100, y: 0, left: 100, top: 0, width: 200, height: 300, right: 300, bottom: 300, toJSON: () => ({}),
+        });
+        act(() => { window.dispatchEvent(new Event('resize')); });
+        touch('pointerMove', zone, 1, 150);
+        expect(input()).toEqual({ left: true, right: false });
+    });
+
     it('captures the pointer so a finger sliding off the zone still lifts here', () => {
         const { zone } = setup();
         const capture = vi.fn();
