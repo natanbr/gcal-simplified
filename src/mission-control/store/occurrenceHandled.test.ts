@@ -77,16 +77,22 @@ describe('retimedOntoItsRun: which occurrence the kept run covers', () => {
         expect(retimedOntoItsRun(stamped(justBefore, elsewhere), settings, occ(movedToMidnight({}), 11), now)).toBe(false);
     });
 
-    it('the next occurrence only when the save came within one window length of the run (the 2026-11-30 gap)', () => {
-        // The 10th's evening ran until 00:30 on the 11th, then moved to 08:30 (60 min): the 11th's 08:30 is
-        // 8 h after the run and 15 h after the 10th's 09:30 end, so the run is nearer it. Only the save's lag decides.
+    it('not across the start of a new day: the morning start time, 06:00 (the 2026-11-30 gap)', () => {
+        // The 10th's evening ran until 00:30 on the 11th, then was moved: the 11th's new start is nearer the
+        // run than the window behind in every case here, so only where the start lands decides.
         const ran = nov(11, 0, 30);
-        const to0830 = (savedAt: Date) => evening({ startsAt: '08:30', endsAt: '09:30', lastActiveAt: iso(ran), startsAtChangedAt: iso(savedAt) });
-        const o = occ(to0830(ran), 11);
-        expect(retimedOntoItsRun(to0830(ran), settings, o, now), 'saved as the run ended: covered').toBe(true);
-        expect(retimedOntoItsRun(to0830(nov(11, 1, 30)), settings, o, now), 'one window length (60 min) later: covered').toBe(true);
-        expect(retimedOntoItsRun(to0830(nov(11, 1, 30, 0, 1)), settings, o, now), '1 ms past it: a new day\'s occurrence').toBe(false);
-        expect(retimedOntoItsRun(to0830(nov(11, 8, 0)), settings, o, now), 'the gap: moved at 08:00').toBe(false);
+        const movedTo = (startsAt: string, savedAt: Date) => {
+            const end = `${String(Number(startsAt.slice(0, 2)) + 1).padStart(2, '0')}${startsAt.slice(2)}`;
+            return evening({ startsAt, endsAt: end, lastActiveAt: iso(ran), startsAtChangedAt: iso(savedAt) });
+        };
+        const covers = (startsAt: string, savedAt: Date) => {
+            const m = movedTo(startsAt, savedAt);
+            return retimedOntoItsRun(m, settings, occ(m, 11), now);
+        };
+        expect(covers('08:30', nov(11, 8, 0)), 'the gap: the next day\'s evening, moved to 08:30').toBe(false);
+        expect(covers('06:00', nov(11, 0, 35)), 'a start at the day\'s start is the new day\'s').toBe(false);
+        expect(covers('05:59', nov(11, 0, 35)), 'a minute before it is still the run\'s night').toBe(true);
+        expect(covers('05:59', nov(11, 5, 0)), 'however late the save: when it was made does not matter').toBe(true);
     });
 
     it('nothing from inside the window behind, and nothing for an occurrence the run came after', () => {

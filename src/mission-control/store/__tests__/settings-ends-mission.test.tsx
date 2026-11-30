@@ -100,7 +100,8 @@ describe('SET_SETTINGS that ends nothing writes no such line', () => {
     });
 
     it('a start-time change with nothing running writes the plain change line (settings-start-change-log.test.tsx), not this one', () => {
-        const action: MCAction = { type: 'SET_SETTINGS', settings: { eveningStartsAt: '20:30' } };
+        // At noon: saved at the wall clock between 20:30 and 21:30, the save opens an unrun window and is refused.
+        const action: MCAction = { type: 'SET_SETTINGS', settings: { eveningStartsAt: '20:30' }, timestamp: new Date(2026, 10, 18, 12, 0).toISOString() };
         expect(createLogEntry(action, initialState)?.message).toBe('Evening start changed 19:00 → 20:30');
     });
 });

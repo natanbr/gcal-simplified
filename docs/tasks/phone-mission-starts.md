@@ -62,9 +62,10 @@ when the run is nearer its start than the window before it
 (`store/occurrenceHandled.ts`). A phone run that ended before the old window
 covers nothing, so the moved window still starts. Pinned by the
 `useMissionScheduler.settings-retime*` tests and
-`store/occurrenceHandled.test.ts`. The next occurrence is covered only when the
-save came within one window length of the run (gap closed 2026-11-30: an evening
-missed at 00:30 and moved at 08:00 to 08:30 now starts at 08:30). The save
+`store/occurrenceHandled.test.ts`. The next occurrence is covered only while no
+new day (the morning start time) starts between the run and it (gap closed
+2026-11-30: an evening missed at 00:30 and moved at 08:00 to 08:30 now starts at
+08:30). The save
 still ends a running mission with no miss (PR 170, open). What it was:
 
 Saving a new start time in MC Settings while a mission runs ends the run with no

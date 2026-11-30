@@ -8,9 +8,14 @@
 // treated as rescheduled (it keeps its timer). A valid change still applies.
 // ============================================================
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mcReducer, initialState } from '../mcReducer';
 import type { MCState, MissionPhase } from '../../types';
+
+// Noon: a save that opens an unrun window is refused (settingsSaveRefusal.ts), so at the real
+// wall clock the 07:15 save failed from 07:15 to 07:45.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 18, 12, 0)); });
+afterEach(() => { vi.useRealTimers(); });
 
 function mission(state: MCState, phase: Exclude<MissionPhase, 'none'>) {
     const m = state.missions.find(x => x.phase === phase);

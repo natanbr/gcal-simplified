@@ -108,6 +108,18 @@ export function nearerToStartOf(o: Occurrence, m: MissionWindow, settings: MCSet
     return behind !== null && atMs < o.startMs && o.startMs - atMs <= atMs - behind.endMs;
 }
 
+/**
+ * Whether the family's day begins after `fromMs` and by `toMs`: an instant of
+ * the morning mission's start time, the start of the waking day as the mood
+ * gauge reads it (getWakingBounds, behaviorSync.ts). False for an unreadable
+ * morning time, so a reader keeps the run covering (no second attempt).
+ */
+export function dayBeginsBetween(settings: MCSettings, fromMs: number, toMs: number): boolean {
+    const mins = hhmmToMins(settings.morningStartsAt);
+    if (mins === null || !(fromMs < toMs)) return false;
+    return nextTimeOfDay(mins, new Date(fromMs)).getTime() <= toMs;
+}
+
 /** The latest occurrence that has closed by `instant` (the day before yesterday's while yesterday's is still open). */
 export function lastClosedOccurrence(m: MissionWindow, settings: MCSettings, instant: Date): Occurrence | null {
     for (const days of [0, -1, -2]) {

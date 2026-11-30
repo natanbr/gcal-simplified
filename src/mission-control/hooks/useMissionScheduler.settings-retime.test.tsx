@@ -13,7 +13,7 @@
 // the phase last ran, made when the run covered its occurrence at the old
 // time, keeps that run covering the occurrence of its stored day and the next
 // one when its last activity is nearer that start than the window behind and
-// the save came within one window length of it (2026-11-30).
+// no new day (the morning start time) starts between them (2026-11-30).
 // The phone can still start it (useRemoteControl.ts). The review's holes (past
 // midnight, a run before the old window, a clock set back): the .coverage
 // twin. Real reducer, real dispatch interceptor (schedulerTestKit.ts).
@@ -130,7 +130,7 @@ describe('a Settings save that moves a phase that already ran starts nothing', (
         h.unmount();
     });
 
-    it('missed at 00:30 and moved at 08:00 to 08:30: the save came long after the run, so 08:30 starts (gap closed 2026-11-30)', () => {
+    it('missed at 00:30 and moved at 08:00 to 08:30: past the 06:00 morning start it is a new day, so 08:30 starts (gap closed 2026-11-30)', () => {
         const h = overnightEveningMissed();
         jumpTo(nov(11, 8, 0));
         h.dispatch(retime('evening', '08:30'));
@@ -142,13 +142,27 @@ describe('a Settings save that moves a phase that already ran starts nothing', (
         h.unmount();
     });
 
-    it('missed at 00:30 and moved at 01:30 to 01:40: a save within one window length of the run still covers it', () => {
+    it('missed at 00:30 and moved at 05:00 to 05:30: a late save before the day starts gives no second attempt', () => {
         const h = overnightEveningMissed();
-        jumpTo(nov(11, 1, 30));
-        h.dispatch(retime('evening', '01:40'));
+        jumpTo(nov(11, 5, 0));
+        h.dispatch(retime('evening', '05:30'));
 
-        crossing(nov(11, 1, 40));
+        crossing(nov(11, 5, 30));
         expect(h.live.state.activeMission, "the next day's occurrence pulled forward onto the miss").toBe('none');
+        expect(startLogs(h.live.state, 'evening'), 'the 23:30 start only').toBe(1);
+        h.unmount();
+    });
+
+    it('a second save later that night does not uncover what the first covered: 00:40 at 00:35, then 02:30 at 02:00', () => {
+        const h = overnightEveningMissed();
+        jumpTo(nov(11, 0, 35));
+        h.dispatch(retime('evening', '00:40'));
+        crossing(nov(11, 0, 40));
+        jumpTo(nov(11, 2, 0));
+        h.dispatch(retime('evening', '02:30'));
+
+        crossing(nov(11, 2, 30));
+        expect(h.live.state.activeMission).toBe('none');
         expect(startLogs(h.live.state, 'evening'), 'the 23:30 start only').toBe(1);
         h.unmount();
     });

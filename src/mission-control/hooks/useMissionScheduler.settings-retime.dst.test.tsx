@@ -98,7 +98,9 @@ describe('a Settings save after a run, across a DST night', () => {
         const h = renderLiveScheduler(eveningOnlyAt('19:00', durationMins));
         step(1_100);
         jumpTo(on(eve, 19, 20));
-        h.dispatch({ type: 'SET_SETTINGS', settings: { eveningStartsAt: '07:00' } });
+        // The family's day starts at 08:00 here, so 07:00 is still the run's night and only the
+        // nearness decides (a start past the morning start is a new day's, 2026-11-30).
+        h.dispatch({ type: 'SET_SETTINGS', settings: { eveningStartsAt: '07:00', morningStartsAt: '08:00' } });
         expect(h.live.state.activeMission, 'precondition: the save ended the run').toBe('none');
 
         crossing(on(plusDays(eve, 1), 7, 0));
