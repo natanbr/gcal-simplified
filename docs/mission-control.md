@@ -297,6 +297,7 @@ A Space Invaders–style game in a blood vessel (🦠 in the selector). Rules: `
 - **Quizzes:** both go through the shared `QuizBatchOverlay` (`games/quiz/`), which asks N questions and reports each question's first-try result: the 4-question upgrade quiz when the ship catches a capsule (a carrier germ drops it), and the continue quiz ("Another round?", 3 of 4 right) after the last life.
 - **Balance:** `balance.test.ts` plays the real simulation with a seeded bot (`balanceBotTestKit.ts`, a test kit) and checks cases B1-B9 of the design; `INVADERS_BALANCE_REPORT=1` prints the measured times, lives by cause and hit rates. Retune `config.ts` or the ladder, then run it.
 - **Integration:** `InvadersGameOverlay` is mounted in `MissionControl.tsx` beside the other three with `open`, `onClose(score)` and the session's quiz engine; the game holds no store state.
+- **Price (2026-11-30):** the Quick Game goal (1 game token) **plus 1 bank coin**, paid when the child picks it in the picker (`PAY_GAME_PRICE`; the price and the decision the reducer, the log and `useQuickGameSession.pickGame` share are in `store/gamePrice.ts`). Refused with an empty bank, a broken shield, a shut window or no session: the card is greyed out with the reason and the game does not open. Not refunded when a mission ends the game or the app restarts. The other three games cost the goal only.
 
 ### Game Flow
 
@@ -311,6 +312,7 @@ A Space Invaders–style game in a blood vessel (🦠 in the selector). Rules: `
 
 - **Start:** Logged with 🕹️ icon when overlay opens.
 - **End:** Logged with 🏁 icon including final score and play duration (e.g., "Quick Game ended — Score: 7 (2m 34s)").
+- **Microbe Patrol's coin:** Logged with 🪙 when it is paid ("1 coin paid for 🦠 Microbe Patrol", −1, a derived bank line in `bankLog.ts`, attributed to the child here).
 
 ### Backlog
 

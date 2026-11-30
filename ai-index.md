@@ -45,6 +45,7 @@ A strictly isolated application module — the kid-facing reward/mission app.
   shared decisions asked by both the reducer and the log, so a refused action changes nothing and
   writes no line: `adjustedMissionEnd`, `isStaleMissionAction`, `responsibilityPointChange`,
   `responsibilityClaim` (journal: "One decision, asked by the reducer and by the log"),
+  `gamePriceCharge` (`gamePrice.ts`: Microbe Patrol's bank coin, asked by the game picker's hook too),
   `useBehaviorHeartbeat.ts` (60s mood accrual — the ONLY token generator),
   `behaviorSync.ts` (the accrual engine), `moodGauge.ts` (`moveGauge`, the one writer of the gauge),
   `useRemoteSync.ts`, `useAuditTrail.ts` (mirrors log entries to the on-disk trail).

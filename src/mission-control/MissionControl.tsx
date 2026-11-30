@@ -46,7 +46,7 @@ function MCLayout({ onBackToCalendar }: MCLayoutProps) {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const {
-    activeGameType, setActiveGameType, handleQuickGameOpen, handleQuickGameClose,
+    activeGameType, pickGame, priceRefusals, handleQuickGameOpen, handleQuickGameClose,
     gameShowing, missionEndedGame, dismissMissionEndedGame,
   } = useQuickGameSession();
 
@@ -255,7 +255,8 @@ function MCLayout({ onBackToCalendar }: MCLayoutProps) {
       {/* ===== QUICK GAME SELECTOR & OVERLAYS ===== */}
       {gameShowing && activeGameType === null && (
         <GameSelectorOverlay
-          onSelect={(game) => setActiveGameType(game)}
+          onSelect={pickGame}
+          refusals={priceRefusals}
           onClose={() => handleQuickGameClose(0)}
         />
       )}

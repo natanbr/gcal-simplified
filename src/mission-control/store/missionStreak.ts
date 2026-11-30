@@ -95,6 +95,7 @@ const LOCKED_WHILE_SHIELD_BROKEN: ReadonlySet<MCAction['type']> = new Set<MCActi
     'VACUUM_TO_CASE',
     'CONSUME_CASE',
     'START_GAME',
+    'PAY_GAME_PRICE', // Microbe Patrol's coin, paid at the game picker (gamePrice.ts)
     // Earning — the child's own loop. A point is refused whatever its amount, the
     // parent's phone ➖ included (decided 2026-10-06, PR 195): unlike REMOVE_TOKEN
     // it moves no token, so there is nothing to correct in the bank, and it is no

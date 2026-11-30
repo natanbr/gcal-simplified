@@ -74,7 +74,10 @@ const OVERSIZED_BASELINE: Record<string, number> = {
     // 738 → 731 on 2026-10-06 (ADD_RESPONSIBILITY_POINT delegates to store/responsibilityPoint.ts,
     // which decides what a press does and is shared with the log), then 731 → 725 the same
     // day (RESET_RESPONSIBILITY asks store/responsibilityClaim.ts, shared with the log too).
-    'src/mission-control/store/mcReducer.ts': 725,
+    // 725 → 731 on 2026-11-30 (+6: the PAY_GAME_PRICE case, its import and the blank line
+    // after it, written out normally; the decision lives in store/gamePrice.ts, shared with
+    // the log and the game picker).
+    'src/mission-control/store/mcReducer.ts': 731,
     // 767 → 748 on 2026-08-20 (sidebar buttons deduped into SettingsTab, which
     // paid for the Learning tab), then 748 → 755 same day for the hold-to-open
     // gate that keeps the Learning tab off the kid's tap path. Net −12.
@@ -144,7 +147,8 @@ const OVERSIZED_BASELINE: Record<string, number> = {
     // 302 → 304 on 2026-09-29: the END_STALE_MISSION_RUN member and its doc comment.
     // 304 → 302 on 2026-10-03: MCSettings no longer declares a copy of the remote pairing.
     // 302 → 304 on 2026-10-05: a run's stored occurrence day and base length (Mission).
-    'src/mission-control/types.ts': 304,
+    // 304 → 305 on 2026-11-30: the PAY_GAME_PRICE member (Microbe Patrol's coin).
+    'src/mission-control/types.ts': 305,
 };
 
 interface Measured {

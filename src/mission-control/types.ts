@@ -4,7 +4,7 @@
 //     Do NOT import from parent app src/ directories.
 // ============================================================
 
-import type { QuizAnswerRecord, SkillProgress } from './skills/types';
+import type { GameId, QuizAnswerRecord, SkillProgress } from './skills/types';
 import type { SchoolCalendar } from './store/schoolDays';
 
 export type TokenId = string;
@@ -290,6 +290,7 @@ export type MCAction = (
     | { type: 'TRIGGER_ANIMATION'; animation: MCAnimationType }
     | { type: 'CLEAR_LOGS' }
     | { type: 'START_GAME' }
+    | { type: 'PAY_GAME_PRICE'; game: GameId } // a game's bank coins on top of its goal, paid at the picker (store/gamePrice.ts)
     | { type: 'END_GAME' }
     | ({ type: 'RECORD_QUIZ_ANSWER' } & QuizAnswerRecord)
     | { type: 'ADJUST_BEHAVIOR_PROGRESS'; amount: number; reason: string }
