@@ -34,15 +34,18 @@ const stampMs = (stamp: string | undefined): number => (stamp === undefined ? Nu
  * the same day, however far) and the next occurrence when its last activity is
  * nearer that start than the window behind, in real time (nearerToStartOf): an
  * evening at 23:30 moved at 23:50 to 00:10 covers that night's 00:10, and the
- * night after starts as normal. Known gap: a move made long after the run, to
- * a time early the next day, is covered the same way (an evening missed at
- * 00:30 and moved at 08:00 to 08:30 skips that 08:30); the phone can start it.
+ * night after starts as normal. The next occurrence is covered only when the
+ * save came within one window length (o's, in real time) of the run's last
+ * activity: a save that late still belongs to the run's night. Made later, it
+ * moves a new day's occurrence, which starts (owner decision 2026-11-30: an
+ * evening missed at 00:30 and moved at 08:00 to 08:30 used to skip that 08:30).
  */
 export function retimedOntoItsRun(m: Mission, settings: MCSettings, o: Occurrence, nowMs: number): boolean {
     const activeAt = stampMs(m.lastActiveAt);
     const movedAt = stampMs(m.startsAtChangedAt);
     if (!(activeAt <= movedAt && movedAt <= nowMs)) return false;
-    return m.occurrenceDate === o.day || nearerToStartOf(o, m, settings, activeAt);
+    if (m.occurrenceDate === o.day) return true;
+    return movedAt - activeAt <= o.endMs - o.startMs && nearerToStartOf(o, m, settings, activeAt);
 }
 
 /**

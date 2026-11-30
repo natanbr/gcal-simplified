@@ -69,8 +69,13 @@ async function clickSave() {
     await act(async () => { fireEvent.click(screen.getByTestId('mc-settings-save')); });
 }
 
-beforeEach(() => { localStorage.clear(); stored.settings = null; });
-afterEach(() => { cleanup(); localStorage.clear(); });
+// The clock is pinned at noon: a save that would open a window for a mission that has not run is
+// refused (settingsSaveRefusal.ts), so at the real wall clock a save of 06:30 failed from 06:30 to 07:00.
+beforeEach(() => {
+    localStorage.clear(); stored.settings = null;
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 18, 12, 0));
+});
+afterEach(() => { cleanup(); localStorage.clear(); vi.useRealTimers(); });
 
 describe('MCSettingsOverlay — an invalid auto-trigger time cannot be saved', () => {
     it.each<[string, string, string]>([

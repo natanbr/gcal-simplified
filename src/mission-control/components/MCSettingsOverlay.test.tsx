@@ -53,8 +53,13 @@ function renderAndOpen() {
     return openPanel();
 }
 
-beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
-afterEach(() => { cleanup(); localStorage.clear(); });
+// The clock is pinned at noon: a save that would open a window for a mission that has not run is
+// refused (settingsSaveRefusal.ts), so at the real wall clock a save of 06:30 failed from 06:30 to 07:00.
+beforeEach(() => {
+    vi.clearAllMocks(); localStorage.clear();
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 18, 12, 0));
+});
+afterEach(() => { cleanup(); localStorage.clear(); vi.useRealTimers(); });
 
 // ── Visibility ────────────────────────────────────────────────────────────────
 
