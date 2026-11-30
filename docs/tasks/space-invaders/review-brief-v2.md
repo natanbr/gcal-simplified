@@ -746,7 +746,7 @@ All entities come from preallocated pools, so the proposal lowers the worst case
   - flight paths from L3 with hooks, dives and hush;
   - the balance bot (B1-B9) and the WP5 ladder refit.
 - **WP5 is finished (2026-11-28).** The CURRENT numbers in this document are the final v3 ladder after its refit.
-- **Awaiting this review.** The reward model (section 6), the rebalancing (section 7), the regression tests of 5.5 and the invariant B10 (7.4). Nothing in sections 6-7 is built.
+- **Built on 2026-11-30, after this review.** The reward model (section 6: the rule, the drill-first path, capsule option A), the rebalancing (section 7, with one carrier a level), the regression tests of 5.5 and the invariant B10 (7.4). The owner also removed chance from the drops. One departure: the 4-right bonus is not in the quiz title (6.5) but on the line under it, because the title has room for one line. Section 3 and the rest of this status describe the build before v4; what v4 measured is in `design-v2-weapons.md` 4.11.
 - **Not done.** The owner's play test of a v4 build; real seconds per question; frame times on the touchscreen.
 
 ### MEASURED BALANCE

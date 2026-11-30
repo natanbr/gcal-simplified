@@ -1069,10 +1069,10 @@ It moves into `balanceBotTestKit.ts` (section 9, WP5). Seeds 1-5, as today.
 | # | Assertion | Today | New | WP5 result (measured, seeds 1-5) |
 |---|---|---|---|---|
 | B1 | Base cannon clears L1-L3 with no life lost | kept | Kept, now with paths at L3. The model gives 12.9 / 22.9 / 34.1 s. Nothing hurts before L5 except hooks, and the bot dodges them with margin (5.8). | **Holds.** 13.5 / 21.9 / 33.6 s on every seed, no life lost. |
-| B2 | Base cannon fails L8 | kept | Kept. "HP left" counts the waves not yet spawned. **Margin ≥ 20 % HP left** (was 30 %), because the discount lowers L8 to rung 6 (C10). If it fails: `MAX_DISCOUNT` 2 → 1, rerun Appendix A. | **Does not hold**, and the lever does not fix it (4.10). The test asserts what holds: it fails L8 with ≥ 20 % left, or clears it only after losing a life and taking ≥ 2.5 × T; and it fails L10 with ≥ 20 % left. |
+| B2 | Base cannon fails L8 | kept | Kept. "HP left" counts the waves not yet spawned. **Margin ≥ 20 % HP left** (was 30 %), because the discount lowers L8 to rung 6 (C10). If it fails: `MAX_DISCOUNT` 2 → 1, rerun Appendix A. | **Does not hold**, and the lever does not fix it (4.10). The test asserts what holds: it fails L8 with ≥ 20 % left, or clears it only after losing a life and taking ≥ 2.5 × T; and it fails L10 with ≥ 20 % left. v4 rewrote both again (4.11). |
 | B3 | All weapons at 4 clears L8 losing ≤ 1 life | replaced | **Typical-L8 loadout**: the median run's `{cannon 2, pierce 3, electric 6, laser 1}` (FP 23.03, rung 8, model 30.6 s). It clears L8 losing ≤ 1 life, within 2 × T = 52 s. | **Holds.** 31.8-35.8 s, no life lost. |
 | B4 | — | new | **Maxed** loadout (FP 119.94, rung 9, model 12.9 s) clears L8 losing ≤ 1 life. | **Holds.** 23.4-24.8 s, no life lost. |
-| B5 | — | new | **Parked:** the ship stays at x 300 with no input. With the base loadout and with the maxed one, played from L3 with levels advancing, it reaches lives-out at **L3 or L4** on every seed (never L5). This proves that the hooks force movement and that the reach limits of D16 and D17 hold. | **Holds.** Lives-out at L3 on every seed, all 3 lives to hooks (base 36-47 s, maxed 23 s). |
+| B5 | — | new | **Parked:** the ship stays at x 300 with no input. With the base loadout and with the maxed one, played from L3 with levels advancing, it reaches lives-out at **L3 or L4** on every seed (never L5). This proves that the hooks force movement and that the reach limits of D16 and D17 hold. | **Holds.** Lives-out at L3 on every seed, all 3 lives to hooks (base 36-47 s, maxed 23 s). v4: not for maxed (4.11). |
 | B6 | — | new | **Hits invariance:** for every level 1-20 and every rung it can plan, every spawned enemy has `maxHp === ENEMY_HP[tier]` and `shield ∈ {0, 2, 6}`. HP never changes without damage (flight included). | **Holds.** Structural in `sim/world.test.ts`, `sim/waves.test.ts`, `sim/flight.test.ts`; every bot run also checks it per tick. |
 | B7 | — | new | **FP never drops:** for **every** loadout (5 × 6 × 4 × 8 × 11 × 11 = 116,160) and every single +1 from it, `firepower(after) >= firepower(before)`. Exhaustive, under 2 s. | **Holds** (`firepower.test.ts`). |
 | B8 | — | new, report only | `INVADERS_BALANCE_REPORT=1` prints, next to tables 4.3 and 4.6: <br>• measured clear time and κ; <br>• lives lost by cause (bomb, hook, reach); <br>• the measured `h` per family per loop, with split and pierce separately. <br>Loadouts: none, typical-L8, the v2 named `{cannon 3, pierce 2, missile 2, electric 2, laser 2}` (FP 24.31, model 30.1 s), strong-L8 `{cannon 4, split 2, pierce 3, missile 3, electric 4, laser 3}` (FP 54.50, rung 8, model 14.6 s) and maxed. | Built; its output is 4.10. |
@@ -1162,6 +1162,130 @@ worse than the model's 0.8. One seed set, 5 runs a cell: read the second digit a
    bounds every wave, as in item 3.
 
 The feel, the touchscreen and real Electron were not measured: that is the owner's play test (section 9, WP5).
+
+### 4.11 v4: what was built and what the real game measured (2026-11-30)
+
+The owner's round-2 play test (`review-brief-v2.md` sections 5-7) replaced the v3 numbers and the reward rule. This
+section is the record of what was built and measured; where it and the rest of this document disagree
+(sections 6 and 7 still describe the v3 drops and reward rule), this one is current. The level-by-level path of
+three loadouts, generated from the real config, is [`development-path.md`](development-path.md).
+
+**What v4 changed** (review-brief-v2 7.2-7.4):
+
+- **Weapons.** 26 steps (the Power Cannon 6 levels, Split 3, Drill 3, Rockets 5, Lightning 5, Laser 5; v3: 39). FP
+  runs from 3.33 (base cannon) to 30.10 (every step), 9 × the start (v3: 36 ×). No weapon hits softer after its own
+  upgrade: B10, pinned in `sim/damagePerHit.test.ts`.
+- **Difficulty.** α 0.5, at most 4 rungs of surcharge (v3: 6), 1/2/3/4 waves per rung (rungs 1-3, 4-8, 9-14, 15-26),
+  HP at least +4 % a rung to rung 16 and +2 % after, and the pressure (sway, bombs, flight) stops growing at L16
+  (`PRESSURE_CAP_LEVEL`).
+- **One carrier a level at every level** (owner, 2026-11-30). `CARRIERS_LATE` is the switch to 2 from L5.
+- **`FP_REF`** is the v4 model's typical child (`review-model-v4.mjs`, 1,500 seeded runs, one carrier a level). The
+  ladder was fitted to it, then refitted once with the model calibrated on the bot where the bot's typical clear time
+  was more than 25 % off the model's (L4-L6, L9-L11, L13, L14, L16).
+
+**The reward rule, as built** (`upgradeRules.ts`, `upgradePath.ts`; review-brief-v2 6.1-6.2):
+
+| Quiz result | What the child gets |
+|---|---|
+| First answer wrong | Nothing; the quiz stops. |
+| 1-2 right | Nothing. |
+| 3 right | +1 on the Power Cannon. Cannon maxed: +1 on the path head (its first eligible step). Everything maxed: the capsule was a star (bonus points). |
+| 4 right | The same +1, then 1 of 2 cards: the path's first two eligible steps, never the weapon that just got its +1, or "No thanks". 1 eligible step: 1 card; none: no pick screen. |
+
+- The path is review-brief-v2 6.2's "drill first", 21 steps. A step is eligible when the step before it on the same
+  weapon is taken. A card not chosen stays at the front of the window, so the next 3 right after the cannon is
+  maxed takes it.
+- Regression tests of review-brief-v2 5.5: (a) no quiz gives one weapon two steps, checked over all 20,736
+  loadouts and every card (`upgradeRules.test.ts`); (c) with Rockets 1 as the 3-right step, 4 right offers Laser 1 or
+  Lightning 1, never Rockets 2, in the rules and in the hook (`useInvadersGame.upgrade.test.tsx`).
+- A child who answers every capsule 4 of 4 and takes the first card has all 26 steps after 13 quizzes, at the start
+  of L14 with one capsule a level.
+
+**No chance in the drops** (owner, 2026-11-30: "the upgrades plan is pre-defined"):
+
+- A capsule shows what 3 right gives (review-brief-v2 6.5, option A): the cannon, then the path head, then the star.
+  It is recomputed whenever the loadout changes: after a quiz (`setWeapons`), and for a capsule carried into the next
+  level or round (`refreshCapsules`). v3 rolled the capsule's weapon with weights 3 and 1.
+- The carrier germ is chosen by a fixed order: the toughest hard-tier germ of the wave (by `ENEMY_HP`), then the lower
+  row, then the column nearer the middle, then the lower column; never a tier A. v3 rolled it.
+- Pity and spare drops were already fixed. `sim/drops.ts` draws no rng at all now, and `sim/drops.test.ts` plays
+  L1, L5, L9 and L15 on seeds 1, 2 and 3 and gets the same capsule log from each.
+- Side effect: the bombs, dives and loops still draw from the world's rng, and their sequence moved, so every bot
+  number moved a little. The tables below are measured after the change.
+
+**The quiz card: decided differently from review-brief-v2 6.5.** 6.5 puts the 4-right bonus in the title ("Power-up:
+Power Cannon +1 · all 4 right: choose Drill Shot or Rockets"). Measured in the card's font (Nunito) at its size, that
+title is 639 px long on a 365 px line, and the card fits a 1280 × 720 screen only with a one-line title and one hint
+line (579 of 580 px). So:
+
+- the title names what 3 right gives ("🧪 Power-up: Power Cannon +1"; a star: "⭐ Star capsule: bonus points!");
+- before the first answer the hint line keeps "Get the first one right!";
+- from the second question, while every answer so far is right, the hint line names the cards: "All 4 right: Drill
+  Shot or Rockets!" (one card: "All 4 right: Rockets too!"). The quiz card takes this as a `runHint` callback
+  (`QuizBatchOverlay.tsx`).
+- The pick screen shows up to 2 cards of 200 × 200 px, the "No thanks" button and the tap guard of v3.
+
+**Measured, L1-L12** (bot, seeds 1-5, `INVADERS_BALANCE_REPORT=1`; clear s · lives lost in all runs together; a time
+is the median of the cleared runs; "fail" = no run cleared, with the median share of HP left). Typical is
+`balance.test.ts` `TYPICAL`, the v4 model's loadouts around the median (5 runs; 10 at L6, where they are two).
+
+| L | T | Base cannon | Typical | Maxed | Parked base / parked maxed |
+|---|---|---|---|---|---|
+| 1 | 12 | 13.5 · 0 | 13.5 · 0 | 7.3 · 0 | - |
+| 2 | 14 | 16.5 · 0 | 11.6 · 0 | 7.0 · 0 | - |
+| 3 | 16 | 21.6 · 0 | 18.9 · 0 | 16.3 · 0 | lives out (3 hooks each) / clears, 12.1 |
+| 4 | 18 | 17.1 · 0 | 26.1 · 0 | 16.3 · 0 | lives out (hooks) / clears, 12.2 |
+| 5 | 20 | 36.1 · 0 | 25.9 · 0 | 24.9 · 0 | lives out (hooks) / clears, 19.8 |
+| 6 | 22 | 36.2 · 0 | 26.8 · 0 | 24.7 · 0 | lives out (hooks) / clears, 17.8 |
+| 7 | 24 | 38.2 · 0 | 27.9 · 0 | 25.0 · 0 | lives out / clears, 20.4 |
+| 8 | 26 | 55.0 · 4 | 27.3 · 0 | 23.3 · 0 | lives out / clears, 19.8 · 3 |
+| 9 | 28 | 54.1 · 3 | 36.0 · 0 | 23.8 · 0 | lives out / clears, 19.6 · 2 |
+| 10 | 30 | 47.8 · 14, 1 of 5 cleared (27 % left) | 41.9 · 3 | 24.9 · 0 | lives out / 4 of 5 clear |
+| 11 | 32 | 84.2 · 14, 1 of 5 cleared (37 % left) | 38.2 · 6 | 23.6 · 0 | lives out / 4 of 5 clear |
+| 12 | 34 | fail, 61 % left | 41.9 · 2 | 25.2 · 0 | lives out / 2 of 5 clear |
+
+- Typical against T: L1 +13 %, L2 -17 %, L3 +18 %, L4 +45 %, L5 +30 %, L6 +22 %, L7 +16 %, L8 +5 %, L9 +29 %,
+  L10 +40 %, L11 +19 %, L12 +23 %.
+- Maxed is faster than typical at every level L1-L12 (v3: slower at L3-L5).
+- Lives by cause: the base cannon to the reach rule at L8-L9 and to bombs from L10; the typical and maxed loadouts to
+  bombs only; the parked ship to hooks to L6, then hooks and bombs. No dodging bot lost a life to a hook. B6 and B9
+  held in every run.
+
+**L13-L20** come from `development-path.md` (each level played on its own, 3 lives, seeds 1-5). The "half" profile
+(3 of 4 on every capsule) has almost exactly `FP_REF` (L15: 18.94 against 18.9), so it stands in for the typical
+child. Half clears L13-L14 and L17-L20 on every seed in 40.1-44.1 s (T 36-40), but L15 on 2 of 5 seeds and L16 on 4 of
+5, and every life lost there is lost to a bomb (L15 is the first four-wave rung). Max (4 of 4, the first card) clears
+L13-L20 in 23.8-35.8 s, losing at most 1 life. The base cannon fails L12-L20 on every seed.
+
+**The B cases (balance.test.ts), measured:**
+
+| Case | Status | Measured |
+|---|---|---|
+| B1 base clears L1-L3 | holds | 13.5, 16.5 and 21.6 s on every seed, no life lost. |
+| B2 base clearly slower from L8 | rewritten twice | L8 (rung 6): clears on every seed in 49-58 s, 1.89-2.24 × T; the test asks ≥ 1.7 × T when it clears. L10 (rung 8): ≥ 2 lives lost on every seed; 4 seeds fail with 17-65 % of the HP left, seed 2 clears after losing 2. |
+| B3 typical-L8 clears L8 | holds | 26.8-28.8 s, no life lost (the bar: ≤ 1 life, ≤ 52 s). |
+| B4 maxed clears L8 | holds | 21.7-23.6 s, no life lost. |
+| B5 a parked ship runs out of lives | rewritten (v4 weapons) | Base: every life to a hook at L3. Maxed: clears L3-L6 before a hook comes, then runs out at L8 (seed 2), L9 (5), L10 (1, 3) or L12 (4). |
+| B6, B9 | hold | In every bot run, every tick. |
+| B7 FP never drops on a +1 | holds | Exhaustive, 20,736 loadouts (`firepower.test.ts`). |
+| B8 | report | The tables above. |
+| B10 damage per hit never falls | holds | `sim/damagePerHit.test.ts`. |
+
+**What did not hold** (each claim is now asserted only as measured; the decisions are the owner's):
+
+1. **B2 as designed, "the base cannon fails L8".** It clears L8 on every seed, seed 1 without losing a life. The test
+   asks what holds: ≥ 1.7 × T (44 s), against the typical loadout's 1.05 × T.
+2. **B2 at L10, "a failed run leaves ≥ 20 % of the HP".** Taking the rng out of the drops moved the bombs' draws, and
+   seed 4 now runs out of lives with 17 % left (47.5 s). The bar is now 15 %, and the test adds that every seed loses
+   ≥ 2 lives (true on all 5: 3, 2, 3, 3, 3).
+3. **B5 for maxed, "lives out at L3 or L4".** The v4 maxed loadout clears a wave before its hook comes until L6.
+4. **C11, "typical within +10 % of T".** L4 +45 %, L10 +40 %, L5 +30 %, L9 +29 %; 10 of 12 levels are over +10 %.
+5. **"Maxed always faster than T".** Not at L3 (16.3 s against 16) and L5-L7 (24.7-25.0 s against 20-24): a wave
+   cannot end before its hook row comes round (4.10, item 3).
+6. **New: the reference loadout at L15-L16.** Half clears L15 on 2 of 5 seeds and L16 on 4 of 5 (bombs). Either rung 15
+   is too hard for its level, or the bot's dodging is weaker than a child's against L15's bombs; not analysed further.
+
+The feel, the touchscreen and real Electron were not measured: that is the owner's next play test.
 
 ---
 

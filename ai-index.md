@@ -56,13 +56,16 @@ A strictly isolated application module — the kid-facing reward/mission app.
   `store/missionOccurrence.ts` `openOccurrence`, the only place a time of day is put on a date),
   `useRemoteControl.ts` (remote action allowlist), `useMCAutoReturn.ts`.
 * **`games/`**: `snake`, `blocks` (Space Rescue), `quiz` (addition + reading, plus `QuizBatchOverlay`:
-  N questions, first try final), `fruits` (matter.js Suika-style), `invaders` (Microbe Patrol: pure
+  N questions, first try final; its optional `runHint` fills the line under the title while a run goes on), `fruits` (matter.js Suika-style), `invaders` (Microbe Patrol: pure
   fixed-step simulation in `sim/`, canvas atlas renderer in `render/`, quiz rules in
-  `upgradeRules.ts`, level → quiz ramp in `quizLevel.ts`; the difficulty ladder in `ladder.ts` (data)
+  `upgradeRules.ts` with the fixed upgrade order in `upgradePath.ts` (the capsule kind, the 4-of-4 cards),
+  the kid-facing weapon texts in `weaponInfo.ts`, level → quiz ramp in `quizLevel.ts`; the difficulty ladder in `ladder.ts` (data)
   read by `levels.ts`, the rung a loadout plays from `firepower.ts` + `levelPlan.ts`, flight paths
   in `pathLibrary.ts` + `sim/paths.ts` / `sim/dives.ts`, waves and capsule drops in `sim/waves.ts` /
   `sim/drops.ts`; the seeded balance bot is the test kit `balanceBotTestKit.ts`, driven by
-  `balance.test.ts`; design in `docs/tasks/space-invaders/`, current: `design-v2-weapons.md`).
+  `balance.test.ts`; one hit per weapon in `sim/damagePerHit.test.ts`; `devPathTestKit.ts` +
+  `devPath.test.ts` generate `docs/tasks/space-invaders/development-path.md` (L1-L20 for three loadouts);
+  design in `docs/tasks/space-invaders/`, current: `design-v2-weapons.md`, v4 in its section 4.11).
   Each follows the game structure pattern in CLAUDE.md → Conventions. The game list is `GAME_IDS`
   in `skills/types.ts`: the selector (`components/GameSelectorOverlay.tsx`), Learning Progress and the
   saved per-game counters iterate it, `QuizLab.test.tsx` fails when the level map lacks a game, and
