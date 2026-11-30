@@ -6,11 +6,16 @@
 // break the purity of the simulation:
 //  * ALL sim files: no React / framer-motion / DOM / timers / wall clock,
 //    no Math.random (the rng is injected), and imports only from sim/ itself
-//    or ../types, ../config, ../levels, ../rng, ../ladder, ../pathLibrary
-//    (Mission Control isolation: nothing outside games/invaders/).
+//    or ../types, ../config, ../levels, ../rng, ../ladder, ../pathLibrary,
+//    ../upgradePath (Mission Control isolation: nothing outside
+//    games/invaders/). From the three of those that declare functions
+//    (levels, rng, upgradePath) a sim file may import, by value, only the
+//    functions scanned as per-tick helpers below, named: no other function,
+//    no `* as`, default, `export *` or dynamic import of them. Otherwise
+//    an unscanned function (upgradeWindow allocates) could run per tick.
 //  * PER-TICK files (all but BUILD_FILES), and the per-tick helpers outside
-//    sim/ (levels.ts levelSpec and rungSpec, rng.ts randInt and the rng's `next`): no
-//    `new`, no array or object literal (a `|| []` / `&& {}` default too), no
+//    sim/ (levels.ts levelSpec and rungSpec, rng.ts randInt and the rng's `next`,
+//    upgradePath.ts capsuleKindOf, mainStepOf and isEligible): no `new`, no array or object literal (a `|| []` / `&& {}` default too), no
 //    arrow, nested function or generator (a closure or iterator per call),
 //    no .map/.filter/.forEach/.push/.values()/... or Array(), no string
 //    building (String(), .toString/.toFixed/.substring/.replace), no spread
@@ -53,6 +58,10 @@
 //  upgradePath.ts capsuleKindOf, then mainStepOf, then isEligible -> the
 //  per-tick-helper array-literal test; `Math.random();` in upgradePath.ts ->
 //  "has no Math.random"
+// Review of 0982653 (finding H), same method (sha256 checked): `upgradeWindow`
+//  added to drops.ts's import from ../upgradePath -> the suite as it was
+//  passed (the import check read paths only); now exactly "takes from
+//  levels.ts, rng.ts and upgradePath.ts only ..." is red.
 // ============================================================
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -121,11 +130,11 @@ const PER_TICK: readonly Rule[] = [
  * and drops call randInt and so the rng's inner `next`. Only these bodies are scanned
  * (levels.ts builds its table at import, createRng its closure once per game).
  */
-const PER_TICK_HELPERS: ReadonlyArray<{ file: string; name: string; start: RegExp }> = [
+const PER_TICK_HELPERS: ReadonlyArray<{ file: string; name: string; start: RegExp; inner?: true }> = [
     { file: 'levels.ts', name: 'levelSpec', start: /\bexport function levelSpec\s*\(/ },
     { file: 'levels.ts', name: 'rungSpec', start: /\bexport function rungSpec\s*\(/ },
     { file: 'rng.ts', name: 'randInt', start: /\bexport function randInt\s*\(/ },
-    { file: 'rng.ts', name: 'next', start: /\breturn function next\s*\(/ },
+    { file: 'rng.ts', name: 'next', start: /\breturn function next\s*\(/, inner: true },
     { file: 'upgradePath.ts', name: 'capsuleKindOf', start: /\bexport function capsuleKindOf\s*\(/ },
     { file: 'upgradePath.ts', name: 'mainStepOf', start: /\bexport function mainStepOf\s*\(/ },
     { file: 'upgradePath.ts', name: 'isEligible', start: /\bexport function isEligible\s*\(/ },
@@ -178,9 +187,55 @@ function imports(code: string): string[] {
 }
 
 /** Specifiers are blanked by codeOnly, so imports are read from the raw source minus comments. */
+const withoutComments = (raw: string): string => raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
 function rawImports(path: string): string[] {
-    const raw = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    return imports(raw);
+    return imports(withoutComments(readFileSync(path, 'utf8')));
+}
+
+/**
+ * What sim/ may import, by value, from each outside file that declares functions: the per-tick helpers scanned
+ * above, by name (the rng's inner `next` is not an export).
+ */
+const IMPORTABLE: ReadonlyMap<string, readonly string[]> = new Map(
+    [...new Set(PER_TICK_HELPERS.map(h => h.file))].map(file => [
+        join(GAME_DIR, file), PER_TICK_HELPERS.filter(h => h.file === file && !h.inner).map(h => h.name),
+    ]),
+);
+
+/** An import or re-export: the value names it takes, or 'unnamed' (`* as`, a default, `export *`, `import()`). */
+interface ValueImport { spec: string; names: readonly string[] | 'unnamed' }
+
+const STATEMENT = /\b(?:import|export)\s+(type\s+)?((?:[\w$]+\s*,\s*)?(?:\*\s*as\s+[\w$]+|\*|\{[^}]*\}|[\w$]+))\s*from\s*['"]([^'"]+)['"]/g;
+
+/** Type-only imports (`import type`, `{ type X }`) take no value and are left out. */
+function valueImports(source: string): ValueImport[] {
+    const code = withoutComments(source);
+    const out: ValueImport[] = [];
+    for (const [, typeOnly, clause, spec] of code.matchAll(STATEMENT)) {
+        if (typeOnly) continue;
+        if (!clause.startsWith('{')) {
+            out.push({ spec, names: 'unnamed' });
+            continue;
+        }
+        const names = clause.slice(1, -1).split(',').map(n => n.trim()).filter(n => n !== '' && !/^type\s/.test(n));
+        out.push({ spec, names: names.map(n => n.split(/\s+as\s+/)[0]) });
+    }
+    for (const [, spec] of code.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]/g)) out.push({ spec, names: 'unnamed' });
+    return out;
+}
+
+/** The value imports of a sim file (`file`, its `source`) that IMPORTABLE does not allow. */
+function unscannedImports(file: string, source: string): string[] {
+    const bad: string[] = [];
+    for (const { spec, names } of valueImports(source)) {
+        const target = spec.startsWith('.') ? resolve(SIM_DIR, spec) : spec;
+        const allowed = IMPORTABLE.get(`${target}.ts`) ?? IMPORTABLE.get(target);
+        if (allowed === undefined) continue;
+        if (names === 'unnamed') bad.push(`${file}: an unnamed import of ${spec}`);
+        else for (const name of names) if (!allowed.includes(name)) bad.push(`${file}: ${name} from ${spec}`);
+    }
+    return bad;
 }
 
 describe('sim boundary — the scan sees what it guards', () => {
@@ -236,6 +291,33 @@ describe('sim boundary — the scan sees what it guards', () => {
         ].join('\n'));
         for (const rule of PER_TICK) expect(rule.pattern.test(clean), rule.name).toBe(false);
     });
+
+    it('the import check reads names: it refuses an unscanned function or an unnamed import, and lets types through', () => {
+        expect(IMPORTABLE.get(join(GAME_DIR, 'upgradePath.ts'))).toEqual(['capsuleKindOf', 'mainStepOf', 'isEligible']);
+        expect(IMPORTABLE.get(join(GAME_DIR, 'rng.ts'))).toEqual(['randInt']);
+        const refused: Record<string, readonly string[]> = {
+            "import { capsuleKindOf, upgradeWindow } from '../upgradePath';": ['upgradeWindow from ../upgradePath'],
+            "import { randInt as r, createRng } from '../rng';": ['createRng from ../rng'],
+            "import {\n    levelSpec,\n    LADDER_LENGTH,\n} from '../levels';": ['LADDER_LENGTH from ../levels'],
+            "export { upgradeWindow } from '../upgradePath';": ['upgradeWindow from ../upgradePath'],
+            "import * as levels from '../levels';": ['an unnamed import of ../levels'],
+            "import levels, { rungSpec } from '../levels';": ['an unnamed import of ../levels'],
+            "export * from '../rng';": ['an unnamed import of ../rng'],
+            "const m = await import('../upgradePath');": ['an unnamed import of ../upgradePath'],
+        };
+        for (const [source, expected] of Object.entries(refused)) {
+            expect(unscannedImports('probe.ts', source), source).toEqual(expected.map(e => `probe.ts: ${e}`));
+        }
+        const allowed = [
+            "import { capsuleKindOf } from '../upgradePath';",
+            "import { levelSpec, rungSpec, type LevelSpec } from '../levels';",
+            "import type { UpgradeStep } from '../upgradePath';",
+            "import { createRng } from '../somewhereElse';",
+            "// import { upgradeWindow } from '../upgradePath';",
+            "import { WORLD_W } from '../types';",
+        ];
+        for (const source of allowed) expect(unscannedImports('probe.ts', source), source).toEqual([]);
+    });
 });
 
 describe('sim boundary — purity (every sim file, and the helpers it imports)', () => {
@@ -255,6 +337,11 @@ describe('sim boundary — purity (every sim file, and the helpers it imports)',
                 if (!inSim && !allowed) bad.push(`${s.file}: ${spec}`);
             }
         }
+        expect(bad).toEqual([]);
+    });
+
+    it('takes from levels.ts, rng.ts and upgradePath.ts only the functions scanned per tick, by name', () => {
+        const bad = sources.flatMap(s => unscannedImports(s.file, readFileSync(s.path, 'utf8')));
         expect(bad).toEqual([]);
     });
 });
