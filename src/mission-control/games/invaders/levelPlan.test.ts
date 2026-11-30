@@ -31,14 +31,19 @@ describe('planRung — the rule of 4.4', () => {
         expect(LEVELS.map(level => planRung(level, BASE_FP))).toEqual(rungs);
     });
 
-    it('the weak learner of table 4.11 (the v4 model\'s median) plays the rungs of that table', () => {
+    // Regression pins of planRung (review of 0982653), not design values: neither FP curve is in design 4.11, and 4.7's
+    // learners are another model's (FP 10.6 and 39.3 at L8). The rungs are what planRung returns today. The weak curve
+    // runs 0.46-1.00 × FP_REF and falls under WEAK_RATIO from L8 (the discount); the strong one runs 1.00-1.48 × (the
+    // surcharge). A change to FP_REF, the ladder's HP or the plan's constants moves them: check the new rungs against
+    // the rule of 4.4 before updating a pin.
+    it('regression pin: an FP curve below the reference plays these rungs, 1-2 below the level from L8 (the discount)', () => {
         const weak: ReadonlyArray<readonly [level: number, fp: number, rung: number]> = [
             [1, 3.3, 1], [3, 4.0, 3], [5, 5.0, 5], [8, 6.4, 7], [10, 6.8, 9], [12, 8.1, 11], [15, 10.0, 14], [20, 13.6, 18],
         ];
         for (const [level, fp, rung] of weak) expect(planRung(level, fp), `L${level} fp ${fp}`).toBe(rung);
     });
 
-    it('the strong learner of table 4.11 plays the rungs of that table', () => {
+    it('regression pin: an FP curve above the reference plays these rungs, up to 2 above the level (the surcharge)', () => {
         const strong: ReadonlyArray<readonly [level: number, fp: number, rung: number]> = [
             [1, 3.3, 1], [3, 6.8, 3], [5, 10.6, 5], [8, 17.0, 8], [10, 19.5, 10], [12, 23.9, 13], [15, 27.6, 17], [20, 30.1, 21],
         ];
