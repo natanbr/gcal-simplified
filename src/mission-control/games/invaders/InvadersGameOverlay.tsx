@@ -16,6 +16,7 @@ import { QUIZ_LENGTH } from './types';
 import { continueVerdict, upgradeVerdict } from './upgradeRules';
 import { useInvadersGame } from './useInvadersGame';
 import { InvadersCanvas, type CanvasStatus } from './InvadersCanvas';
+import { releaseGameAssets } from './render/assets';
 import { InvadersHud, WeaponStrip } from './InvadersHud';
 import { ContinueOfferScreen, LevelClearBanner, PausedScreen, WaitingScreen } from './InvadersScreens';
 import { UpgradePickScreen } from './UpgradePickScreen';
@@ -40,6 +41,10 @@ export function InvadersGameOverlay({ open, onClose, engine }: InvadersGameOverl
     const [status, setStatus] = useState<CanvasStatus>('loading');
     const [loadAttempt, setLoadAttempt] = useState(0);
     const retryLoad = useCallback(() => setLoadAttempt(n => n + 1), []);
+
+    // This overlay stays mounted while Mission Control is, so a second game in one visit draws at once;
+    // leaving Mission Control unmounts it, and the kept sprites and background (29-117 MB) go with it.
+    useEffect(() => releaseGameAssets, []);
 
     // onClose fires once per opening, whichever of Close, ESC or Done comes first.
     const closedRef = useRef(false);
