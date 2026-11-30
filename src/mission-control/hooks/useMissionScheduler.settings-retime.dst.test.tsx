@@ -84,29 +84,28 @@ describe('a Settings save after a run, across a DST night', () => {
     });
 
     /**
-     * An evening running at 19:20 when a save moves it to 07:00: the next 07:00 is covered when the
-     * run's end is nearer it than the end of the 07:00 window behind. Wall clock says 11 h 40 ahead
-     * on both nights; real time says 10 h 40 (spring) and 12 h 40 (fall), so each night flips.
+     * An evening running at 15:20 when a save moves it to 03:00: the next 03:00 is covered when the
+     * run's end is nearer it than the end of the 03:00 window behind (before the 04:00 turnover, so
+     * only the nearness decides). Wall clock says 11 h 40 ahead on both nights; real time says
+     * 10 h 40 (spring) and 12 h 40 (fall), so each night flips.
      */
     const MIDPOINT: Array<{ name: string; eve: Day; durationMins: number; covered: boolean }> = [
         { name: 'spring forward', eve: [2026, 2, 7], durationMins: 60, covered: true }, // 10 h 40 ahead, 11 h 20 behind
         { name: 'fall back', eve: [2026, 9, 31], durationMins: 30, covered: false }, // 12 h 40 ahead, 11 h 50 behind
     ];
 
-    it.each(MIDPOINT)('$name: a run ended at 19:20 by a move to 07:00 is weighed in real time', ({ eve, durationMins, covered }) => {
-        vi.setSystemTime(on(eve, 18, 59, 59));
-        const h = renderLiveScheduler(eveningOnlyAt('19:00', durationMins));
+    it.each(MIDPOINT)('$name: a run ended at 15:20 by a move to 03:00 is weighed in real time', ({ eve, durationMins, covered }) => {
+        vi.setSystemTime(on(eve, 14, 59, 59));
+        const h = renderLiveScheduler(eveningOnlyAt('15:00', durationMins));
         step(1_100);
-        jumpTo(on(eve, 19, 20));
-        // The family's day starts at 08:00 here, so 07:00 is still the run's night and only the
-        // nearness decides (a start past the morning start is a new day's, 2026-11-30).
-        h.dispatch({ type: 'SET_SETTINGS', settings: { eveningStartsAt: '07:00', morningStartsAt: '08:00' } });
+        jumpTo(on(eve, 15, 20));
+        h.dispatch({ type: 'SET_SETTINGS', settings: { eveningStartsAt: '03:00' } });
         expect(h.live.state.activeMission, 'precondition: the save ended the run').toBe('none');
 
-        crossing(on(plusDays(eve, 1), 7, 0));
+        crossing(on(plusDays(eve, 1), 3, 0));
         expect(h.live.state.activeMission, covered ? 'nearer the run than the window behind' : 'nearer the window behind').toBe(covered ? 'none' : 'evening');
         if (covered) {
-            crossing(on(plusDays(eve, 2), 7, 0));
+            crossing(on(plusDays(eve, 2), 3, 0));
             expect(h.live.state.activeMission, 'only one occurrence is covered').toBe('evening');
         }
         h.unmount();

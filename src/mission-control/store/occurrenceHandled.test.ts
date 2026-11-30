@@ -77,22 +77,31 @@ describe('retimedOntoItsRun: which occurrence the kept run covers', () => {
         expect(retimedOntoItsRun(stamped(justBefore, elsewhere), settings, occ(movedToMidnight({}), 11), now)).toBe(false);
     });
 
-    it('not across the start of a new day: the morning start time, 06:00 (the 2026-11-30 gap)', () => {
+    it('not across the day\'s turnover, 04:00 (the 2026-11-30 gap)', () => {
         // The 10th's evening ran until 00:30 on the 11th, then was moved: the 11th's new start is nearer the
         // run than the window behind in every case here, so only where the start lands decides.
         const ran = nov(11, 0, 30);
-        const movedTo = (startsAt: string, savedAt: Date) => {
+        const movedTo = (startsAt: string, savedAt: Date, extra: Partial<MCState['settings']> = {}) => {
             const end = `${String(Number(startsAt.slice(0, 2)) + 1).padStart(2, '0')}${startsAt.slice(2)}`;
-            return evening({ startsAt, endsAt: end, lastActiveAt: iso(ran), startsAtChangedAt: iso(savedAt) });
+            const m = evening({ startsAt, endsAt: end, lastActiveAt: iso(ran), startsAtChangedAt: iso(savedAt) });
+            return retimedOntoItsRun(m, { ...settings, ...extra }, occ(m, 11), now);
         };
-        const covers = (startsAt: string, savedAt: Date) => {
-            const m = movedTo(startsAt, savedAt);
-            return retimedOntoItsRun(m, settings, occ(m, 11), now);
-        };
-        expect(covers('08:30', nov(11, 8, 0)), 'the gap: the next day\'s evening, moved to 08:30').toBe(false);
-        expect(covers('06:00', nov(11, 0, 35)), 'a start at the day\'s start is the new day\'s').toBe(false);
-        expect(covers('05:59', nov(11, 0, 35)), 'a minute before it is still the run\'s night').toBe(true);
-        expect(covers('05:59', nov(11, 5, 0)), 'however late the save: when it was made does not matter').toBe(true);
+        expect(movedTo('08:30', nov(11, 8, 0)), 'the gap: the next day\'s evening, moved to 08:30').toBe(false);
+        expect(movedTo('04:00', nov(11, 0, 35)), 'a start at the turnover is the new day\'s').toBe(false);
+        expect(movedTo('03:59', nov(11, 0, 35)), 'a minute before it is still the run\'s night').toBe(true);
+        expect(movedTo('03:59', nov(11, 3, 0)), 'however late the save: when it was made does not matter').toBe(true);
+        expect(movedTo('01:10', nov(11, 1, 5), { morningStartsAt: '00:31' }), 'a morning moved between the run and it changes nothing').toBe(true);
+    });
+
+    it('the morning phase too: a 23:30 morning moved at 23:50 to 00:10 covers that 00:10', () => {
+        const base = initialState.missions.find(x => x.phase === 'morning');
+        if (!base) throw new Error('no morning in initialState');
+        const at2350 = iso(nov(10, 23, 50));
+        const m: Mission = { ...base, startsAt: '00:10', endsAt: '00:40', occurrenceDate: '2026-11-10', lastActiveAt: at2350, startsAtChangedAt: at2350 };
+        const s = { ...settings, morningStartsAt: '00:10' };
+        const o = occurrenceOn(m, s, nov(11, 12, 0));
+        if (!o) throw new Error('no occurrence');
+        expect(retimedOntoItsRun(m, s, o, now)).toBe(true);
     });
 
     it('nothing from inside the window behind, and nothing for an occurrence the run came after', () => {

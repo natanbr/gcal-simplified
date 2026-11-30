@@ -157,12 +157,13 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
   The stamp is the save's time, or the last activity if that is later (a clock set back). While the stamp
   is at or after `lastActiveAt` and not in the future, `occurrenceHandled` (`store/occurrenceHandled.ts`)
   counts as run the occurrence of the run's stored day and the next one when the run is nearer its start
-  than the end of the window before it, in real time, and no new day starts between them (an instant of
-  the morning start time, `dayBeginsBetween` in `missionOccurrence.ts`, the waking day's start as the mood
-  gauge reads it): a 23:30 evening moved at 23:50 to 00:10 starts nothing that night, while an evening that
-  ended at 00:30 and was moved at 08:00 to 08:30 starts at 08:30 as the next day's (gap closed 2026-11-30,
-  owner decision). Where the new time lands decides, never when the save was made or the duration it
-  sets: a lag rule was tried and lost to a child who waits, saves twice or picks a 10 s duration. Guarded by the
+  than the end of the window before it, in real time, and the day does not turn over between them
+  (04:00, a fixed hour no Setting moves: `dayTurnsOverBetween` in `missionOccurrence.ts`): a 23:30 evening
+  moved at 23:50 to 00:10 starts nothing that night, while an evening that ended at 00:30 and was moved at
+  08:00 to 08:30 starts at 08:30 as the next day's (gap closed 2026-11-30, owner decision). Where the new
+  time lands decides, against an hour the child cannot edit: review rejected a save-lag rule (beaten by
+  waiting, saving twice or a 10 s duration) and a morning-start boundary (beaten by moving the morning
+  start into the gap). Guarded by the
   `useMissionScheduler.settings-retime*` tests, `store/occurrenceHandled.test.ts` and
   `activity-stamp-boundary.test.ts`. The scheduler makes the scheduled starts and the phone every other
   start; the only desktop action that ends a run is this logged save.

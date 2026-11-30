@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { initialState, mcReducer } from '../mcReducer';
 import { getLocalDateString } from '../behaviorSync';
 import { handStartOccurrenceDay } from '../occurrenceDay';
-import { dayBeginsBetween, hasClosed, lastClosedOccurrence, nextOccurrence, nextTimeOfDay, openOccurrence } from '../missionOccurrence';
+import { dayTurnsOverBetween, hasClosed, lastClosedOccurrence, nextOccurrence, nextTimeOfDay, openOccurrence } from '../missionOccurrence';
 import type { Mission, MCSettings } from '../../types';
 
 function at(h: number, m: number, dayOffset = 0, s = 0): Date {
@@ -122,20 +122,17 @@ describe('one answer: a hand start inside an open window is dated by that window
     });
 });
 
-describe('dayBeginsBetween: the morning start time, after the first instant and by the second', () => {
-    const settings = initialState.settings; // morning 06:00
+describe('dayTurnsOverBetween: 04:00, after the first instant and by the second', () => {
     const ms = (h: number, m: number, offset = 0) => at(h, m, offset).getTime();
     it.each<[string, number, number, boolean]>([
-        ['00:30 → 08:30 crosses 06:00', ms(0, 30, 1), ms(8, 30, 1), true],
-        ['00:30 → 06:00 reaches it (a start at the day\'s start is the new day\'s)', ms(0, 30, 1), ms(6, 0, 1), true],
-        ['00:30 → 05:59 does not', ms(0, 30, 1), ms(5, 59, 1), false],
+        ['00:30 → 08:30 crosses 04:00', ms(0, 30, 1), ms(8, 30, 1), true],
+        ['00:30 → 04:00 reaches it (a start at the turnover is the new day\'s)', ms(0, 30, 1), ms(4, 0, 1), true],
+        ['00:30 → 03:59 does not', ms(0, 30, 1), ms(3, 59, 1), false],
         ['23:50 → 00:10 does not', ms(23, 50), ms(0, 10, 1), false],
-        ['from 06:00 itself, the next is tomorrow\'s', ms(6, 0), ms(23, 0), false],
+        ['19:20 → 03:00 the next night does not', ms(19, 20), ms(3, 0, 1), false],
+        ['from 04:00 itself, the next is tomorrow\'s', ms(4, 0), ms(23, 0), false],
         ['an empty or backwards span', ms(8, 0), ms(7, 0), false],
     ])('%s', (_name, from, to, expected) => {
-        expect(dayBeginsBetween(settings, from, to)).toBe(expected);
-    });
-    it('an unreadable morning time is no new day (the run keeps covering: no second attempt)', () => {
-        expect(dayBeginsBetween({ ...settings, morningStartsAt: '' }, ms(0, 30, 1), ms(8, 30, 1))).toBe(false);
+        expect(dayTurnsOverBetween(from, to)).toBe(expected);
     });
 });

@@ -109,15 +109,17 @@ export function nearerToStartOf(o: Occurrence, m: MissionWindow, settings: MCSet
 }
 
 /**
- * Whether the family's day begins after `fromMs` and by `toMs`: an instant of
- * the morning mission's start time, the start of the waking day as the mood
- * gauge reads it (getWakingBounds, behaviorSync.ts). False for an unreadable
- * morning time, so a reader keeps the run covering (no second attempt).
+ * When the family's day turns over: 04:00, a fixed hour no Setting moves (and
+ * clear of the 02:00 DST change). A boundary read from Settings, the morning
+ * start time, was one a child at MC Settings could move to win a second attempt
+ * the same night (review, 2026-11-30).
  */
-export function dayBeginsBetween(settings: MCSettings, fromMs: number, toMs: number): boolean {
-    const mins = hhmmToMins(settings.morningStartsAt);
-    if (mins === null || !(fromMs < toMs)) return false;
-    return nextTimeOfDay(mins, new Date(fromMs)).getTime() <= toMs;
+export const DAY_TURNS_OVER_MINS = 4 * 60;
+
+/** Whether the day turns over (DAY_TURNS_OVER_MINS) after `fromMs` and by `toMs`. */
+export function dayTurnsOverBetween(fromMs: number, toMs: number): boolean {
+    if (!(fromMs < toMs)) return false;
+    return nextTimeOfDay(DAY_TURNS_OVER_MINS, new Date(fromMs)).getTime() <= toMs;
 }
 
 /** The latest occurrence that has closed by `instant` (the day before yesterday's while yesterday's is still open). */
