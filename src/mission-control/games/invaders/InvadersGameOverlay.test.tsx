@@ -1,6 +1,7 @@
 // The overlay shell end to end, with the real hook, canvas wiring and sim;
 // only the render module (jsdom has no canvas), rAF and the clock are fake.
 import { Profiler } from 'react';
+import { MotionGlobalConfig } from 'framer-motion';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubEngine } from '../quiz/quizTestKit';
@@ -91,15 +92,40 @@ describe('InvadersGameOverlay', () => {
         expect(onDocument).not.toHaveBeenCalled();
     });
 
-    it('a second game reuses the sprites and background built for the first (no second decode)', async () => {
-        const { unmount } = await openOverlay();
+    it('a second game in the same Mission Control visit reuses the sprites and background built for the first (no second decode)', async () => {
+        const { reopen } = await openOverlay();
         expect(mocks.loadAtlas).toHaveBeenCalledTimes(1);
-        // Unmounted, as the closed overlay's canvas is once its exit animation ends.
-        unmount();
-        await openOverlay();
+        // The canvas unmounts once the closed overlay's exit animation ends; the overlay itself stays mounted.
+        // Framer reads the frozen fake clock, so the exit is skipped rather than played.
+        MotionGlobalConfig.skipAnimations = true;
+        try {
+            reopen(false);
+            await waitFor(() => expect(screen.queryByLabelText('Microbe Patrol play field')).toBeNull());
+        } finally {
+            MotionGlobalConfig.skipAnimations = false;
+        }
+        reopen(true);
+        await waitFor(() => expect(screen.getByRole('button', { name: '▶ Play' })).toBeEnabled());
         expect(mocks.loadAtlas).toHaveBeenCalledTimes(1);
         expect(mocks.createBackground).toHaveBeenCalledTimes(1);
         expect(mocks.createRenderer).toHaveBeenCalledTimes(2); // a new canvas needs its own renderer
+    });
+
+    // Review of 0982653 (perf F1): the kept canvases (29-117 MB) lived for the app's lifetime. Leaving Mission
+    // Control unmounts this overlay, which now frees them at once (0 x 0); the next visit decodes again.
+    it('leaving Mission Control (the overlay unmounts) frees the kept sprites and background; the next visit builds them again', async () => {
+        const { unmount } = await openOverlay();
+        const atlas = await (vi.mocked(mocks.loadAtlas).mock.results[0].value as Promise<Atlas>);
+        const bg = vi.mocked(mocks.createBackground).mock.results[0].value as Background;
+        const size = (image: CanvasImageSource) => (image instanceof HTMLCanvasElement ? [image.width, image.height] : null);
+        expect(size(atlas.image)).toEqual([300, 150]);
+
+        unmount();
+        expect(size(atlas.image)).toEqual([0, 0]);
+        expect(size(bg.base.image)).toEqual([0, 0]);
+
+        await openOverlay();
+        expect(mocks.loadAtlas).toHaveBeenCalledTimes(2);
     });
 
     it('a field that could not load offers Retry, which loads again (closing would burn the token)', async () => {

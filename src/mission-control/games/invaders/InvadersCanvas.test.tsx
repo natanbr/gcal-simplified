@@ -163,6 +163,54 @@ describe('InvadersCanvas', () => {
         expect(renderers[1].resize).toHaveBeenLastCalledWith(1200, 1600, 1);
     });
 
+    // Review of 0982653 (perf F1): the old scale's canvases were dropped by reference only. They are freed (0 x 0)
+    // once the canvas stops drawing them, never before: the old renderer draws until the new one is built.
+    it('a new atlas scale frees the old scale\'s canvases once the new renderer draws, and not before', async () => {
+        let arrive: (atlas: Atlas) => void = () => {};
+        setup();
+        await ready();
+        const oldAtlas = vi.mocked(mocks.loadAtlas).mock.results[0].value as Promise<Atlas>;
+        const old = await oldAtlas;
+        const oldImage = old.image instanceof HTMLCanvasElement ? old.image : null;
+        expect([oldImage?.width, oldImage?.height]).toEqual([300, 150]); // jsdom's default canvas size
+
+        mocks.loadAtlas.mockImplementation(() => new Promise<Atlas>(r => { arrive = r; }));
+        zoneSize = { w: 2000, h: 1600 };
+        act(() => observed.forEach(c => c()));
+        expect([oldImage?.width, oldImage?.height]).toEqual([300, 150]); // still drawn by the first renderer
+
+        await act(async () => { arrive(fakeAtlas(2)); });
+        await waitFor(() => expect(renderers).toHaveLength(2));
+        expect([oldImage?.width, oldImage?.height]).toEqual([0, 0]);
+    });
+
+    it('new assets arriving in the same commit as another new scale are built on intact, not freed under their renderer', async () => {
+        const arrivals: Array<(atlas: Atlas) => void> = [];
+        setup();
+        await ready();
+        mocks.loadAtlas.mockImplementation(() => new Promise<Atlas>(r => { arrivals.push(r); }));
+        zoneSize = { w: 2000, h: 1600 }; // scale 2, still decoding
+        act(() => observed.forEach(c => c()));
+        const second = fakeAtlas(2);
+        await act(async () => {
+            arrivals[0](second);
+            for (let i = 0; i < 5; i++) await Promise.resolve(); // the canvas has setAssets(second) queued
+            zoneSize = { w: 900, h: 640 }; // and, in the same batch, scale 1 again (decoding anew)
+            observed.forEach(c => c());
+        });
+        await waitFor(() => expect(renderers).toHaveLength(2));
+        expect(vi.mocked(mocks.createRenderer).mock.calls[1][1]).toBe(second);
+        expect(second.image instanceof HTMLCanvasElement && [second.image.width, second.image.height]).toEqual([300, 150]);
+    });
+
+    it('unmounting keeps the latest scale\'s canvases for the next game (closing within one Mission Control visit)', async () => {
+        const { unmount } = setup();
+        await ready();
+        const atlas = await (vi.mocked(mocks.loadAtlas).mock.results[0].value as Promise<Atlas>);
+        unmount();
+        expect(atlas.image instanceof HTMLCanvasElement && atlas.image.width).toBe(300);
+    });
+
     it('unmounting disposes the renderer and clears the shared ref', async () => {
         const { unmount, rendererRef } = setup();
         await ready();

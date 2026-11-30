@@ -9,7 +9,9 @@
 // keeps the latest scale's for the next game (async, a plain "loading"
 // until the first one is ready; a new scale keeps the old renderer
 // drawing until its own is built, and a new scale that fails to load
-// leaves it drawing: 'failed' means there is no field at all). A new
+// leaves it drawing: 'failed' means there is no field at all). The
+// assets it draws from are held (holdGameAssets) until it stops drawing
+// them, so the cache frees an old scale only then. A new
 // `attempt` (Retry) loads again. While the loop is not running this
 // component draws ONE still frame per change, so the field is never
 // blank behind a screen or a quiz.
@@ -19,7 +21,7 @@
 import { memo, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { WORLD_H, WORLD_W, type World } from './types';
 import { atlasScaleFor } from './render/atlas';
-import { loadGameAssets, type GameAssets } from './render/assets';
+import { holdGameAssets, loadGameAssets, type GameAssets } from './render/assets';
 import { createRenderer, type Renderer } from './render/renderer';
 import { canvasPxPerWorldPx } from './render/view';
 import type { InvadersPointerHandlers } from './useInvadersInput';
@@ -95,6 +97,11 @@ export const InvadersCanvas = memo(function InvadersCanvas({
             window.removeEventListener('resize', measure);
         };
     }, []);
+
+    // Held while this canvas may draw them; let go when new assets replace them or it unmounts. Declared
+    // before the load below on purpose: a new scale asked in the same commit drops the old kept entry,
+    // and finds these held instead of freeing them under the renderer about to be built over them.
+    useEffect(() => (assets ? holdGameAssets(assets) : undefined), [assets]);
 
     // The atlas and background for the scale this size needs (kept across games by render/assets.ts).
     const scale = size ? atlasScaleFor(canvasPxPerWorldPx(size.cssW, size.cssH, size.dpr)) : null;
