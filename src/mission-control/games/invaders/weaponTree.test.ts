@@ -4,16 +4,16 @@ import { nextStep, stageOf, weaponMax } from './weaponTree';
 import { STAGE_MAIN, STAGE_SUB } from './sim/preallocated';
 
 /**
- * Table 2.5 of design-v2-weapons.md, written out by hand: `M3` = main step 3, `S1` = sub step 1.
+ * The v4 tracks (review-brief-v2 7.2), written out by hand: `M3` = main step 3, `S1` = sub step 1.
  * Entry n is what level n + 1 adds.
  */
 const TABLE_2_5: Readonly<Record<WeaponId, readonly string[]>> = {
-    cannon: ['M1', 'M2', 'M3', 'M4', 'M5'],
-    split: ['M1', 'M2', 'M3', 'M4', 'M5'],
-    pierce: ['M1', 'M2', 'M3'],
-    missile: ['M1', 'M2', 'S1', 'M3', 'S2', 'M4', 'M5'],
-    electric: ['M1', 'S1', 'M2', 'S2', 'M3', 'S3', 'M4', 'S4', 'M5', 'S5'],
-    laser: ['M1', 'M2', 'S1', 'M3', 'S2', 'M4', 'S3', 'M5', 'S4', 'S5'],
+    cannon: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6'],    // 18 f P1, 15 f, P1.34, P1.6, 13 f, P2
+    split: ['M1', 'M2', 'M3'],                       // 2, 3, 4 bolts
+    pierce: ['M1', 'M2', 'M3'],                      // the drill volley passes 1, 2, 3
+    missile: ['M1', 'M2', 'S1', 'M3', 'S2'],         // 1 rocket, 2 rockets, Aim, 3 rockets, Freeze
+    electric: ['M1', 'S1', 'M2', 'S2', 'S3'],        // zap, +1 jump, strength 1.5, +1 jump, +1 jump
+    laser: ['M1', 'M2', 'S1', 'M3', 'S2'],           // beam, pulse 1.3, 2 beams, pulse 1.6, 3 beams
 };
 
 /** The stage a level reaches by the table: the last M and S at or before it. */
@@ -28,10 +28,10 @@ function stageByTable(id: WeaponId, level: number): { main: number; sub: number 
     return { main, sub };
 }
 
-describe('weaponTree — the tracks of table 2.5', () => {
-    it('max levels are cannon 5, split 5, pierce 3, missile 7, electric 10, laser 10: 40 levels, 39 upgrades from the start cannon (D12)', () => {
-        expect(WEAPON_IDS.map(weaponMax)).toEqual([5, 5, 3, 7, 10, 10]);
-        expect(WEAPON_IDS.reduce((sum, id) => sum + weaponMax(id), 0)).toBe(40);
+describe('weaponTree — the v4 tracks', () => {
+    it('max levels are cannon 6, split 3, drill 3, rockets 5, lightning 5, laser 5: 27 levels, 26 upgrades from the start cannon', () => {
+        expect(WEAPON_IDS.map(weaponMax)).toEqual([6, 3, 3, 5, 5, 5]);
+        expect(WEAPON_IDS.reduce((sum, id) => sum + weaponMax(id), 0)).toBe(27);
     });
 
     it('stageOf equals table 2.5 at every level of every weapon, level 0 included', () => {
@@ -42,11 +42,11 @@ describe('weaponTree — the tracks of table 2.5', () => {
         }
     });
 
-    it('names the sub steps the design names: missile Aim at 3 and Freeze at 5, laser 6 beams at 10', () => {
+    it('names the sub steps the design names: rockets Aim at 3 and Freeze at 5, lightning 3 jumps and laser 3 beams at 5', () => {
         expect(stageOf('missile', 3)).toEqual({ main: 2, sub: 1 });
         expect(stageOf('missile', 5)).toEqual({ main: 3, sub: 2 });
-        expect(stageOf('electric', 10)).toEqual({ main: 5, sub: 5 });
-        expect(1 + stageOf('laser', 10).sub).toBe(6);
+        expect(stageOf('electric', 5)).toEqual({ main: 2, sub: 3 });
+        expect(1 + stageOf('laser', 5).sub).toBe(3);
     });
 
     it('nextStep is the step the next +1 adds, and null at the max', () => {

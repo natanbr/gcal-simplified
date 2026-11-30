@@ -13,7 +13,7 @@ import {
 import { WEAPON_IDS, type UpgradeOutcome, type WeaponLevels } from './types';
 
 /** Each weapon's max level, written out (table 2.5): the rules must read it from the track, not one shared max. */
-const MAX: Readonly<WeaponLevels> = { cannon: 5, split: 5, pierce: 3, missile: 7, electric: 10, laser: 10 };
+const MAX: Readonly<WeaponLevels> = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
 
 /** 'RWRR' → [true, false, true, true]: R = right on the first try, W = wrong. */
 const res = (pattern: string): boolean[] => [...pattern].map(ch => ch === 'R');
@@ -72,10 +72,10 @@ describe('the outcome table of design-v2-weapons.md section 7, row by row', () =
     });
 
     it('row 4: 3 right, a weapon owned at n < max → plus1, n + 1', () => {
-        const owned = levels({ electric: 6 });
+        const owned = levels({ electric: 3 });
         const outcome = scoreUpgradeQuiz(res('RRRW'), 'electric', owned);
         expect(outcome).toEqual({ kind: 'plus1' });
-        expect(applyUpgrade(owned, 'electric', outcome)).toEqual(levels({ electric: 7 }));
+        expect(applyUpgrade(owned, 'electric', outcome)).toEqual(levels({ electric: 4 }));
     });
 
     it('row 5: 3 right, a weapon already at its max (weight 0, cannot happen) → plus1, unchanged', () => {
@@ -92,14 +92,14 @@ describe('the outcome table of design-v2-weapons.md section 7, row by row', () =
     });
 
     it('row 7: 4 right, owned at n < max → plus1-pick with n + 1; a weapon the +1 maxes is not a choice', () => {
-        const owned = levels({ cannon: 5, split: 4, pierce: 3 });
+        const owned = levels({ cannon: 6, split: 2, pierce: 3 });
         const outcome = scoreUpgradeQuiz(res('RRRR'), 'split', owned);
         expect(outcome).toEqual({ kind: 'plus1-pick', choices: ['missile', 'electric', 'laser'] });
-        expect(applyUpgrade(owned, 'split', outcome)).toEqual({ ...owned, split: 5 });
+        expect(applyUpgrade(owned, 'split', outcome)).toEqual({ ...owned, split: 3 });
     });
 
     it('row 8: 4 right, and after the +1 nothing can grow → plus1 (no pick screen), weapon = max', () => {
-        const owned = { ...MAX, laser: 9 };
+        const owned = { ...MAX, laser: 4 };
         const outcome = scoreUpgradeQuiz(res('RRRR'), 'laser', owned);
         expect(outcome).toEqual({ kind: 'plus1' });
         expect(applyUpgrade(owned, 'laser', outcome)).toEqual(MAX);
@@ -186,12 +186,12 @@ describe('applyUpgrade and applyPick', () => {
 
     it('a pick never goes past its weapon\'s max, even from stale choices', () => {
         expect(applyPick(levels({ pierce: 3 }), 'pierce', ['pierce'])).toEqual(levels({ pierce: 3 }));
-        expect(applyPick(levels({ electric: 9 }), 'electric', ['electric'])).toEqual(levels({ electric: 10 }));
+        expect(applyPick(levels({ electric: 4 }), 'electric', ['electric'])).toEqual(levels({ electric: 5 }));
     });
 
     it('repairs a bad level instead of passing it on: never negative, never above its max, cannon at least 1', () => {
         const bad: WeaponLevels = { cannon: 0, split: -3, pierce: 9, missile: 2.7, electric: Number.NaN, laser: 99 };
-        const repaired = { cannon: 1, split: 0, pierce: 3, missile: 2, electric: 0, laser: 10 };
+        const repaired = { cannon: 1, split: 0, pierce: 3, missile: 2, electric: 0, laser: 5 };
         expect(applyUpgrade(bad, 'split', { kind: 'none' })).toEqual(repaired);
         expect(applyUpgrade(bad, 'split', { kind: 'plus1' })).toEqual({ ...repaired, split: 1 });
         expect(applyUpgrade(bad, 'missile', { kind: 'plus1' })).toEqual({ ...repaired, missile: 3 });

@@ -59,9 +59,9 @@ describe('sprite catalogue', () => {
     it('has art for every SpriteId and nothing else', () => {
         expect(new Set(ALL_SPRITE_IDS).size).toBe(ALL_SPRITE_IDS.length);
         expect([...catalog.keys()].sort()).toEqual([...ALL_SPRITE_IDS].sort());
-        // 6 tiers + 6 flashes + 6 iced, 7 bolts, 16 missiles, 6 ships, 7 capsules, 10 pops, bomb, drop, life,
+        // 6 tiers + 6 flashes + 6 iced, 7 bolts, 7 drill bolts, 16 missiles, 6 ships, 7 capsules, 10 pops, bomb, drop, life,
         // the carrier ring, the 2 bubbles, and the flight cues (path dot, hook dot, chevron, 2 arrows).
-        expect(ALL_SPRITE_IDS.length).toBe(75);
+        expect(ALL_SPRITE_IDS.length).toBe(82);
     });
 
     it('every tier has art of its own, with a flash and an iced frame that share it', () => {

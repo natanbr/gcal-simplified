@@ -8,7 +8,7 @@ import { drawArcs, drawBeams, drawShots, beamTopX, bulletScale, SHIP_NOSE_Y } fr
 import { drawHealthBars } from '../drawEnemies';
 import { frameOf } from '../atlas';
 import { resolveFrames } from '../renderer';
-import { BULLET_CENTER, BULLET_IDS } from '../spriteIds';
+import { BULLET_CENTER, BULLET_IDS, DRILL_IDS } from '../spriteIds';
 import { createView, fitView } from '../view';
 import { fakeAtlas, populatedWorld, recordingPaint2D } from './mockCanvas';
 
@@ -90,6 +90,25 @@ describe('bulletScale — the drawn size of a bullet (the hit box never grows)',
         expect(width(4)).toBe(straight.w); // 1.6: the raster size
         expect(width(1)).toBeCloseTo(straight.w / BULLET_SCALE_MAX, 0); // 1.0: the bolt as drawn before v2
         expect(width(1, 12 * Math.tan(Math.PI / 45))).toBeCloseTo(width(1), 0); // a pellet 4° off: same power, same size
+    });
+
+    it('draws a bolt of a drill volley as the drill bolt, any other bolt as the plain one, at the same angle', () => {
+        const atlas = fakeAtlas();
+        const fr = resolveFrames(atlas);
+        const source = (drill: boolean, vx = 0) => {
+            const world = populatedWorld();
+            for (const s of world.shots) s.active = false;
+            Object.assign(world.shots[0], { active: true, kind: 'bullet', x: 300, y: 400, vx, vy: -12, damage: 1, drill });
+            const { ctx, rec } = recordingPaint2D();
+            drawShots(ctx, view(), fr, world);
+            const draw = rec.calls.find(c => c.name === 'drawImage');
+            return [Number(draw?.args[1]), Number(draw?.args[2])];
+        };
+        const at = (id: Parameters<typeof frameOf>[1]) => [frameOf(atlas, id).sx, frameOf(atlas, id).sy];
+        expect(source(false)).toEqual(at(BULLET_IDS[BULLET_CENTER]));
+        expect(source(true)).toEqual(at(DRILL_IDS[BULLET_CENTER]));
+        expect(source(true, 12 * Math.tan(Math.PI / 6))).toEqual(at(DRILL_IDS[BULLET_CENTER + 3])); // 30° to the right
+        expect(at(DRILL_IDS[BULLET_CENTER])).not.toEqual(at(BULLET_IDS[BULLET_CENTER]));
     });
 });
 

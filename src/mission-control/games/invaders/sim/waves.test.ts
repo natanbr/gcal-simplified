@@ -63,8 +63,8 @@ function expectWave(world: World, w: number, label: string): void {
 
 describe('waves — one at a time, in the ladder\'s order (D21)', () => {
     it('spawns every wave of the rung in order with its tiers and bubbles, WAVE_ENTRY_FRAMES after the last was cleared', () => {
-        const world = makeWorld(7);
-        expect(rungSpec(7).waves).toHaveLength(3);
+        const world = makeWorld(9);
+        expect(rungSpec(9).waves).toHaveLength(3);
         expectWave(world, 0, 'wave 0');
         for (let w = 1; w < 3; w++) {
             clearWave(world);
@@ -109,8 +109,8 @@ describe('waves — one at a time, in the ladder\'s order (D21)', () => {
     });
 
     it('level-clear never fires while waves remain; it fires once the last wave is cleared (negative)', () => {
-        const world = makeWorld(12);
-        const waves = rungSpec(12).waves.length;
+        const world = makeWorld(15);
+        const waves = rungSpec(15).waves.length;
         expect(waves).toBe(4);
         for (let w = 0; w < waves - 1; w++) {
             clearWave(world);
@@ -143,7 +143,8 @@ describe('waves — one at a time, in the ladder\'s order (D21)', () => {
     });
 
     it('the last wave cleared leaves nothing pending: no wave index past the rung, no delay', () => {
-        const world = makeWorld(2);
+        const world = makeWorld(4);
+        expect(rungSpec(4).waves).toHaveLength(2);
         clearWave(world);
         run(world, WAVE_ENTRY_FRAMES);
         clearWave(world);
@@ -156,7 +157,7 @@ describe('waves — one at a time, in the ladder\'s order (D21)', () => {
 
 describe('bubbles (D18): the shield drains first, the leftover goes into the germ', () => {
     it('a bubble takes the first 2, a big bubble the first 6; a hit that bursts it hurts the germ with the rest, and it pops', () => {
-        const world = makeWorld(13); // wave 0: D+2 G+2 E+1 C+1 C+1
+        const world = makeWorld(LEVEL_CAP, 24); // wave 0: D+2 G+1 C+1 C+1 C+1
         const i = world.enemies.findIndex(e => e.active && e.bubble === 1);
         const e = world.enemies[i];
         expect(e.shield).toBe(2);

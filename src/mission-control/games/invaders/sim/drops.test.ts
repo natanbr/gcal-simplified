@@ -9,7 +9,10 @@ import type { CapsuleKind, Enemy, EnemyTier, Input, WeaponLevels, World } from '
 import { ENEMY_TIERS, WORLD_H, WORLD_W } from '../types';
 import { createRng } from '../rng';
 import { LADDER_LENGTH, rungSpec } from '../levels';
-import { LEVEL_CAP, PICKUP_HALF, PITY_FRAMES, SPARE_DROPS_PER_LEVEL, WAVE_ENTRY_FRAMES } from '../config';
+import {
+    CARRIERS_EARLY, CARRIERS_LATE, CARRIERS_LATE_FROM_LEVEL, LEVEL_CAP, PICKUP_HALF, PITY_FRAMES, SPARE_DROPS_PER_LEVEL,
+    WAVE_ENTRY_FRAMES,
+} from '../config';
 import { createWorld } from './world';
 import { step } from './step';
 import { advanceWaves } from './waves';
@@ -18,7 +21,7 @@ import { isHardTier, rollCapsule, spawnDrops } from './drops';
 import { anotherRoundWorld, nextLevelWorld } from '../invadersSession';
 
 const BASE: WeaponLevels = { cannon: 1, split: 0, pierce: 0, missile: 0, electric: 0, laser: 0 };
-const MAXED: WeaponLevels = { cannon: 5, split: 5, pierce: 3, missile: 7, electric: 10, laser: 10 };
+const MAXED: WeaponLevels = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
 const IDLE: Input = { left: false, right: false };
 const LEFT: Input = { left: true, right: false };
 const rng = createRng(23);
@@ -33,8 +36,9 @@ const alive = (world: World): Enemy[] => world.enemies.filter(e => e.active);
 const carriers = (world: World): Enemy[] => alive(world).filter(e => e.carrier);
 const kill = (world: World, e: Enemy): void => damageEnemy(world, world.enemies.indexOf(e), 1e12);
 const capsules = (world: World) => world.pickups.filter(p => p.active);
-/** Carriers a level has: 1 at L1-L4, 2 from L5 (by level), never more than one a wave. */
-const carriersOf = (level: number, waves: number): number => Math.min(level < 5 ? 1 : 2, waves);
+/** Carriers a level has (v4: 1 at every level; CARRIERS_LATE is the switch), never more than one a wave. */
+const carriersOf = (level: number, waves: number): number =>
+    Math.min(level < CARRIERS_LATE_FROM_LEVEL ? CARRIERS_EARLY : CARRIERS_LATE, waves);
 
 function theCarrier(world: World): Enemy {
     const list = carriers(world);
@@ -52,9 +56,9 @@ function first(world: World, pick: (e: Enemy) => boolean): Enemy {
 describe('hard invaders and carriers (6.1-6.3)', () => {
     it('the hard tiers of a wave are its two toughest present (by ENEMY_HP), never A', () => {
         const cases: ReadonlyArray<readonly [number, number, readonly EnemyTier[]]> = [
-            [1, 0, ['B']], [2, 1, ['B']], [3, 0, ['C', 'B']], [4, 1, ['B']], [6, 0, ['E', 'C']],
-            [7, 0, ['E', 'D']], [12, 0, ['G', 'C']], [18, 0, ['G', 'E']], [23, 0, ['G', 'D']],
-            [23, 5, ['G', 'E']],
+            [1, 0, ['B']], [4, 1, ['B']], [3, 0, ['C', 'B']], [5, 0, ['C', 'D']], [6, 0, ['E', 'D']],
+            [7, 1, ['D', 'B']], [10, 0, ['G', 'D']], [12, 1, ['C', 'D']], [22, 1, ['E', 'C']],
+            [26, 0, ['G', 'E']], [26, 1, ['E', 'C']],
         ];
         for (const [rung, wave, hard] of cases) {
             const world = makeWorld(Math.min(rung, LEVEL_CAP), rung);
@@ -136,7 +140,7 @@ describe('the drop (6.4, 6.5)', () => {
         for (const id of ['split', 'pierce', 'missile', 'electric', 'laser'] as const) {
             expect((base.get(id) ?? 0) / 32_000, id).toBeCloseTo(3 / 16, 1);
         }
-        const some = roll({ cannon: 5, split: 5, pierce: 3, missile: 1, electric: 0, laser: 9 }, 20_000);
+        const some = roll({ cannon: 6, split: 3, pierce: 3, missile: 1, electric: 0, laser: 4 }, 20_000);
         expect([...some.keys()].sort()).toEqual(['electric', 'laser', 'missile']);
         expect((some.get('electric') ?? 0) / 20_000).toBeCloseTo(3 / 5, 1);
         expect(base.has('star')).toBe(false);
@@ -272,7 +276,7 @@ describe('drops across levels (6.10, lifecycle)', () => {
     });
 
     it('"another round" rebuilds the level: wave 0, a fresh carrier, the spare back and the descent reset', () => {
-        const world = makeWorld(8);
+        const world = makeWorld(9); // rung 9: three waves
         for (let w = 0; w < 2; w++) {
             for (const e of world.enemies) e.active = false;
             for (let i = 0; i < WAVE_ENTRY_FRAMES; i++) advanceWaves(world, rng);

@@ -14,7 +14,7 @@ import { WEAPON_TRACK, type TrackStep, type WeaponId } from './types';
 /** Main steps and sub steps a level has reached. Level 0 (not owned) is { main: 0, sub: 0 }. Frozen. */
 export interface WeaponStage { readonly main: number; readonly sub: number }
 
-/** The weapon's max level: the length of its track (cannon 5, split 5, pierce 3, missile 7, electric 10, laser 10). */
+/** The weapon's max level: the length of its track (cannon 6, split 3, pierce 3, missile 5, electric 5, laser 5). */
 export function weaponMax(id: WeaponId): number {
     return WEAPON_TRACK[id].length;
 }

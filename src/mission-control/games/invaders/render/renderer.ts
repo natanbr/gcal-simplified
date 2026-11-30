@@ -22,7 +22,7 @@ import { drawPaths } from './drawPaths';
 import { drawArcs, drawBeams, drawBombs, drawPickups, drawPops, drawShip, drawShots, type Frames } from './drawEntities';
 import { PALETTE } from './palette';
 import {
-    ARROW_SPRITES, BOMB_SPRITE, BUBBLE_SPRITES, BULLET_IDS, CARRIER_RING_SPRITE, CHEVRON_SPRITE, DROP_SPRITE,
+    ARROW_SPRITES, BOMB_SPRITE, BUBBLE_SPRITES, BULLET_IDS, DRILL_IDS, CARRIER_RING_SPRITE, CHEVRON_SPRITE, DROP_SPRITE,
     ENEMY_FLASH_SPRITE, ENEMY_ICED_SPRITE, ENEMY_SPRITE, HOOK_DOT_SPRITE, MISSILE_IDS, PATH_DOT_SPRITE, PICKUP_SPRITE,
     POP_BIG_IDS, POP_SMALL_IDS, SHIP_IDS, type SpriteId,
 } from './spriteIds';
@@ -57,6 +57,7 @@ export function resolveFrames(atlas: Atlas): Frames {
         bubble: BUBBLE_SPRITES.map(f),
         ring: f(CARRIER_RING_SPRITE),
         bullet: BULLET_IDS.map(f),
+        drill: DRILL_IDS.map(f),
         missile: MISSILE_IDS.map(f),
         ship: SHIP_IDS.map(pair => pair.map(f)),
         pickup: {

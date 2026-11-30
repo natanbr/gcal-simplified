@@ -5,10 +5,12 @@
 // to keep, the same frame always fires the same way, a pause (frame stopped)
 // advances nothing, and a level-up takes effect on the next multiple.
 //   cannon   1 + split bolts at full power (Q3), fanned SPLIT_FAN_DEG apart,
-//            a volley every SPLIT_INTERVAL[parts - 1]; each bolt passes
-//            through `pierce` invaders (see collisions.ts)
-//   laser    1 + sub beams fanned LASER_FAN_DEG apart; each beam stays where
-//            it was fired and hurts every targetable invader in its strip
+//            a volley every VOLLEY_INTERVAL[cannon - 1][parts - 1]; every
+//            DRILL_PERIOD-th volley is a drill volley, its bolts pass through
+//            the Drill level's invaders (see collisions.ts)
+//   laser    1 + sub beams fanned LASER_FAN_DEG apart, each with the whole
+//            pulse, every LASER_INTERVAL[beams - 1]; a beam stays where it
+//            was fired and hurts every targetable invader in its strip
 //   electric see electric.ts      missile  see missiles.ts
 // The stages come from STAGE_MAIN / STAGE_SUB (preallocated.ts), the tables
 // from config.ts.
@@ -19,9 +21,8 @@
 import type { FiringWeaponId, WeaponId, WeaponLevels, World } from '../types';
 import { WEAPON_TRACK, WORLD_H, WORLD_W } from '../types';
 import {
-    BULLET_POWER, SPLIT_INTERVAL, SPLIT_FAN_DEG, SHOT_SPEED, SHOT_HALF_H, SHIP_NOSE_DY, MISSILE_HALF,
-    MISSILE_INTERVAL, ELECTRIC_INTERVAL, LASER_INTERVAL, LASER_TTL, LASER_WIDTH, LASER_PULSE, LASER_SHARE,
-    LASER_FAN_DEG, FIRE_PHASE,
+    BULLET_POWER, VOLLEY_INTERVAL, SPLIT_FAN_DEG, DRILL_PERIOD, SHOT_SPEED, SHOT_HALF_H, SHIP_NOSE_DY, MISSILE_HALF,
+    MISSILE_INTERVAL, ELECTRIC_INTERVAL, LASER_INTERVAL, LASER_TTL, LASER_WIDTH, LASER_PULSE, LASER_FAN_DEG, FIRE_PHASE,
 } from '../config';
 import { spawnBeam, spawnShot } from './pools';
 import { dischargeElectric } from './electric';
@@ -46,25 +47,28 @@ function firesNow(frame: number, interval: number, id: FiringWeaponId): boolean 
     return (frame + FIRE_PHASE[id]) % interval === 0;
 }
 
-/** One volley of `parts` bolts at the cannon's power, each with the Pierce level's passes. */
-function fireCannon(world: World, parts: number): void {
+/**
+ * One volley of `parts` bolts at the cannon's power. `volley` counts the volleys of this interval
+ * since frame 0: every DRILL_PERIOD-th one is a drill volley, whose bolts pass the Drill level's invaders.
+ */
+function fireCannon(world: World, main: number, parts: number, volley: number): void {
     const ship = world.ship;
     const noseY = ship.y + SHIP_NOSE_DY;
-    const damage = BULLET_POWER[STAGE_MAIN.cannon[weaponLevel(world.weapons, 'cannon')] - 1];
-    const pierce = STAGE_MAIN.pierce[weaponLevel(world.weapons, 'pierce')];
+    const damage = BULLET_POWER[main - 1];
+    const passes = volley % DRILL_PERIOD === 0 ? STAGE_MAIN.pierce[weaponLevel(world.weapons, 'pierce')] : 0;
     for (let i = 0; i < parts; i++) {
         const angle = (i - (parts - 1) / 2) * SPLIT_FAN_DEG * DEG;
         const k = spawnShot(world, 'bullet', ship.x, noseY, SHOT_SPEED * Math.sin(angle), -SHOT_SPEED * Math.cos(angle), damage);
         if (k < 0) return;
-        world.shots[k].pierce = pierce;
+        world.shots[k].pierce = passes;
+        world.shots[k].drill = passes > 0;
     }
 }
 
-/** One pulse of `beams` beams at the main step's width and pulse, each its LASER_SHARE of them. */
+/** One pulse of `beams` beams, each with the main step's whole width and pulse (B10). */
 function fireLaser(world: World, main: number, beams: number): void {
-    const share = LASER_SHARE[beams - 1];
-    const width = LASER_WIDTH[main - 1] * share;
-    const damagePerFrame = (LASER_PULSE[main - 1] * share) / LASER_TTL;
+    const width = LASER_WIDTH[main - 1];
+    const damagePerFrame = LASER_PULSE[main - 1] / LASER_TTL;
     for (let i = 0; i < beams; i++) {
         const slope = Math.tan((i - (beams - 1) / 2) * LASER_FAN_DEG * DEG);
         if (spawnBeam(world, world.ship.x, slope, LASER_TTL, width, damagePerFrame) < 0) return;
@@ -75,13 +79,14 @@ export function fireWeapons(world: World): void {
     const weapons = world.weapons;
     const frame = world.frame;
 
+    const cannon = STAGE_MAIN.cannon[weaponLevel(weapons, 'cannon')];
     const parts = 1 + STAGE_MAIN.split[weaponLevel(weapons, 'split')];
-    if (firesNow(frame, SPLIT_INTERVAL[parts - 1], 'cannon')) fireCannon(world, parts);
+    const volleyFrames = VOLLEY_INTERVAL[cannon - 1][parts - 1];
+    if (firesNow(frame, volleyFrames, 'cannon')) fireCannon(world, cannon, parts, (frame + FIRE_PHASE.cannon) / volleyFrames);
 
     const laser = weaponLevel(weapons, 'laser');
-    if (laser > 0 && firesNow(frame, LASER_INTERVAL, 'laser')) {
-        fireLaser(world, STAGE_MAIN.laser[laser], 1 + STAGE_SUB.laser[laser]);
-    }
+    const beams = 1 + STAGE_SUB.laser[laser];
+    if (laser > 0 && firesNow(frame, LASER_INTERVAL[beams - 1], 'laser')) fireLaser(world, STAGE_MAIN.laser[laser], beams);
 
     const electric = weaponLevel(weapons, 'electric');
     if (electric > 0 && firesNow(frame, ELECTRIC_INTERVAL, 'electric')) {
@@ -89,9 +94,10 @@ export function fireWeapons(world: World): void {
     }
 
     const missile = weaponLevel(weapons, 'missile');
-    if (missile > 0 && firesNow(frame, MISSILE_INTERVAL, 'missile')) {
+    const rockets = STAGE_MAIN.missile[missile];
+    if (missile > 0 && firesNow(frame, MISSILE_INTERVAL[rockets - 1], 'missile')) {
         const sub = STAGE_SUB.missile[missile];
-        fireMissiles(world, STAGE_MAIN.missile[missile], sub >= MISSILE_AIM_SUB, sub >= MISSILE_FREEZE_SUB);
+        fireMissiles(world, rockets, sub >= MISSILE_AIM_SUB, sub >= MISSILE_FREEZE_SUB);
     }
 }
 

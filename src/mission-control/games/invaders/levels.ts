@@ -5,7 +5,8 @@
 //    bombs · L3 slow sway, the waves fly in · L4 faster · L5 row 0 throws
 //    toxin · L6+ the formation steps down (at most DESCEND_STEP_MAX), bombs
 //    faster and more often · L7 row 1 drops · L10 the drops aim at the ship ·
-//    all capped at LEVEL_CAP.
+//    the pressure (sway, bombs, flight) stops growing at PRESSURE_CAP_LEVEL
+//    (v4: 16); every level past LEVEL_CAP plays like LEVEL_CAP.
 //  * rungSpec(rung): which invaders come, in which waves (ladder.ts). The
 //    rung follows the loadout's firepower (levelPlan.ts); a tier's HP never
 //    changes with either key (the hits rule).
@@ -19,7 +20,7 @@ import type { BombKind, BubbleSize, EnemyTier, LoopPathId } from './types';
 import { ENEMY_TIERS } from './types';
 import { LADDER_SOURCE } from './ladder';
 import {
-    LEVEL_CAP, BUBBLE_HP, ENEMY_HP, FORMATION_COLS, MAX_FORMATION_ROWS,
+    LEVEL_CAP, PRESSURE_CAP_LEVEL, BUBBLE_HP, ENEMY_HP, FORMATION_COLS, MAX_FORMATION_ROWS,
     SWAY_SPEED_L3, SWAY_SPEED_L4, SWAY_SPEED_L5, SWAY_SPEED_GROWTH,
     DESCEND_FIRST_LEVEL, DESCEND_STEP_START, DESCEND_STEP_GROWTH, DESCEND_STEP_MAX,
     BOMB_FIRST_LEVEL, DROP_FIRST_LEVEL, AIMED_DROP_FIRST_LEVEL, BOMB_SPEED_START, BOMB_SPEED_GROWTH,
@@ -160,22 +161,24 @@ function flightFor(level: number): FlightSpec | null {
 }
 
 function buildSpec(level: number): LevelSpec {
+    // The pressure's own level: past PRESSURE_CAP_LEVEL the waves move and bomb as there (v4).
+    const p = Math.min(level, PRESSURE_CAP_LEVEL);
     const bombs = level >= BOMB_FIRST_LEVEL;
-    const bombIntervalMin = bombIntervalFor(BOMB_INTERVAL_MIN_START, level);
+    const bombIntervalMin = bombIntervalFor(BOMB_INTERVAL_MIN_START, p);
     // Never narrower than the spread: both ends at the floor rolled every thrower the same wait.
     const bombIntervalMax = bombs
-        ? Math.max(bombIntervalFor(BOMB_INTERVAL_MAX_START, level), bombIntervalMin + BOMB_INTERVAL_MIN_SPREAD)
+        ? Math.max(bombIntervalFor(BOMB_INTERVAL_MAX_START, p), bombIntervalMin + BOMB_INTERVAL_MIN_SPREAD)
         : 0;
     return Object.freeze({
         level,
-        swaySpeed: swayFor(level),
-        descendStep: descendFor(level),
+        swaySpeed: swayFor(p),
+        descendStep: descendFor(p),
         bomberRows: bomberRowsFor(level),
         aimedDrops: level >= AIMED_DROP_FIRST_LEVEL,
         bombIntervalMin,
         bombIntervalMax,
-        bombSpeed: bombs ? BOMB_SPEED_START + BOMB_SPEED_GROWTH * (level - BOMB_FIRST_LEVEL) : 0,
-        flight: flightFor(level),
+        bombSpeed: bombs ? BOMB_SPEED_START + BOMB_SPEED_GROWTH * (p - BOMB_FIRST_LEVEL) : 0,
+        flight: flightFor(p),
     });
 }
 

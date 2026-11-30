@@ -1,7 +1,7 @@
 // ============================================================
 // Microbe Patrol — what the child reads about each weapon
-// Display names, the tile text of every level (design-v2-weapons.md
-// table 3, "Tile text (child)": the HUD, the pick screen) and the
+// Display names, the tile text of every level (the v4 tracks of
+// review-brief-v2 6.2 and 7.2: the HUD, the pick screen) and the
 // result lines of the two quizzes (section 7). Words for ages 7-9:
 // no sums and no level numbers. Plain strings; no React, no DOM.
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
@@ -18,18 +18,12 @@ export interface WeaponInfo {
 }
 
 export const WEAPON_INFO: Readonly<Record<WeaponId, WeaponInfo>> = {
-    cannon: { name: 'Power Cannon', steps: ['Bolt', 'Bigger bolt', 'Bigger bolt', 'Bigger bolt', 'Mega bolt'] },
-    split: { name: 'Split Shot', steps: ['Split ×2', 'Split ×3', 'Split ×4', 'Split ×5', 'Split ×6'] },
+    cannon: { name: 'Power Cannon', steps: ['Bolt', 'Faster bolt', 'Bigger bolt', 'Bigger bolt', 'Faster bolt', 'Mega bolt'] },
+    split: { name: 'Split Shot', steps: ['Split ×2', 'Split ×3', 'Split ×4'] },
     pierce: { name: 'Drill Shot', steps: ['Drill 1', 'Drill 2', 'Drill 3'] },
-    missile: { name: 'Rockets', steps: ['Rocket', 'Rockets ×2', 'Aim', 'Rockets ×3', 'Freeze', 'Rockets ×4', 'Rockets ×5'] },
-    electric: {
-        name: 'Lightning',
-        steps: ['Zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Mega zap', 'Jump +1'],
-    },
-    laser: {
-        name: 'Laser Beam',
-        steps: ['Laser', 'Thicker beam', 'Beam ×2', 'Thicker beam', 'Beam ×3', 'Thicker beam', 'Beam ×4', 'Mega beam', 'Beam ×5', 'Beam ×6'],
-    },
+    missile: { name: 'Rockets', steps: ['Rocket', 'Rockets ×2', 'Aim', 'Rockets ×3', 'Freeze'] },
+    electric: { name: 'Lightning', steps: ['Zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Jump +1'] },
+    laser: { name: 'Laser Beam', steps: ['Laser', 'Thicker beam', 'Beam ×2', 'Thicker beam', 'Beam ×3'] },
 };
 
 /** The tile text of `level` (clamped to the track); '' for level 0 or a level that is not a number. */

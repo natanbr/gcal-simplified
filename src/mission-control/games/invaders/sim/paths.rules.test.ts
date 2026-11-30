@@ -103,7 +103,7 @@ describe('movePaths — lifecycle', () => {
     });
 
     it('a new wave or a new level starts the flight state afresh: hook, hush, dive timer and preview', () => {
-        const world = flying(3, 2);
+        const world = flying(3, 4); // rung 4: two waves
         const rng = createRng(5);
         landWave(world);
         world.diveTimer = 77;

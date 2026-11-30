@@ -14,13 +14,17 @@
 import { LEVEL_CAP } from './config';
 import { LADDER_LENGTH, rungSpec } from './levels';
 
-/** Median FP at the start of level L (index L - 1) over 1,500 seeded runs of the "typical child" (4.2). */
+/**
+ * Median FP at the start of level L (index L - 1) over 1,500 seeded runs of the "typical child" (4.2),
+ * v4: the v4 weapons, the reward rule and the upgrade path, one carrier a level (design 4.11).
+ */
 export const FP_REF: readonly number[] = [
-    3.3, 5.2, 6.9, 8.8, 10.8, 14.5, 18.5, 23, 27.7, 32.4, 37.6, 43.6, 51.1, 59.1, 69.8, 77, 85.5, 93.6, 100.1, 104.5,
+    3.3, 4, 5.3, 6.7, 7.7, 8.7, 10, 11.5, 13.6, 14.7, 15.6, 16.7, 17.6, 18, 18.9, 20, 22.8, 23.3, 23.9, 24.8,
 ];
 /** The rung's HP budget grows as (fp / FP_REF) ^ SURCHARGE_ALPHA. */
 export const SURCHARGE_ALPHA = 0.5;
-export const MAX_SURCHARGE = 6;
+/** A stronger loadout plays at most this many rungs above its level (v4: 4, v3: 6). */
+export const MAX_SURCHARGE = 4;
 /** Below this share of FP_REF a loadout gets the discount (Q7). */
 export const WEAK_RATIO = 0.6;
 export const MAX_DISCOUNT = 2;

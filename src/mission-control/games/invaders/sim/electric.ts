@@ -33,7 +33,7 @@ function spawnArc(world: World, x0: number, y0: number, x1: number, y1: number):
     arc.ttl = ARC_TTL;
 }
 
-/** One discharge: `main` = the main step (1..5, the strength), `jumps` = the sub step (0..5). */
+/** One discharge: `main` = the main step (1..2, the strength), `jumps` = the sub step (0..3). */
 export function dischargeElectric(world: World, main: number, jumps: number): void {
     const strength = ELECTRIC_STRENGTH[main - 1];
     const chain = 1 + jumps < MAX_CHAIN ? 1 + jumps : MAX_CHAIN;
