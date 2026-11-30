@@ -55,13 +55,23 @@ A strictly isolated application module — the kid-facing reward/mission app.
   the one "skipped" line per missed window; which occurrence is open, next or last closed comes from
   `store/missionOccurrence.ts` `openOccurrence`, the only place a time of day is put on a date),
   `useRemoteControl.ts` (remote action allowlist), `useMCAutoReturn.ts`.
-* **`games/`**: `snake`, `blocks` (Space Rescue), `quiz` (addition + reading), `fruits` (matter.js
-  Suika-style). Each follows the game structure pattern in CLAUDE.md → Conventions.
+* **`games/`**: `snake`, `blocks` (Space Rescue), `quiz` (addition + reading, plus `QuizBatchOverlay`:
+  N questions, first try final), `fruits` (matter.js Suika-style), `invaders` (Microbe Patrol: pure
+  fixed-step simulation in `sim/`, canvas atlas renderer in `render/`, quiz rules in
+  `upgradeRules.ts`, level → quiz ramp in `quizLevel.ts`; the difficulty ladder in `ladder.ts` (data)
+  read by `levels.ts`, the rung a loadout plays from `firepower.ts` + `levelPlan.ts`, flight paths
+  in `pathLibrary.ts` + `sim/paths.ts` / `sim/dives.ts`, waves and capsule drops in `sim/waves.ts` /
+  `sim/drops.ts`; the seeded balance bot is the test kit `balanceBotTestKit.ts`, driven by
+  `balance.test.ts`; design in `docs/tasks/space-invaders/`, current: `design-v2-weapons.md`).
+  Each follows the game structure pattern in CLAUDE.md → Conventions. The game list is `GAME_IDS`
+  in `skills/types.ts`: the selector (`components/GameSelectorOverlay.tsx`), Learning Progress and the
+  saved per-game counters iterate it, `QuizLab.test.tsx` fails when the level map lacks a game, and
+  `MissionControl.tsx` mounts each game's overlay by hand.
 * **`components/quiz-lab/`**: the **dev-only** Quiz Lab at `?lab=1` — plays any question at any
   family/level through the real `QuizOverlay` and shows the distribution of 200 draws. Gated on
   `import.meta.env.DEV` in `src/App.tsx` (see `src/appRoutes.ts`), store-free, mounted outside
   `MCStoreProvider`. Its level table is computed by `games/quizLevelMap.ts` from each game's own
-  mapping function (`snakeQuizLevel`, `altitudeLevel`, `deleteTierLevel`).
+  mapping function (`snakeQuizLevel`, `altitudeLevel`, `deleteTierLevel`, `invadersQuizLevel`).
 
 ### `electron/` (Main Process — flat, no subdirectories)
 The main process owns Google OAuth2, the Calendar/Tasks API, weather, auto-updates, and remote

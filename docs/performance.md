@@ -71,6 +71,29 @@ Whole-machine CPU during the runs (other work on the machine, not controlled): 2
 
 **Closed (2026-10-07).** `.mc-brow`'s `backdrop-filter: blur(8px)` blurred a backdrop that never moves (the brow is a flex row above the stage; behind it is only `.mc-root`'s still gradient), yet it added a render pass to every frame in which anything in the brow changed. Idle, that is the clock (`LiveClockDisplay`, `useMinuteClock`: once a minute) and the Remote dot's pulse when the status changes. The owner approved removing it: the brow keeps its translucent white and looks the same. The Logs button inside the brow lost its `backdrop-blur-sm` too. Guarded by `src/mission-control/__tests__/brow-no-backdrop-filter.test.tsx`. Measured on the built app (PR 199 review), Mission Control's main view at 1280x720 / 150 %, 60 s settle then 3 min: 0.374 % → 0.298 % of one core in total, renderer 0.115 → 0.102 %, within the noise of an already idle view (the survey's 25.4 % → 18.4 % was taken while the dot looped). The one visible change: without the blur the brow's text renders slightly crisper, with subpixel smoothing (seen in the review's screenshots).
 
+## Microbe Patrol (2026-11-26): a game with its own frame loop
+
+The owner's worry for this game was speed, since earlier games had performance trouble. Its budget (contract: `docs/tasks/space-invaders/design.md` → Performance contract):
+
+| State | What runs |
+|---|---|
+| Calendar view | Nothing: `MissionControl` (which mounts the game's overlay) is not mounted on the Calendar. |
+| Mission Control, game closed | Nothing: the overlay renders nothing and owns no timer or loop while closed. |
+| Playing | One `requestAnimationFrame` loop, owned by the game's hook. A fixed 60 Hz simulation step, at most 5 steps per frame (a long stall does not spiral). The world is mutated in place in preallocated pools; React hears only phase changes and HUD numbers, when they changed and at most every 6th frame. Paused when the window is hidden or loses focus. |
+| Any other game screen (start, level clear, the two quizzes, "Another round?") | One still frame, then no loop. |
+
+Never: a `setInterval` (`timer-registry.test.ts` would fail), a `repeat: Infinity` or CSS `infinite` (`infinite-animation-registry.test.ts`), a canvas `filter`, `shadowBlur`, per-frame gradient or `save`/`restore` per entity. Sprites are rasterised once into an atlas at `devicePixelRatio` size and the background is pre-rendered tiles, so a frame is `drawImage` calls on an `alpha: false` context.
+
+Guards: `src/mission-control/games/invaders/sim/sim-boundary.test.ts` (the simulation: no allocation per tick, no timers or wall clock) and `src/mission-control/games/invaders/render/__tests__/render-boundary.test.ts` (the renderer: the banned canvas calls, no allocation on the per-frame path); the hook's half (the loop gated on open + playing, cancelled on close, the HUD cadence) is `useInvadersGame.loop.test.tsx` (behaviour) and `glue-boundary.test.ts` (source: no `setInterval` or loop animation in the game, `requestAnimationFrame` and `setTimeout` only in `useInvadersGame.ts`); the rule registry lists neither until each records a red proof. Neither registry sees a `requestAnimationFrame` loop, so those guards are the only automated defence of that half. **Not measured yet on the built app**: before release, measure a game being played and the game closed on Mission Control's main view with the method in the 2026-10-04 section (built app, 1280x720 at 150 %, `cumulativeCPUUsage`).
+
+**Weapons v2 and flight paths (2026-11-28).** Contract: `docs/tasks/space-invaders/design-v2-weapons.md` 2.6 and 5.9.
+- **No new timer or loop.** The timer and infinite-animation registries did not change. The hook's chevron blink and the warning strips are draw decisions inside the game's one loop.
+- **Pools** (`POOL_SIZES`): beams 4 → 8; enemies 40, shots 128, bombs 64, pickups 4, arcs 16, pops 32 unchanged. Worst live at L20 with the maxed loadout: 25 enemies (one wave on screen), about 25 shots, 40 bombs, 6 beams, 6 arcs.
+- **Per tick, worst case** (25 live germs): about 625 shot-against-germ box tests, 150 beam tests, one lightning discharge a second (about 900 distance checks), 25 path table lookups with one lerp each, at most 30 dive checks and two capsule rolls. The new per-tick files (`sim/waves.ts`, `sim/drops.ts`, `sim/paths.ts`, `sim/dives.ts`) and `rungSpec` are scanned by `sim-boundary.test.ts`; transient buffers live in `sim/preallocated.ts` (`AIM_SCRATCH` joins `CHAIN_SCRATCH`).
+- **Per frame**: about 135 `drawImage` (germs, bubbles, shots, bombs, capsules, pops, the ship), at most about 156 dots while a path is shown, 3 beam strokes, 2 arc strokes, 3 bar fills and 2 strip fills. The new per-frame files `render/drawEnemies.ts` and `render/drawPaths.ts` are scanned by `render-boundary.test.ts`; the iced sprites, the path dot, the chevron and the arrow are baked into the atlas once.
+- **At import**: the 7 path tables (`pathLibrary.ts`, about 4,900 samples in `Float32Array`s, about 39 KB) and the ladder, built once.
+- The balance bot (`balanceBotTestKit.ts`) is test-only and never shipped (`test-kit-boundary.test.ts`). **Still not measured on the built app**; the frame time with the path cues on is part of the owner's play test.
+
 ## Live HUD (`src/components/PerformanceHud.tsx`)
 
 An always-on, bottom-right readout mounted at the App root (`src/App.tsx`) — visible on **both** views and during games. Colour is the primary signal (green → yellow → orange → red):
