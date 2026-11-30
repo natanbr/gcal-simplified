@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { ENEMY_TIERS, WEAPON_TRACK, WORLD_W, type TrackStep } from './types';
 import {
-    MAX_CHAIN, MISSILE_INTERVAL, ELECTRIC_INTERVAL, LASER_INTERVAL, LASER_TTL, ARC_TTL,
-    BULLET_POWER, SPLIT_INTERVAL, MAX_SPLIT_PARTS, MISSILE_DAMAGE, MAX_MISSILES, ELECTRIC_STRENGTH,
-    LASER_WIDTH, LASER_PULSE, LASER_SHARE, MAX_BEAMS, ENEMY_HP, ENEMY_HALF, BUBBLE_HP, TIER_POINTS,
+    MAX_CHAIN, MISSILE_INTERVAL, ELECTRIC_INTERVAL, LASER_INTERVAL, LASER_TTL, ARC_TTL, DRILL_PERIOD,
+    BULLET_POWER, VOLLEY_INTERVAL, MAX_SPLIT_PARTS, MISSILE_DAMAGE, MAX_MISSILES, ELECTRIC_STRENGTH,
+    LASER_WIDTH, LASER_PULSE, MAX_BEAMS, ENEMY_HP, ENEMY_HALF, BUBBLE_HP, TIER_POINTS,
     CARRIERS_LATE, SPARE_DROPS_PER_LEVEL, MAX_FORMATION_ROWS, FORMATION_TOP_Y_5,
     PATH_SPEED_MAX, HOOK_SPEED_MAX, SHIP_SPEED,
     SHIP_HIT_HALF_W, SHIP_HIT_HALF_H, SHIP_SPRITE_HALF_W, SHIP_SPRITE_HALF_H,
@@ -23,48 +23,75 @@ function expectNonDecreasing(values: readonly number[], label: string): void {
     for (let i = 1; i < values.length; i++) expect(values[i], `${label}[${i}]`).toBeGreaterThanOrEqual(values[i - 1]);
 }
 
-describe('weapon tables (section 2.2)', () => {
-    it('size every main-step table to the 5 main steps and the split and beam tables to 6', () => {
-        for (const table of [BULLET_POWER, MISSILE_DAMAGE, ELECTRIC_STRENGTH, LASER_WIDTH, LASER_PULSE]) expect(table).toHaveLength(5);
-        expect(SPLIT_INTERVAL).toHaveLength(MAX_SPLIT_PARTS);
-        expect(LASER_SHARE).toHaveLength(MAX_BEAMS);
-        for (const f of SPLIT_INTERVAL) expect(Number.isInteger(f) && f > 0).toBe(true);
+const isFrames = (f: number): boolean => Number.isInteger(f) && f > 0;
+
+describe('weapon tables (review-brief-v2 7.2)', () => {
+    it('size each table to its track: cannon 6 levels, 1-4 bolts, 1-3 rockets, 2 zap strengths, 3 laser steps and 1-3 beams', () => {
+        expect(BULLET_POWER).toHaveLength(steps(WEAPON_TRACK.cannon, 'main'));
+        expect(VOLLEY_INTERVAL).toHaveLength(steps(WEAPON_TRACK.cannon, 'main'));
+        for (const row of VOLLEY_INTERVAL) expect(row).toHaveLength(MAX_SPLIT_PARTS);
+        expect(MISSILE_INTERVAL).toHaveLength(MAX_MISSILES);
+        expect(ELECTRIC_STRENGTH).toHaveLength(steps(WEAPON_TRACK.electric, 'main'));
+        expect(LASER_WIDTH).toHaveLength(steps(WEAPON_TRACK.laser, 'main'));
+        expect(LASER_PULSE).toHaveLength(steps(WEAPON_TRACK.laser, 'main'));
+        expect(LASER_INTERVAL).toHaveLength(MAX_BEAMS);
     });
 
-    it('never get weaker with a main step up: bullet power, lightning strength, laser width and pulse', () => {
+    it('the v4 numbers: power 1/1/1.34/1.6/1.6/2, rockets 1.5 each, zap 1/1.5, pulse 1/1.3/1.6, every 3rd volley drills', () => {
+        expect(BULLET_POWER).toEqual([1, 1, 1.34, 1.6, 1.6, 2]);
+        expect(MISSILE_DAMAGE).toBe(1.5);
+        expect(ELECTRIC_STRENGTH).toEqual([1, 1.5]);
+        expect(LASER_PULSE).toEqual([1, 1.3, 1.6]);
+        expect(DRILL_PERIOD).toBe(3);
+    });
+
+    it('volley interval = round(cannon interval 18/15/15/15/13/13 × the split factor 1/1.01/1.58/1.44)', () => {
+        const cannon = [18, 15, 15, 15, 13, 13];
+        const split = [1, 1.01, 1.58, 1.44];
+        expect(VOLLEY_INTERVAL).toEqual(cannon.map(c => split.map(f => Math.round(c * f))));
+    });
+
+    it('rockets every 120/129/138 f and laser beams every 120/190/179 f: 120 over the v3 shares, so each keeps its full damage (B10)', () => {
+        expect(MISSILE_INTERVAL).toEqual([1, 1.5 / 1.4, 1.5 / 1.3].map(f => Math.round(120 * f)));
+        expect(LASER_INTERVAL).toEqual([1, 0.63, 0.67].map(share => Math.round(120 / share)));
+        expect(ELECTRIC_INTERVAL).toBe(90);
+    });
+
+    it('B10 in the tables: no damage per hit falls with a step up (bolt power, rocket damage, zap strength, laser pulse)', () => {
         expectNonDecreasing(BULLET_POWER, 'BULLET_POWER');
         expectNonDecreasing(ELECTRIC_STRENGTH, 'ELECTRIC_STRENGTH');
         expectNonDecreasing(LASER_WIDTH, 'LASER_WIDTH');
         expectNonDecreasing(LASER_PULSE, 'LASER_PULSE');
-        expectNonDecreasing(MISSILE_DAMAGE.map((d, i) => d * (i + 1)), 'missile volley damage');
+        expect(typeof MISSILE_DAMAGE).toBe('number');
     });
 
-    it('fire the missiles, lightning and laser in whole frames; a beam and an arc are gone before the next shot', () => {
-        for (const frames of [MISSILE_INTERVAL, ELECTRIC_INTERVAL, LASER_INTERVAL, LASER_TTL, ARC_TTL]) {
-            expect(Number.isInteger(frames) && frames > 0).toBe(true);
+    it('fire in whole frames; a beam and an arc are gone before the next shot', () => {
+        for (const frames of [...VOLLEY_INTERVAL.flat(), ...MISSILE_INTERVAL, ELECTRIC_INTERVAL, ...LASER_INTERVAL, LASER_TTL, ARC_TTL]) {
+            expect(isFrames(frames), String(frames)).toBe(true);
         }
-        expect(LASER_TTL).toBeLessThan(LASER_INTERVAL);
+        expect(LASER_TTL).toBeLessThan(Math.min(...LASER_INTERVAL));
         expect(ARC_TTL).toBeLessThan(ELECTRIC_INTERVAL);
     });
 });
 
-describe('hard caps (2.6 item 3)', () => {
-    it('parts <= 6, pierce <= 3, missiles <= 5, chain <= MAX_CHAIN 6, beams <= 6', () => {
-        expect(1 + steps(WEAPON_TRACK.split, 'main')).toBeLessThanOrEqual(MAX_SPLIT_PARTS);
-        expect(MAX_SPLIT_PARTS).toBe(6);
-        expect(steps(WEAPON_TRACK.pierce, 'main')).toBeLessThanOrEqual(3);
-        expect(steps(WEAPON_TRACK.missile, 'main')).toBeLessThanOrEqual(MAX_MISSILES);
-        expect(MAX_MISSILES).toBe(5);
-        expect(1 + steps(WEAPON_TRACK.electric, 'sub')).toBeLessThanOrEqual(MAX_CHAIN);
-        expect(MAX_CHAIN).toBe(6);
-        expect(1 + steps(WEAPON_TRACK.laser, 'sub')).toBeLessThanOrEqual(MAX_BEAMS);
-        expect(MAX_BEAMS).toBe(6);
+describe('hard caps', () => {
+    it('bolts 4, drill passes 3, rockets 3, chain 4 (1 strike + 3 jumps), beams 3: each the top of its track', () => {
+        expect(MAX_SPLIT_PARTS).toBe(1 + steps(WEAPON_TRACK.split, 'main'));
+        expect(MAX_SPLIT_PARTS).toBe(4);
+        expect(steps(WEAPON_TRACK.pierce, 'main')).toBe(3);
+        expect(MAX_MISSILES).toBe(steps(WEAPON_TRACK.missile, 'main'));
+        expect(MAX_MISSILES).toBe(3);
+        expect(MAX_CHAIN).toBe(1 + steps(WEAPON_TRACK.electric, 'sub'));
+        expect(MAX_CHAIN).toBe(4);
+        expect(MAX_BEAMS).toBe(1 + steps(WEAPON_TRACK.laser, 'sub'));
+        expect(MAX_BEAMS).toBe(3);
     });
 
     it('the pools hold the caps: arcs >= a full chain, beams >= every beam, pickups >= carriers + spare + 1 carried', () => {
         expect(POOL_SIZES.arcs).toBeGreaterThanOrEqual(MAX_CHAIN);
         expect(POOL_SIZES.beams).toBeGreaterThanOrEqual(MAX_BEAMS);
-        expect(POOL_SIZES.pickups).toBeGreaterThanOrEqual(CARRIERS_LATE + SPARE_DROPS_PER_LEVEL + 1);
+        // 2 carriers: the pool already holds the switch.
+        expect(POOL_SIZES.pickups).toBeGreaterThanOrEqual(Math.max(2, CARRIERS_LATE) + SPARE_DROPS_PER_LEVEL + 1);
         expect(POOL_SIZES.enemies).toBeGreaterThanOrEqual(FORMATION_COLS * MAX_FORMATION_ROWS);
     });
 
@@ -119,8 +146,8 @@ describe('ship', () => {
 });
 
 describe('drops, waves and pools (D21, section 6)', () => {
-    it('carriers: 1 a level to L4, 2 from L5; pity after 20 s; one spare; at most 2 drops a tick; weights 3 and 1', () => {
-        expect([CARRIERS_EARLY, CARRIERS_LATE, CARRIERS_LATE_FROM_LEVEL]).toEqual([1, 2, 5]);
+    it('carriers: 1 a level at every level (v4; CARRIERS_LATE 2 is the switch to 2 from L5); pity after 20 s; one spare; at most 2 drops a tick; weights 3 and 1', () => {
+        expect([CARRIERS_EARLY, CARRIERS_LATE, CARRIERS_LATE_FROM_LEVEL]).toEqual([1, 1, 5]);
         expect(PITY_FRAMES).toBe(20 * FRAMES_PER_SECOND);
         expect([SPARE_DROPS_PER_LEVEL, MAX_DROPS_PER_TICK]).toEqual([1, 2]);
         expect([PICKUP_WEIGHT_UNOWNED, PICKUP_WEIGHT_OWNED]).toEqual([3, 1]);

@@ -131,7 +131,7 @@ describe('useInvadersGame — a capsule and its upgrade quiz', () => {
 
     it('a pick outside the choices is ignored: the pick screen stays and nothing grows', () => {
         const { game, world } = playing();
-        world().weapons.cannon = 5;
+        world().weapons.cannon = 6;
         capsuleOnShip(world(), 'split');
         clock.frame();
         act(() => game().finishUpgradeQuiz([true, true, true, true]));
@@ -140,16 +140,16 @@ describe('useInvadersGame — a capsule and its upgrade quiz', () => {
         expect(screen.choices).not.toContain('cannon'); // maxed: never a tile
         act(() => game().pickExtra('cannon'));
         expect(game().screen).toBe(screen);
-        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 5, split: 1 });
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 6, split: 1 });
     });
 
     it('4 of 4 when nothing else can grow (row 8): the +1, then straight back to play', () => {
         const { game, world } = playing();
-        Object.assign(world().weapons, { cannon: 5, split: 5, pierce: 3, missile: 7, electric: 10, laser: 9 });
+        Object.assign(world().weapons, { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 4 });
         capsuleOnShip(world(), 'laser');
         clock.frame();
         act(() => game().finishUpgradeQuiz([true, true, true, true]));
-        expect(world().weapons.laser).toBe(10);
+        expect(world().weapons.laser).toBe(5);
         expect(game().screen.phase).toBe('playing');
     });
 

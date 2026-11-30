@@ -77,6 +77,16 @@ export const SHOT_MARKUP = `<g stroke="#21092B" stroke-width="2" stroke-linejoin
 
 export const BULLET: SpriteArt = art(box(-7, -15, 7, 21), SHOT_MARKUP);
 
+/**
+ * The drill bolt (every 3rd volley once the ship has Drill Shot): the bolt's shape in the Drill badge's
+ * indigo, with a screw thread across it, so the child can tell the bolt that goes through germs.
+ */
+export const DRILL: SpriteArt = art(box(-7, -15, 7, 21), `<g stroke="#21092B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="-1.5" y="12" width="3" height="9" rx="1.5" fill="#A9B4FF" stroke="none" opacity="0.6"/>
+<path d="M 0 -14 C 4 -9 6 -4 6 6 L 6 9 L 0 5 L -6 9 L -6 6 C -6 -4 -4 -9 0 -14 Z" fill="#5B6CE0"/>
+<path d="M -3.6 -5 L 3.4 -8.4 M -5.4 1 L 5.4 -3.4 M -5.8 6.6 L 5.8 2.2" fill="none" stroke="#E3E8FF" stroke-width="1.7"/>
+</g>`);
+
 /** The rocket of the missile badge, nose up, in its own units (the badge turns and shrinks it). */
 export const ROCKET_MARKUP = `<polygon points="-3,13 3,13 0,21" fill="#FFB347" stroke="none"/>
 <path d="M -5 4 L -11 12 L -5 11 Z M 5 4 L 11 12 L 5 11 Z" fill="#FF6FA8" stroke-width="2.2"/>

@@ -7,7 +7,7 @@ import { LADDER_LENGTH, levelSpec, rungSpec, type RungSpec } from './levels';
 import { LADDER_SOURCE } from './ladder';
 import {
     AIMED_DROP_FIRST_LEVEL, BOMB_FIRST_LEVEL, BOMB_INTERVAL_MIN_SPREAD, BUBBLE_HP, DESCEND_STEP_MAX, DROP_FIRST_LEVEL,
-    ENEMY_HP, FORMATION_COLS, LEVEL_CAP, MAX_FORMATION_ROWS,
+    ENEMY_HP, FORMATION_COLS, LEVEL_CAP, MAX_FORMATION_ROWS, PRESSURE_CAP_LEVEL,
 } from './config';
 import { createRng } from './rng';
 import { createWorld } from './sim/world';
@@ -15,13 +15,13 @@ import { createWorld } from './sim/world';
 const BASE: WeaponLevels = { cannon: 1, split: 0, pierce: 0, missile: 0, electric: 0, laser: 0 };
 const GAME_DIR = dirname(fileURLToPath(import.meta.url));
 
-/** Table 4.5: [waves, rows per wave, enemies, bubbled, HP] of rungs 1-26. */
+/** Table 4.11 (v4): [waves, rows per wave, enemies, bubbled, HP] of rungs 1-26. */
 const TABLE_4_5: ReadonlyArray<readonly [number, number, number, number, number]> = [
-    [1, 4, 20, 0, 30], [2, 4, 40, 0, 50], [1, 4, 20, 0, 60], [2, 4, 40, 0, 75], [2, 4, 40, 0, 130], [2, 4, 40, 0, 190],
-    [3, 4, 60, 10, 205], [3, 4, 60, 15, 215], [3, 5, 75, 55, 395], [3, 5, 75, 75, 535], [3, 5, 75, 75, 675],
-    [4, 5, 100, 100, 720], [4, 5, 100, 100, 1060], [4, 5, 100, 100, 1320], [4, 5, 100, 100, 1660], [4, 5, 100, 100, 1820],
-    [5, 5, 125, 125, 1905], [5, 5, 125, 125, 1985], [6, 5, 150, 150, 2070], [6, 5, 150, 150, 2190], [6, 5, 150, 150, 2390],
-    [6, 5, 150, 150, 2590], [6, 5, 150, 150, 2830], [6, 5, 150, 150, 2910], [6, 5, 150, 150, 2910], [6, 5, 150, 150, 2910],
+    [1, 4, 20, 0, 30], [1, 4, 20, 0, 40], [1, 4, 20, 0, 45], [2, 4, 40, 0, 60], [2, 4, 40, 0, 75], [2, 4, 40, 0, 95],
+    [2, 4, 40, 0, 105], [2, 4, 40, 0, 110], [3, 5, 75, 0, 145], [3, 5, 75, 0, 180], [3, 5, 75, 0, 220],
+    [3, 5, 75, 10, 275], [3, 5, 75, 20, 295], [3, 5, 75, 30, 335], [4, 5, 100, 45, 450], [4, 5, 100, 45, 470],
+    [4, 5, 100, 65, 540], [4, 5, 100, 75, 560], [4, 5, 100, 85, 580], [4, 5, 100, 90, 600], [4, 5, 100, 100, 660],
+    [4, 5, 100, 100, 720], [4, 5, 100, 100, 780], [4, 5, 100, 100, 860], [4, 5, 100, 100, 940], [4, 5, 100, 100, 1020],
 ];
 const RUNGS = Array.from({ length: LADDER_LENGTH }, (_, i) => i + 1);
 const LEVELS = Array.from({ length: LEVEL_CAP }, (_, i) => i + 1);
@@ -31,7 +31,7 @@ const waveText = (spec: RungSpec, wave: number): string =>
     spec.waves[wave].map(row => (row.bubble === 0 ? row.tier : `${row.tier}+${row.bubble}`)).join(' ');
 const rowsOf = (spec: RungSpec) => spec.waves.flat();
 
-describe('rungSpec — the ladder of table 4.5', () => {
+describe('rungSpec — the ladder of table 4.11 (v4)', () => {
     it('parses into 26 rungs, each with its own number', () => {
         expect(LADDER_LENGTH).toBe(26);
         expect(LADDER_SOURCE).toHaveLength(LADDER_LENGTH);
@@ -50,6 +50,18 @@ describe('rungSpec — the ladder of table 4.5', () => {
         }
     });
 
+    it('waves per rung: 1 at rungs 1-3, 2 at 4-8, 3 at 9-14, 4 from 15', () => {
+        const waves = (r: number): number => (r <= 3 ? 1 : r <= 8 ? 2 : r <= 14 ? 3 : 4);
+        for (const r of RUNGS) expect(rungSpec(r).waves, `r${r}`).toHaveLength(waves(r));
+    });
+
+    it('the HP grows at least 4 % a rung up to rung 16, and at least 2 % after', () => {
+        for (let r = 2; r <= LADDER_LENGTH; r++) {
+            const growth = rungSpec(r).hp / rungSpec(r - 1).hp;
+            expect(growth, `r${r - 1} -> r${r}: ${rungSpec(r - 1).hp} -> ${rungSpec(r).hp}`).toBeGreaterThanOrEqual(r <= 16 ? 1.04 : 1.02);
+        }
+    });
+
     it('a rung\'s HP is its 5-invader rows summed: tier HP plus bubble HP, nothing scaled', () => {
         for (const r of RUNGS) {
             const sum = rowsOf(rungSpec(r)).reduce((acc, row) => acc + FORMATION_COLS * (ENEMY_HP[row.tier] + BUBBLE_HP[row.bubble]), 0);
@@ -57,31 +69,31 @@ describe('rungSpec — the ladder of table 4.5', () => {
         }
     });
 
-    it('holds the rows top first as table 4.5 writes them (spot checks), and every wave round-trips to ladder.ts', () => {
+    it('holds the rows top first as table 4.11 writes them (spot checks), and every wave round-trips to ladder.ts', () => {
         expect(waveText(rungSpec(1), 0)).toBe('B B A A');
-        expect(waveText(rungSpec(3), 0)).toBe('C C B B');
-        expect([0, 1, 2].map(w => waveText(rungSpec(7), w))).toEqual(['D E B B', 'D+1 C B B', 'D+1 C B B']);
-        expect(waveText(rungSpec(12), 1)).toBe('D+2 E+1 C+1 C+1 C+1');
-        expect([0, 5].map(w => waveText(rungSpec(23), w))).toEqual(['D+2 G+2 G+2 G+2 G+2', 'D+2 G+2 G+2 G+2 E+2']);
+        expect(waveText(rungSpec(3), 0)).toBe('C B B A');
+        expect([0, 1].map(w => waveText(rungSpec(7), w))).toEqual(['D E A A', 'D B B A']);
+        expect(waveText(rungSpec(12), 1)).toBe('D+1 C B B B');
+        expect([0, 3].map(w => waveText(rungSpec(23), w))).toEqual(['D+1 G+1 C+1 C+1 C+1', 'D+2 E+1 C+1 C+1 C+1']);
         for (const r of RUNGS) {
             rungSpec(r).waves.forEach((_, w) => expect(waveText(rungSpec(r), w)).toBe(LADDER_SOURCE[r - 1][w]));
         }
     });
 
-    it('a tier appears only from its first rung (B 1, C 3, D 5, E 6, G 10), bubbles from 7, big bubbles from 12', () => {
+    it('a tier appears only from its first rung (B 1, C 3, D 5, E 6, G 10), bubbles from 12, big bubbles from 21', () => {
         const first: Readonly<Record<EnemyTier, number>> = { A: 1, B: 1, C: 3, D: 5, E: 6, G: 10 };
         for (const r of RUNGS) {
             for (const row of rowsOf(rungSpec(r))) {
                 expect(r, `r${r} has ${row.tier}`).toBeGreaterThanOrEqual(first[row.tier]);
-                if (row.bubble === 1) expect(r, `r${r} has a bubble`).toBeGreaterThanOrEqual(7);
-                if (row.bubble === 2) expect(r, `r${r} has a big bubble`).toBeGreaterThanOrEqual(12);
+                if (row.bubble === 1) expect(r, `r${r} has a bubble`).toBeGreaterThanOrEqual(12);
+                if (row.bubble === 2) expect(r, `r${r} has a big bubble`).toBeGreaterThanOrEqual(21);
             }
         }
         for (const [tier, r] of Object.entries(first)) {
             expect(rowsOf(rungSpec(r)).some(row => row.tier === tier), `${tier} at r${r}`).toBe(true);
         }
-        expect(rowsOf(rungSpec(7)).some(row => row.bubble === 1)).toBe(true);
-        expect(rowsOf(rungSpec(12)).some(row => row.bubble === 2)).toBe(true);
+        expect(rowsOf(rungSpec(12)).some(row => row.bubble === 1)).toBe(true);
+        expect(rowsOf(rungSpec(21)).some(row => row.bubble === 2)).toBe(true);
     });
 
     it('clamps to 1..26 and returns the same frozen object on every call (it is read per tick)', () => {
@@ -141,7 +153,8 @@ describe('levelSpec — flight of table 5.3', () => {
         [['snake', 'figure8'], 1, 2.9, 3.3, 9.8], [['figure8', 'wide'], 1, 3.0, 3.4, 9.4], [['wide', 'loops'], 1, 3.1, 3.5, 9.0],
         [ALL, 1, 3.2, 3.6, 8.6], [ALL, 2, 3.3, 3.7, 8.2], [ALL, 2, 3.4, 3.8, 7.8], [ALL, 2, 3.5, 3.9, 7.4],
         [ALL, 2, 3.6, 4.0, 7.0], [ALL, 2, 3.7, 4.1, 6.6], [ALL, 2, 3.8, 4.2, 6.2], [ALL, 2, 3.9, 4.3, 5.8],
-        [ALL, 2, 4.0, 4.4, 5.4], [ALL, 2, 4.0, 4.5, 5.0], [ALL, 2, 4.0, 4.5, 5.0], [ALL, 2, 4.0, 4.5, 5.0],
+        // L17-L20 fly as L16 (PRESSURE_CAP_LEVEL, v4).
+        [ALL, 2, 3.9, 4.3, 5.8], [ALL, 2, 3.9, 4.3, 5.8], [ALL, 2, 3.9, 4.3, 5.8], [ALL, 2, 3.9, 4.3, 5.8],
     ];
 
     it('L1 and L2 stay static: flight is null', () => {
@@ -149,7 +162,7 @@ describe('levelSpec — flight of table 5.3', () => {
         expect(levelSpec(2).flight).toBeNull();
     });
 
-    it('L3-L20 fly the loops, laps, speeds and dive interval of the table; past L20 plays like L20', () => {
+    it('L3-L16 fly the loops, laps, speeds and dive interval of the table, L17-L20 as L16; past L20 plays like L20', () => {
         for (let level = 3; level <= LEVEL_CAP; level++) {
             const [loops, laps, pathSpeed, hookSpeed, diveSeconds] = TABLE_5_3[level - 3];
             expect(levelSpec(level).flight, `L${level}`).toEqual({ loops, laps, pathSpeed, hookSpeed, diveFrames: Math.round(diveSeconds * 60) });
@@ -211,9 +224,9 @@ describe('levelSpec — the bomb and sway ramp (unchanged)', () => {
         expect(levelSpec(5).descendStep).toBe(0);
     });
 
-    it('L6+: the formation steps down; bombs, bomb speed and sway grow until L20', () => {
+    it('L6+: the formation steps down; bombs, bomb speed and sway grow until L16', () => {
         expect(levelSpec(6).descendStep).toBeGreaterThan(0);
-        for (let level = 6; level < LEVEL_CAP; level++) {
+        for (let level = 6; level < PRESSURE_CAP_LEVEL; level++) {
             const a = levelSpec(level);
             const b = levelSpec(level + 1);
             expect(b.bombSpeed).toBeGreaterThanOrEqual(a.bombSpeed);
@@ -221,6 +234,21 @@ describe('levelSpec — the bomb and sway ramp (unchanged)', () => {
             expect(b.descendStep).toBeGreaterThanOrEqual(a.descendStep);
             expect(b.swaySpeed).toBeGreaterThanOrEqual(a.swaySpeed);
         }
+    });
+
+    it(`the pressure stops at L${PRESSURE_CAP_LEVEL} (v4): L17-L20 sway, step down, bomb and fly as L16, and still score as their own level`, () => {
+        expect(PRESSURE_CAP_LEVEL).toBe(16);
+        const cap = levelSpec(PRESSURE_CAP_LEVEL);
+        expect([cap.swaySpeed, cap.bombSpeed, cap.bombIntervalMin, cap.bombIntervalMax]).toEqual([1.46, 3.85, 60, 90]);
+        const { level: capLevel, ...capPressure } = cap;
+        expect(capLevel).toBe(PRESSURE_CAP_LEVEL);
+        for (let level = PRESSURE_CAP_LEVEL + 1; level <= LEVEL_CAP; level++) {
+            const { level: own, ...pressure } = levelSpec(level);
+            expect(own).toBe(level);
+            expect(pressure, `L${level}`).toEqual(capPressure);
+        }
+        expect(levelSpec(15).swaySpeed).toBeLessThan(cap.swaySpeed);
+        expect(levelSpec(15).bombSpeed).toBeLessThan(cap.bombSpeed);
     });
 
     // From L17 both ends used to floor at 60: every thrower rolled 60, so they all dropped together, forever.

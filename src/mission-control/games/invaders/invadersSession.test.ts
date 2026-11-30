@@ -11,7 +11,7 @@ import {
 } from './invadersSession';
 
 const STRONG_L8: WeaponLevels = { cannon: 4, split: 2, pierce: 3, missile: 3, electric: 4, laser: 3 };
-const MAXED: WeaponLevels = { cannon: 5, split: 5, pierce: 3, missile: 7, electric: 10, laser: 10 };
+const MAXED: WeaponLevels = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
 
 describe('frameTime', () => {
     it('snaps a gap within 2 ms of whole steps to them, and leaves others as they are', () => {
@@ -76,7 +76,7 @@ describe('every new world replans its rung from the loadout it has at that momen
         expect(weakNext.rung).toBe(planRung(8, firepower(BASE_WEAPONS)));
         expect(weakNext.rung).toBe(6);
         expect(strongNext.rung).toBe(planRung(8, firepower(STRONG_L8)));
-        expect(strongNext.rung).toBe(8);
+        expect(strongNext.rung).toBe(9);
     });
 
     it('another round: the same level, replanned from the loadout it has now', () => {

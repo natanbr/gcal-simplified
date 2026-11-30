@@ -25,7 +25,7 @@ import { step } from './step';
 
 const BASE: WeaponLevels = { cannon: 1, split: 0, pierce: 0, missile: 0, electric: 0, laser: 0 };
 const LOADOUT: WeaponLevels = { cannon: 3, split: 3, pierce: 2, missile: 3, electric: 3, laser: 3 };
-const MAXED: WeaponLevels = { cannon: 5, split: 5, pierce: 3, missile: 7, electric: 10, laser: 10 };
+const MAXED: WeaponLevels = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
 const IDLE: Input = { left: false, right: false };
 const LEFT: Input = { left: true, right: false };
 const RIGHT: Input = { left: false, right: true };
@@ -100,7 +100,7 @@ describe('step — waves and drops (WP3)', () => {
     });
 
     it('the last kill of a wave that is not the last: no level-clear; the next wave flies in WAVE_ENTRY_FRAMES later', () => {
-        const world = lastKillNextStep(2, 2);
+        const world = lastKillNextStep(2, 4); // rung 4: two waves, an A at row 3
         // The cannon keeps firing up the empty field; a bullet in flight could hit the new wave the frame it lands.
         const clearShots = (): void => { for (const s of world.shots) s.active = false; };
         step(world, IDLE, rng);

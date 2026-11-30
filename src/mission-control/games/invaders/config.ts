@@ -3,9 +3,8 @@
 // Units: px are world px of the 600x800 field, times are simulation
 // frames (60 per second), speeds are px per frame.
 // The balance these numbers give is PROVEN by balance.test.ts (a seeded
-// bot, cases B1-B9 of design-v2-weapons.md 4.9): the base cannon clears
-// L1-L3, has a hard time at L8 (it fails, or clears only after losing a
-// life and taking over 2.5 × the target time) and fails L10; the typical
+// bot, cases B1-B10 of design-v2-weapons.md 4.9, measured for v4 in 4.11):
+// the base cannon clears L1-L3 and is clearly slower from L8; the typical
 // and the maxed loadout clear L8. Retune here, then run that test.
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
 // ============================================================
@@ -17,6 +16,11 @@ export const FRAMES_PER_SECOND = 60;
 
 /** Levels are endless, but every level-driven number stops growing here. */
 export const LEVEL_CAP = 20;
+/**
+ * The pressure (sway, bombs, flight) stops growing here (v4): past it only the ladder's HP grows, and
+ * the rows that throw and the aimed drops come at their own levels. The level itself still scores.
+ */
+export const PRESSURE_CAP_LEVEL = 16;
 
 /** Lives a world can hold (the life-lost signals are preallocated up to this). */
 export const MAX_LIVES = 9;
@@ -134,42 +138,58 @@ export const SHOT_SPEED = 12;
 export const SHOT_HALF_W = 5;
 export const SHOT_HALF_H = 12;
 
-// A table indexed "main - 1" is read with STAGE_MAIN (sim) or stageOf (UI).
-/** Bullet power by cannon level. Every split pellet does this full power (Q3). */
-export const BULLET_POWER: readonly number[] = [1, 1.5, 2, 3, 4];
-/** Frames between two volleys by parts - 1 (index 0 = the unsplit cannon). Makes n parts worth 1.5x + 0.25x per part after 2 (Q2). */
-export const SPLIT_INTERVAL: readonly number[] = [18, 24, 24, 28, 28, 31];
+// The v4 numbers (review-brief-v2 7.2). A table indexed "main - 1" is read with STAGE_MAIN (sim) or
+// stageOf (UI). B10: no weapon's damage per hit falls when it is upgraded, so where v3 split a pulse or a
+// rocket's damage over more of them, v4 keeps the damage and slows the volley instead.
+/** Bolt power by cannon level (6 levels). 1.34 makes C a 3-hit and E a 6-hit germ (table 7.4.2). Every split bolt does it all. */
+export const BULLET_POWER: readonly number[] = [1, 1, 1.34, 1.6, 1.6, 2];
+/**
+ * Frames between two volleys: [cannon level - 1][bolts - 1]. The cannon fires every 18/15/15/15/13/13
+ * frames; 2/3/4 bolts slow that by 1.01/1.58/1.44 (rounded to whole frames), so they are worth about
+ * 1.2/1.3/1.4 × one bolt and each extra bolt still adds at least 1 % at every Drill level (B7).
+ */
+export const VOLLEY_INTERVAL: readonly (readonly number[])[] = [
+    [18, 18, 28, 26], [15, 15, 24, 22], [15, 15, 24, 22], [15, 15, 24, 22], [13, 13, 21, 19], [13, 13, 21, 19],
+];
 /** Drawn bullet scale: 0.8 + 0.2 × damage, clamped (renderer only; the hit box never grows). */
 export const BULLET_SCALE_MIN = 0.8;
 export const BULLET_SCALE_MAX = 1.6;
-/** Split: parts = 1 + split level, fanned SPLIT_FAN_DEG apart. */
-export const SPLIT_FAN_DEG = 4;
-export const MAX_SPLIT_PARTS = 6;
-/** Missiles: count = the main step (1..5), damage per missile MISSILE_DAMAGE[count - 1]. Aim = sub 1, Freeze = sub 2. */
-export const MISSILE_INTERVAL = 90;
-export const MISSILE_DAMAGE: readonly number[] = [2, 1.9, 1.8, 1.7, 1.6];
+/** Split: bolts = 1 + split level (2-4), SPLIT_FAN_DEG apart: 3 bolts at 0 and ±20°, 4 at ±10 and ±30° (the drawn bolts go to ±30°). */
+export const SPLIT_FAN_DEG = 20;
+export const MAX_SPLIT_PARTS = 4;
+/** Drill: every DRILL_PERIOD-th volley is a drill volley whose bolts pass the Drill level (1-3) germs; the others pass none. */
+export const DRILL_PERIOD = 3;
+/**
+ * Rockets: count = the main step (1-3), a volley every MISSILE_INTERVAL[count - 1] frames (120 × 1.5 over
+ * v3's 1.5/1.4/1.3 a rocket), each rocket MISSILE_DAMAGE at every level. Aim = sub 1, Freeze = sub 2.
+ * One rocket flies off the field in about 97 frames, so at 1 rocket a volley there is never a second in the air.
+ */
+export const MISSILE_INTERVAL: readonly number[] = [120, 129, 138];
+export const MISSILE_DAMAGE = 1.5;
 export const MISSILE_BLAST = 90;
 export const MISSILE_AIM_WINDOW_X = 150;
 export const MISSILE_FREEZE_FRAMES = 240;
-export const MAX_MISSILES = 5;
-/** Lightning: strength = ELECTRIC_STRENGTH[main - 1] per invader struck, jumps = the sub step (0..5). */
-export const ELECTRIC_INTERVAL = 60;
-export const ELECTRIC_STRENGTH: readonly number[] = [1, 1.5, 2, 2.5, 3];
+export const MAX_MISSILES = 3;
+/** Lightning: strength = ELECTRIC_STRENGTH[main - 1] per invader struck, jumps = the sub step (0-3). */
+export const ELECTRIC_INTERVAL = 90;
+export const ELECTRIC_STRENGTH: readonly number[] = [1, 1.5];
 export const ELECTRIC_REACH_X = 100;
-/** Laser: one pulse every LASER_INTERVAL; beams = 1 + the sub step (1..6). */
-export const LASER_INTERVAL = 60;
+/**
+ * Laser: beams = 1 + the sub step (1-3), a pulse every LASER_INTERVAL[beams - 1] frames: 120 over v3's
+ * beam shares 1/0.63/0.67, so each beam carries the main step's whole LASER_PULSE (B10).
+ */
+export const LASER_INTERVAL: readonly number[] = [120, 190, 179];
 export const LASER_TTL = 18;
-/** Drawn thickness by main step. 20 = today's level-3 width (owner: it becomes the last level). */
-export const LASER_WIDTH: readonly number[] = [8, 11, 14, 17, 20];
-/** Damage per pulse to each invader in the strip, by main step. Per frame: pulse × LASER_SHARE / LASER_TTL. */
-export const LASER_PULSE: readonly number[] = [1, 1.4, 1.8, 2.2, 2.6];
+/** Drawn thickness by main step (every beam of a pulse). 20 = the old level-3 width (owner: it becomes the last level). */
+export const LASER_WIDTH: readonly number[] = [8, 14, 20];
+/** Damage per pulse to each invader in a beam's strip, by main step. Per frame: pulse / LASER_TTL. */
+export const LASER_PULSE: readonly number[] = [1, 1.3, 1.6];
 export const LASER_FAN_DEG = 4;
 export const LASER_HIT_HALF = 10;
-export const LASER_SHARE: readonly number[] = [1, 0.63, 0.67, 0.64, 0.62, 0.58];
-export const MAX_BEAMS = 6;
+export const MAX_BEAMS = 3;
 
-/** Longest chain any level has (1 strike + 5 jumps); sizes the preallocated chain buffer. */
-export const MAX_CHAIN = 6;
+/** Longest chain any level has (1 strike + 3 jumps); sizes the preallocated chain buffer. */
+export const MAX_CHAIN = 4;
 /** Each jump of the lightning reaches this far (a diagonal neighbour is 120); the first strike only ELECTRIC_REACH_X sideways. */
 export const ELECTRIC_CHAIN_RANGE = 130;
 /** Frames an arc stays on screen. */
@@ -195,8 +215,9 @@ export const FIRE_PHASE: Readonly<Record<FiringWeaponId, number>> = { cannon: 0,
 
 // ---- Upgrade capsules -------------------------------------------------
 
+/** Carrier germs a level (one capsule each): CARRIERS_EARLY to L4, CARRIERS_LATE from L5. v4: 1 at every level; 2 is the switch. */
 export const CARRIERS_EARLY = 1;
-export const CARRIERS_LATE = 2;
+export const CARRIERS_LATE = 1;
 export const CARRIERS_LATE_FROM_LEVEL = 5;
 /** A carrier targetable this long since its wave arrived hands its capsule to the next hard kill. */
 export const PITY_FRAMES = 20 * FRAMES_PER_SECOND;

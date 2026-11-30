@@ -24,11 +24,11 @@ import { nearestTargetable } from './targeting';
 
 const ANYWHERE = Number.POSITIVE_INFINITY;
 
-/** One volley: `count` rockets (the main step, 1..MAX_MISSILES), with or without Aim and Freeze. */
+/** One volley: `count` rockets (the main step, 1..MAX_MISSILES), MISSILE_DAMAGE each, with or without Aim and Freeze. */
 export function fireMissiles(world: World, count: number, aim: boolean, freeze: boolean): void {
     const ship = world.ship;
     const noseY = ship.y + SHIP_NOSE_DY;
-    const damage = MISSILE_DAMAGE[count - 1];
+    const damage = MISSILE_DAMAGE;
     let found = 0;
     if (aim) {
         while (found < count) {

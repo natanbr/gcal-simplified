@@ -12,13 +12,13 @@
 import { ENEMY_TIERS } from '../types';
 import {
     ALL_SPRITE_IDS, ARROW_SPRITES, BOMB_SPRITE, BUBBLE_SPRITES, BULLET_BAKE_SCALE, BULLET_CENTER, BULLET_IDS,
-    BULLET_STEP_DEG, CARRIER_RING_SPRITE, CHEVRON_SPRITE, DROP_SPRITE, ENEMY_FLASH_SPRITE, ENEMY_ICED_SPRITE,
+    BULLET_STEP_DEG, CARRIER_RING_SPRITE, CHEVRON_SPRITE, DRILL_IDS, DROP_SPRITE, ENEMY_FLASH_SPRITE, ENEMY_ICED_SPRITE,
     ENEMY_SPRITE, HOOK_DOT_SPRITE, LIFE_SPRITE, MISSILE_IDS, MISSILE_STEP_DEG, PATH_DOT_SPRITE, PICKUP_ART_IDS,
     POP_BIG_IDS, POP_SMALL_IDS, SHIP_IDS, SHIP_TILT_DEG, type SpriteId,
 } from './spriteIds';
 import { art, box, boundsSize, combineArt, pixelSize, rotateArt, svgDataUrl, svgDocument, type SpriteArt } from './spriteSvg';
 import { ENEMY_ART } from './spritesEnemies';
-import { BULLET, FLAME_FRAMES, LIFE_ICON, MISSILE, SHIP_HULL } from './spritesPlayer';
+import { BULLET, DRILL, FLAME_FRAMES, LIFE_ICON, MISSILE, SHIP_HULL } from './spritesPlayer';
 import { BOMB, BUBBLE_1, BUBBLE_2, CARRIER_RING, DROP, PICKUP_ART } from './spritesItems';
 import { ARROW_RIGHT, CHEVRON, HOOK_DOT, PATH_DOT, POP_BIG_FRAMES, POP_SMALL_FRAMES } from './spritesFx';
 import { FLASH_STRENGTH, ICE_STRENGTH, PALETTE } from './palette';
@@ -75,6 +75,8 @@ export function spriteCatalog(): ReadonlyMap<SpriteId, SpriteArt> {
     m.set(BUBBLE_SPRITES[1], BUBBLE_2);
     const bolt = scaledArt(BULLET, BULLET_BAKE_SCALE);
     BULLET_IDS.forEach((id, i) => m.set(id, rotateArt(bolt, (i - BULLET_CENTER) * BULLET_STEP_DEG)));
+    const drill = scaledArt(DRILL, BULLET_BAKE_SCALE);
+    DRILL_IDS.forEach((id, i) => m.set(id, rotateArt(drill, (i - BULLET_CENTER) * BULLET_STEP_DEG)));
     MISSILE_IDS.forEach((id, i) => m.set(id, rotateArt(MISSILE, i * MISSILE_STEP_DEG)));
     const tilt = [-SHIP_TILT_DEG, 0, SHIP_TILT_DEG];
     SHIP_IDS.forEach((frames, heading) => frames.forEach((id, f) =>

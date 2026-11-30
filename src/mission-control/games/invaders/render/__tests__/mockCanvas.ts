@@ -159,7 +159,7 @@ function enemy(tier: EnemyTier, col: number, row: number, active = true): Enemy 
 }
 
 function shot(active: boolean, kind: Shot['kind'], x: number, y: number, vx: number, vy: number, damage: number, target: number): Shot {
-    return { active, kind, x, y, vx, vy, damage, pierce: 0, lastHit: -1, target, aimed: false, freezes: false };
+    return { active, kind, x, y, vx, vy, damage, pierce: 0, drill: false, lastHit: -1, target, aimed: false, freezes: false };
 }
 
 /** A populated world: every pool has active and inactive slots. Counts are pinned in ACTIVE below. */

@@ -37,6 +37,8 @@ export const BULLET_CENTER = 3;
  * bullet is drawn at or below its raster size; the renderer scales each one down by its power.
  */
 export const BULLET_BAKE_SCALE = BULLET_SCALE_MAX;
+/** The drill bolt (a bolt of a drill volley), pre-turned and baked exactly as BULLET_IDS: the same index, the same angle. */
+export const DRILL_IDS = ['drill-0', 'drill-1', 'drill-2', 'drill-3', 'drill-4', 'drill-5', 'drill-6'] as const;
 
 /** Homing missile, pre-turned all the way round: index i points i * MISSILE_STEP_DEG clockwise from up. */
 export const MISSILE_IDS = [
@@ -88,6 +90,7 @@ export type SpriteId =
     | typeof CARRIER_RING_SPRITE
     | (typeof BUBBLE_SPRITES)[number]
     | (typeof BULLET_IDS)[number]
+    | (typeof DRILL_IDS)[number]
     | (typeof MISSILE_IDS)[number]
     | (typeof SHIP_IDS)[number][number]
     | PickupArtId
@@ -109,6 +112,7 @@ export const ALL_SPRITE_IDS: readonly SpriteId[] = [
     CARRIER_RING_SPRITE,
     ...BUBBLE_SPRITES,
     ...BULLET_IDS,
+    ...DRILL_IDS,
     ...MISSILE_IDS,
     ...SHIP_IDS.flat(),
     ...PICKUP_ART_IDS,

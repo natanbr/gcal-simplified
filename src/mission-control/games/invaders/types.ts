@@ -40,16 +40,18 @@ export type CapsuleKind = WeaponId | 'star';
 export type TrackStep = 'main' | 'sub';
 
 /**
- * Every weapon's levels, level 1 first; the length is its max level, and a +1 is always the next entry.
- * missile: sub 1 = Aim, sub 2 = Freeze; electric: sub n = n jumps; laser: sub n = n + 1 beams.
+ * Every weapon's levels, level 1 first; the length is its max level, and a +1 is always the next entry (v4,
+ * review-brief-v2 7.2). cannon: main n = VOLLEY_INTERVAL / BULLET_POWER row n; split: main n = n + 1 bolts; pierce: main n =
+ * a drill volley passes n; missile: main n = n rockets, sub 1 = Aim, sub 2 = Freeze; electric: main n =
+ * ELECTRIC_STRENGTH[n - 1], sub n = n jumps; laser: main n = LASER_PULSE[n - 1], sub n = n + 1 beams.
  */
 export const WEAPON_TRACK = {
-    cannon: ['main', 'main', 'main', 'main', 'main'],
-    split: ['main', 'main', 'main', 'main', 'main'],
+    cannon: ['main', 'main', 'main', 'main', 'main', 'main'],
+    split: ['main', 'main', 'main'],
     pierce: ['main', 'main', 'main'],
-    missile: ['main', 'main', 'sub', 'main', 'sub', 'main', 'main'],
-    electric: ['main', 'sub', 'main', 'sub', 'main', 'sub', 'main', 'sub', 'main', 'sub'],
-    laser: ['main', 'main', 'sub', 'main', 'sub', 'main', 'sub', 'main', 'sub', 'sub'],
+    missile: ['main', 'main', 'sub', 'main', 'sub'],
+    electric: ['main', 'sub', 'main', 'sub', 'sub'],
+    laser: ['main', 'main', 'sub', 'main', 'sub'],
 } as const satisfies Readonly<Record<WeaponId, readonly TrackStep[]>>;
 
 /** Levels per weapon: 0 = not owned, else 1 .. WEAPON_TRACK[id].length. `cannon` is never below 1. */
@@ -118,8 +120,10 @@ export interface Shot {
     vx: number;
     vy: number;
     damage: number;
-    /** Bullets: enemies it may still pass through (the Pierce level when fired, 0-3). 0 = stops at its next hit. */
+    /** Bullets: enemies it may still pass through (a drill volley: the Drill level, 1-3; else 0). 0 = stops at its next hit. */
     pierce: number;
+    /** Bullets: fired in a drill volley (drawn as a drill bolt). Kept when its passes run out; `pierce` counts down. */
+    drill: boolean;
     /** Bullets: index of the enemy it hit last, which this shot never hits again. -1 = none. */
     lastHit: number;
     /** Missiles: index into `enemies` it homes on. -1 = flies straight. */

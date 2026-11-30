@@ -75,7 +75,7 @@ describe('UpgradePickScreen — 4 of 4: the +1 is in, pick one more', () => {
     });
 
     it('a maxed weapon is never a tile, even if it reaches the screen as a choice', () => {
-        render(<UpgradePickScreen weapon="split" choices={CHOICES} weapons={{ ...AFTER, pierce: 3, cannon: 5 }} onPick={vi.fn()} />);
+        render(<UpgradePickScreen weapon="split" choices={CHOICES} weapons={{ ...AFTER, pierce: 3, cannon: 6 }} onPick={vi.fn()} />);
         expect(tiles().map(t => t.dataset.weapon)).toEqual(['split', 'missile', 'electric', 'laser']);
     });
 
@@ -88,15 +88,15 @@ describe('UpgradePickScreen — 4 of 4: the +1 is in, pick one more', () => {
         expect(within(missile).queryByText('NEW')).toBeNull();
         expect(missile.textContent).toContain('Rockets ×2'); // missile level 2's tile text
         expect(screen.getByRole('button', { name: /Laser Beam/ }).textContent).toContain('Beam ×2'); // laser level 3 is a sub step
-        expect(screen.getByRole('button', { name: /Power Cannon/ }).textContent).toContain('Bigger bolt');
+        expect(screen.getByRole('button', { name: /Power Cannon/ }).textContent).toContain('Faster bolt');
     });
 
     it('each tile shows its pip row with the next pip highlighted', () => {
         render(<UpgradePickScreen weapon="missile" choices={CHOICES} weapons={AFTER} onPick={vi.fn()} />);
         const laser = screen.getByRole('button', { name: /Laser Beam/ });
         const pips = [...laser.querySelectorAll<HTMLElement>('[data-step]')];
-        expect(pips).toHaveLength(10);
-        expect(pips.map(p => p.dataset.state)).toEqual(['on', 'on', 'next', 'off', 'off', 'off', 'off', 'off', 'off', 'off']);
+        expect(pips).toHaveLength(5);
+        expect(pips.map(p => p.dataset.state)).toEqual(['on', 'on', 'next', 'off', 'off']);
     });
 
     it('every tile is at least 120 x 120 CSS px (the child plays on a touch display)', () => {

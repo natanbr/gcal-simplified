@@ -141,9 +141,9 @@ describe('createWorld', () => {
     it('refuses impossible weapon levels: cannon at least 1, everything whole and 0..its track length', () => {
         const odd: WeaponLevels = { cannon: 0, split: 9, pierce: 4, missile: 2.7, electric: Number.NaN, laser: -2 };
         const world = createWorld(1, 1, odd, 3, 0, createRng(1));
-        expect(world.weapons).toEqual({ cannon: 1, split: 5, pierce: 3, missile: 2, electric: 0, laser: 0 });
-        const high = createWorld(1, 1, { ...BASE, missile: 50, electric: 10, laser: 11 }, 3, 0, createRng(1));
-        expect(high.weapons).toMatchObject({ missile: 7, electric: 10, laser: 10 });
+        expect(world.weapons).toEqual({ cannon: 1, split: 3, pierce: 3, missile: 2, electric: 0, laser: 0 });
+        const high = createWorld(1, 1, { ...BASE, cannon: 7, missile: 50, electric: 10, laser: 6 }, 3, 0, createRng(1));
+        expect(high.weapons).toMatchObject({ cannon: 6, missile: 5, electric: 5, laser: 5 });
     });
 
     it('never holds negative lives or score, and caps lives at MAX_LIVES', () => {

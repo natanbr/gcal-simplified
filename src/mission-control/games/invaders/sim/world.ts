@@ -63,8 +63,8 @@ const newEnemy = (): Enemy => ({
     pathPos: 0, pathSpeed: 0, pathSign: 1, loopsLeft: 0, flightT: 0, fromX: 0, fromY: 0, targetable: false,
 });
 const newShot = (): Shot => ({
-    active: false, kind: 'bullet', x: 0, y: 0, vx: 0, vy: 0, damage: 0, pierce: 0, lastHit: -1, target: -1,
-    aimed: false, freezes: false,
+    active: false, kind: 'bullet', x: 0, y: 0, vx: 0, vy: 0, damage: 0, pierce: 0, drill: false, lastHit: -1,
+    target: -1, aimed: false, freezes: false,
 });
 const newBomb = (): Bomb => ({ active: false, kind: 'toxin', x: 0, y: 0, vx: 0, vy: 0 });
 const newPickup = (): Pickup => ({ active: false, capsule: 'cannon', x: 0, y: 0 });

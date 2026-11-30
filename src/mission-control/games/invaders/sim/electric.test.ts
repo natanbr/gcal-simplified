@@ -1,16 +1,16 @@
-// Weapons v2, WP2: lightning (design-v2-weapons.md D17 and 9). The first
+// Lightning (design-v2-weapons.md D17; v4 numbers, review-brief-v2 7.2). The first
 // strike reaches only targetable invaders within ±100 px of the ship's x
 // (so a child cannot stand still and zap the whole field); each jump reaches
-// 130 px; jumps = the sub level. Numbers are the design's (tables 2.2, 2.5).
+// 130 px; jumps = the sub level. v4: zap, +1 jump, strength 1.5, +1 jump, +1 jump; every 90 f.
 import { describe, it, expect } from 'vitest';
 import type { Enemy, World } from '../types';
 import { ELECTRIC_INTERVAL, FIRE_PHASE } from '../config';
 import { NOSE_Y, emptyWorld, fireNext, put, taken, tick } from '../__tests__/weaponRig';
 
-const MAIN = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5];     // electric level 1-10 (table 2.5)
-const JUMPS = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5];
-const STRENGTH = [1, 1.5, 2, 2.5, 3];            // ELECTRIC_STRENGTH by main step
-const MAX = 10;
+const MAIN = [1, 1, 2, 2, 2];                    // lightning level 1-5
+const JUMPS = [0, 1, 1, 2, 3];
+const STRENGTH = [1, 1.5];                       // ELECTRIC_STRENGTH by main step
+const MAX = 5;
 
 const discharge = (world: World): void => fireNext(world, ELECTRIC_INTERVAL, FIRE_PHASE.electric);
 const arcs = (world: World) => world.arcs.filter(a => a.active);
@@ -36,17 +36,17 @@ describe('lightning (D17)', () => {
         }
     });
 
-    it('discharges once every 60 frames, from frame 47 (its phase)', () => {
+    it('discharges once every 90 frames, from frame 77 (its phase)', () => {
         const world = emptyWorld({ electric: 1 });
         const e = put(world, 0, 380, 400);      // inside the window, beside the cannon's line
         const frames: number[] = [];
         let before = 0;
-        for (let i = 0; i < 200; i++) {
+        for (let i = 0; i < 300; i++) {
             tick(world);
             if (taken(e) > before) frames.push(world.frame);
             before = taken(e);
         }
-        expect(frames).toEqual([47, 107, 167]);
+        expect(frames).toEqual([77, 167, 257]);
     });
 
     it('the first strike takes the nearest invader to the nose inside ±100 px of the ship\'s x, never a nearer one outside', () => {

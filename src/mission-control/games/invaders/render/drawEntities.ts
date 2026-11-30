@@ -30,6 +30,8 @@ export interface Frames {
     /** The carrier's gold ring. */
     readonly ring: AtlasFrame;
     readonly bullet: readonly AtlasFrame[];
+    /** The drill bolt, indexed as `bullet`. */
+    readonly drill: readonly AtlasFrame[];
     readonly missile: readonly AtlasFrame[];
     /** [heading + 1][flame frame] */
     readonly ship: readonly (readonly AtlasFrame[])[];
@@ -173,14 +175,21 @@ export function drawArcs(ctx: Paint2D, world: World): void {
     }
 }
 
-/** Missiles at their size; bullets at their power's scale, out of the bolt baked at BULLET_BAKE_SCALE. */
+/**
+ * Missiles at their size; bullets at their power's scale, out of the bolt baked at BULLET_BAKE_SCALE.
+ * A bolt of a drill volley is drawn as the drill bolt for its whole flight, passes left or not.
+ */
 export function drawShots(ctx: Paint2D, view: View, fr: Frames, world: World): void {
     const shots = world.shots;
     for (let i = 0; i < shots.length; i++) {
         const s = shots[i];
         if (!s.active) continue;
-        if (s.kind === 'missile') blit(ctx, view, fr.image, fr.missile[missileIndex(s.vx, s.vy)], s.x, s.y);
-        else blitScaled(ctx, view, fr.image, fr.bullet[bulletIndex(s.vx, s.vy)], s.x, s.y, bulletScale(s.damage) / BULLET_BAKE_SCALE);
+        if (s.kind === 'missile') {
+            blit(ctx, view, fr.image, fr.missile[missileIndex(s.vx, s.vy)], s.x, s.y);
+            continue;
+        }
+        const bolts = s.drill ? fr.drill : fr.bullet;
+        blitScaled(ctx, view, fr.image, bolts[bulletIndex(s.vx, s.vy)], s.x, s.y, bulletScale(s.damage) / BULLET_BAKE_SCALE);
     }
 }
 

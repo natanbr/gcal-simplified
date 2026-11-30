@@ -4,7 +4,7 @@ import { WEAPON_IDS, WEAPON_TRACK, type WeaponLevels } from './types';
 import { CONTINUE_QUIZ_TITLE, WEAPON_INFO, ownedLevel, stepText, upgradeQuizTitle, upgradeResultLine } from './weaponInfo';
 
 const BASE: WeaponLevels = { cannon: 1, split: 0, pierce: 0, missile: 0, electric: 0, laser: 0 };
-const MAX: WeaponLevels = { cannon: 5, split: 5, pierce: 3, missile: 7, electric: 10, laser: 10 };
+const MAX: WeaponLevels = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
 const res = (pattern: string): boolean[] => [...pattern].map(ch => ch === 'R');
 
 describe('WEAPON_INFO', () => {
@@ -14,17 +14,13 @@ describe('WEAPON_INFO', () => {
         expect(new Set(WEAPON_IDS.map(id => WEAPON_INFO[id].name)).size).toBe(WEAPON_IDS.length);
     });
 
-    it('has one tile text per level of each track, exactly the "Tile text (child)" column of table 3', () => {
-        expect(WEAPON_INFO.cannon.steps).toEqual(['Bolt', 'Bigger bolt', 'Bigger bolt', 'Bigger bolt', 'Mega bolt']);
-        expect(WEAPON_INFO.split.steps).toEqual(['Split ×2', 'Split ×3', 'Split ×4', 'Split ×5', 'Split ×6']);
+    it('has one tile text per level of each v4 track (review-brief-v2 6.2 and 7.2)', () => {
+        expect(WEAPON_INFO.cannon.steps).toEqual(['Bolt', 'Faster bolt', 'Bigger bolt', 'Bigger bolt', 'Faster bolt', 'Mega bolt']);
+        expect(WEAPON_INFO.split.steps).toEqual(['Split ×2', 'Split ×3', 'Split ×4']);
         expect(WEAPON_INFO.pierce.steps).toEqual(['Drill 1', 'Drill 2', 'Drill 3']);
-        expect(WEAPON_INFO.missile.steps).toEqual(['Rocket', 'Rockets ×2', 'Aim', 'Rockets ×3', 'Freeze', 'Rockets ×4', 'Rockets ×5']);
-        expect(WEAPON_INFO.electric.steps).toEqual([
-            'Zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Mega zap', 'Jump +1',
-        ]);
-        expect(WEAPON_INFO.laser.steps).toEqual([
-            'Laser', 'Thicker beam', 'Beam ×2', 'Thicker beam', 'Beam ×3', 'Thicker beam', 'Beam ×4', 'Mega beam', 'Beam ×5', 'Beam ×6',
-        ]);
+        expect(WEAPON_INFO.missile.steps).toEqual(['Rocket', 'Rockets ×2', 'Aim', 'Rockets ×3', 'Freeze']);
+        expect(WEAPON_INFO.electric.steps).toEqual(['Zap', 'Jump +1', 'Stronger zap', 'Jump +1', 'Jump +1']);
+        expect(WEAPON_INFO.laser.steps).toEqual(['Laser', 'Thicker beam', 'Beam ×2', 'Thicker beam', 'Beam ×3']);
         for (const id of WEAPON_IDS) expect(WEAPON_INFO[id].steps, id).toHaveLength(WEAPON_TRACK[id].length);
     });
 });
@@ -32,17 +28,17 @@ describe('WEAPON_INFO', () => {
 describe('stepText', () => {
     it('is the text of a level, clamped to the track; level 0 has none', () => {
         expect(stepText('missile', 3)).toBe('Aim');
-        expect(stepText('laser', 10)).toBe('Beam ×6');
-        expect(stepText('laser', 14)).toBe('Beam ×6');
+        expect(stepText('laser', 5)).toBe('Beam ×3');
+        expect(stepText('laser', 14)).toBe('Beam ×3');
         expect(stepText('pierce', 0)).toBe('');
         expect(stepText('pierce', Number.NaN)).toBe('');
     });
 });
 
 describe('ownedLevel', () => {
-    it('repairs a level to the weapon\'s own track: lightning up to 10, pierce up to 3, the cannon at least 1', () => {
-        expect(ownedLevel({ ...BASE, electric: 9 }, 'electric')).toBe(9);
-        expect(ownedLevel({ ...BASE, electric: 12 }, 'electric')).toBe(10);
+    it('repairs a level to the weapon\'s own track: lightning up to 5, pierce up to 3, the cannon at least 1', () => {
+        expect(ownedLevel({ ...BASE, electric: 4 }, 'electric')).toBe(4);
+        expect(ownedLevel({ ...BASE, electric: 12 }, 'electric')).toBe(5);
         expect(ownedLevel({ ...BASE, pierce: 7 }, 'pierce')).toBe(3);
         expect(ownedLevel({ ...BASE, cannon: 0 }, 'cannon')).toBe(1);
     });
@@ -88,7 +84,7 @@ describe('upgradeResultLine — one line per row of the outcome table', () => {
 
     it('row 4: 3 right on an owned weapon: +1 and the new level\'s tile text', () => {
         expect(upgradeResultLine(res('RRWR'), 'missile', { ...BASE, missile: 2 }, 4)).toBe('Rockets +1: Aim!');
-        expect(upgradeResultLine(res('RWRR'), 'laser', { ...BASE, laser: 6 }, 4)).toBe('Laser Beam +1: Beam ×4!');
+        expect(upgradeResultLine(res('RWRR'), 'laser', { ...BASE, laser: 2 }, 4)).toBe('Laser Beam +1: Beam ×2!');
     });
 
     it('rows 6 and 7: 4 right with something left to grow asks the child to pick one more', () => {
@@ -97,7 +93,7 @@ describe('upgradeResultLine — one line per row of the outcome table', () => {
     });
 
     it('row 8: 4 right when nothing else can grow is the plain +1 line (no pick follows)', () => {
-        expect(upgradeResultLine(res('RRRR'), 'laser', { ...MAX, laser: 9 }, 19)).toBe('Laser Beam +1: Beam ×6!');
+        expect(upgradeResultLine(res('RRRR'), 'laser', { ...MAX, laser: 4 }, 19)).toBe('Laser Beam +1: Beam ×3!');
     });
 
     it('rows 11 and 12: a star says its points', () => {

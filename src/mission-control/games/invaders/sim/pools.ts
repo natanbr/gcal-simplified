@@ -33,8 +33,8 @@ export function spawnPop(world: World, x: number, y: number, size: 1 | 2): void 
 }
 
 /**
- * Fires one player shot (bullet or missile) as a plain one: no pierce, no last hit, no target,
- * no Aim, no Freeze, whatever the slot held before. The caller sets those it needs on the slot.
+ * Fires one player shot (bullet or missile) as a plain one: no pierce, no drill, no last hit, no
+ * target, no Aim, no Freeze, whatever the slot held before. The caller sets those it needs on the slot.
  * Returns its index, or -1 when the pool is full.
  */
 export function spawnShot(
@@ -51,6 +51,7 @@ export function spawnShot(
     shot.vy = vy;
     shot.damage = damage;
     shot.pierce = 0;
+    shot.drill = false;
     shot.lastHit = -1;
     shot.target = -1;
     shot.aimed = false;
