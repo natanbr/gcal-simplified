@@ -4,23 +4,30 @@
 //
 // The bot (balanceBotTestKit.ts) plays seeded worlds built as the session
 // builds them: the real waves, flight, hooks, dives, bombs and drops. Every
-// case holds on EVERY seed with a margin, so a small retune cannot flip it
-// silently. Seeded = not flaky: the same numbers replay the same game.
+// case holds on EVERY seed. Seeded = not flaky: the same numbers replay the
+// same game. Most cases hold with a margin; two are thin, and a small
+// retune may flip them: B2 at L10 (seed 4 fails with 17 % of the HP left,
+// the bar is 15 %) and B5 for cannon 6 (lives-out at L4 with 13 % of the
+// HP left: clearing L4 would break the case).
 // Measured on the v4 ladder with the fixed capsules (no rng in the drops),
 // 2026-11-30, seeds 1-5 (design 4.11 has the L1-L12 table and every claim
 // that changed):
 //  B1 base cannon L1-L3 in a row: 13.5, 16.5 and 21.6 s on every seed, no
 //     life lost;
 //  B2 base cannon L8 (rung 6, the discount): clears on every seed in
-//     49-58 s, 1.89-2.24 × T (v3's "fails, or loses a life and takes
-//     2.5 × T" does not hold: seed 1 loses no life). L10 (rung 8): loses
+//     49-58 s, 1.89-2.24 × T and 1.80-2.13 × the typical-L8 loadout's
+//     median (27.3 s) (v3's "fails, or loses a life and takes 2.5 × T"
+//     does not hold: seed 1 loses no life). L10 (rung 8): loses
 //     >= 2 lives on every seed; 4 seeds fail with 17-65 % of the HP left,
 //     seed 2 clears after losing 2 lives;
 //  B3 the typical-L8 loadout: L8 (rung 8) in 27-29 s, no life lost;
 //  B4 maxed: L8 (rung 9) in 22-24 s, no life lost;
-//  B5 parked: the base cannon loses every life to a hook at L3. Maxed
+//  B5 parked: the base cannon loses every life to a hook at L3; cannon 6
+//     alone, the typical loadout at the start of L5 and at the start of L8
+//     clear L3 losing 1-2 lives and lose the rest to hooks at L4. Maxed
 //     clears L3-L6 before a hook comes (v3's "lives-out at L3 or L4" does
-//     not hold) and reaches lives-out at L8-L12.
+//     not hold) and reaches lives-out at L8-L12: printed in the report only,
+//     L12 (seed 4) leaves no margin to assert.
 // B6 is structural in sim/world.test.ts, sim/waves.test.ts and
 // sim/flight.test.ts; every run here also checks it on every tick, and B9.
 // B7 is exhaustive in firepower.test.ts, B10 in sim/damagePerHit.test.ts.
@@ -47,6 +54,12 @@ const describeRun = (r: LevelRun): string =>
     `L${r.level} r${r.rung} ${r.cleared ? 'CLEARED' : 'failed'} in ${r.seconds.toFixed(1)} s, lives lost ${r.livesLost}, ` +
     `HP left ${(r.hpLeft * 100).toFixed(0)} %`;
 
+const median = (xs: readonly number[]): number => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : Number.NaN);
+
+let typicalAtL8: LevelRun[] | null = null;
+/** The typical-L8 loadout at L8 on every seed, in SEEDS order: B3's runs, and B2's reference. Played once. */
+const typicalL8Runs = (): LevelRun[] => (typicalAtL8 ??= SEEDS.map(seed => playLevel(levelWorld(8, TYPICAL_L8, seed), seed)));
+
 /** B6 and B9, in every run: no germ off its tier's HP, no bomb while the band is busy, one hook row at a time. */
 function expectSafe(run: LevelRun, label: string): void {
     expect(run.hpBreaks, `${label}: B6, germs off their tier's HP or shield`).toBe(0);
@@ -68,7 +81,7 @@ describe('B1 — the base cannon clears L1-L3', () => {
 describe('B2 — the base cannon is clearly slower from L8', () => {
     // Design 4.9 asks "fails L8 on every seed, >= 20 % HP left"; v3 asked "fails, or clears only after losing a life
     // and taking >= 2.5 × T". Neither holds in v4: the discount plays L8 at rung 6 (95 HP), which the base cannon
-    // clears on every seed, 2 of them without losing a life (design 4.11). What holds, on every seed:
+    // clears on every seed, seed 1 without losing a life and the others losing 1 (design 4.11). What holds, on every seed:
     it('fails L8 with >= 20 % of the HP left, or takes >= 1.7 × T (44 s) to clear it: the typical loadout takes 1.1 × T', () => {
         for (const seed of SEEDS) {
             const run = playLevel(levelWorld(8, BASE, seed), seed);
@@ -76,6 +89,18 @@ describe('B2 — the base cannon is clearly slower from L8', () => {
             const hard = run.cleared ? run.seconds >= 1.7 * T(8) : run.hpLeft >= 0.2;
             expect(hard, `seed ${seed}: ${describeRun(run)}`).toBe(true);
             expectSafe(run, `seed ${seed}`);
+        }
+    });
+
+    // Relative, so a retune that slows every loadout cannot hide behind T: the base cannon against the loadout a
+    // typical run has by L8, on the same seeds. Measured 1.80-2.13 ×.
+    it('clears L8 no faster than 1.5 × the typical-L8 loadout\'s median time (or fails it), on every seed', () => {
+        const typical = typicalL8Runs();
+        for (const run of typical) expect(run.cleared, `typical-L8: ${describeRun(run)}`).toBe(true);
+        const bar = 1.5 * median(typical.map(r => r.seconds));
+        for (const seed of SEEDS) {
+            const run = playLevel(levelWorld(8, BASE, seed), seed);
+            expect(!run.cleared || run.seconds >= bar, `seed ${seed}: ${describeRun(run)}, bar ${bar.toFixed(1)} s`).toBe(true);
         }
     });
 
@@ -95,8 +120,8 @@ describe('B2 — the base cannon is clearly slower from L8', () => {
 
 describe('B3, B4 — an upgraded loadout clears L8', () => {
     it('B3: the typical-L8 loadout (FP 11.54, rung 8) clears L8 on every seed, losing <= 1 life, within 2 × T = 52 s', () => {
-        for (const seed of SEEDS) {
-            const run = playLevel(levelWorld(8, TYPICAL_L8, seed), seed);
+        for (const [i, seed] of SEEDS.entries()) {
+            const run = typicalL8Runs()[i];
             expect(run.rung).toBe(8);
             expect(run.cleared, `seed ${seed}: ${describeRun(run)}`).toBe(true);
             expect(run.livesLost, `seed ${seed}`).toBeLessThanOrEqual(1);
@@ -118,16 +143,20 @@ describe('B3, B4 — an upgraded loadout clears L8', () => {
 
 describe('B5 — the hooks force the ship to move', () => {
     // v3 asked lives-out at L3 or L4 for maxed too. The v4 maxed loadout clears a wave before its hook comes until L6
-    // (design 4.11); from L7 a parked maxed ship loses lives to hooks and bombs.
-    it('a parked ship (x 300, no input) played from L3 reaches lives-out: base at L3 or L4, maxed by L12, on every seed', () => {
-        for (const [name, weapons, lastLevel] of [['base', BASE, 4], ['maxed', MAXED, 12]] as const) {
+    // and lasts to L8-L12 (design 4.11): the B8 report prints it. Asserted here are the loadouts a run really has
+    // between L3 and L8, from the base cannon to the typical-L8 one.
+    const parked: ReadonlyArray<readonly [string, WeaponLevels]> = [
+        ['base', BASE], ['cannon 6', load(6, 0, 0, 0, 0, 0)], ['typical-L5', load(4, 0, 0, 1, 0, 0)], ['typical-L8', TYPICAL_L8],
+    ];
+    it('a parked ship (x 300, no input) played from L3 loses every life to the hooks by L4 with any of them, on every seed', () => {
+        for (const [name, weapons] of parked) {
             for (const seed of SEEDS) {
-                const runs = playFrom(3, weapons, seed, 'parked', lastLevel + 1);
+                const runs = playFrom(3, weapons, seed, 'parked', 4);
                 const last = runs[runs.length - 1];
                 const label = `${name} seed ${seed}: ${runs.map(describeRun).join('; ')}`;
-                expect(last.cleared, label).toBe(false);
-                expect(last.level, label).toBeLessThanOrEqual(lastLevel);
+                expect(last.cleared, label).toBe(false); // the last level played is L3 or L4
                 expect(runs.reduce((n, r) => n + r.livesLost, 0), label).toBe(3);
+                expect(runs.reduce((n, r) => n + r.lost.hook, 0), label).toBe(3);
                 for (const run of runs) expectSafe(run, `${name} seed ${seed} L${run.level}`);
             }
         }
@@ -144,7 +173,6 @@ describe('B5 — the hooks force the ship to move', () => {
 // ---- B8: the report (INVADERS_BALANCE_REPORT=1 only) ------------------------------------------------------------
 
 const REPORT = Boolean(process.env.INVADERS_BALANCE_REPORT);
-const median = (xs: readonly number[]): number => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : Number.NaN);
 
 /**
  * The v4 model's loadouts at the start of L1-L12 around the median (the five runs either side of it, design 4.11),
@@ -197,6 +225,11 @@ describe('B8 — the balance report (printed only with INVADERS_BALANCE_REPORT=1
             if (level >= 3) lines.push(`  ${line('parked base', playAll(level, [BASE], 'parked'))}`);
             if (level >= 3) lines.push(`  ${line('parked maxed', playAll(level, [MAXED], 'parked'))}`);
         }
+        console.log(lines.join('\n'));
+    }, 600_000);
+
+    it.runIf(REPORT)('B5 maxed: a parked maxed ship played from L3 until it runs out of lives (to L14)', () => {
+        const lines = SEEDS.map(seed => `seed ${seed}: ${playFrom(3, MAXED, seed, 'parked', 14).map(describeRun).join('; ')}`);
         console.log(lines.join('\n'));
     }, 600_000);
 
