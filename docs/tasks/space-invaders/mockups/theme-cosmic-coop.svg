@@ -1,0 +1,521 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  COSMIC COOP - kid space shooter, theme mockup, portrait 600x800 (3:4)
+  Flat shapes only (rect, circle, ellipse, path, polygon, g, use, symbol). The sky is the only gradient.
+  Outline: one plum line colour on every sprite, 3 px at 1x. Cel shading = base tone + one shade tone + one small highlight.
+
+  PALETTE
+    Space    sky top #231A66 (indigo)   sky bottom #0E4F66 (teal)   HUD panel #120C3A
+             stars #CFE3FF / #FFFFFF / #FFE9A8
+             nebula #8B5CF6 violet / #E85D9E pink / #3DD6C6 teal
+             planet #5B4BB0 body / #3E3390 shade / #8F82E0 ring
+    Line     outline plum #2B1A45
+    Chicken  cream #FFF6E0, cream shade #EBCF9A, feather tick #D9B878, cheek #FF9DB0,
+             comb and red #F0455A (shade #C42E48), beak and feet #FFB02E, eye white #FFFFFF
+    Tier B   brown shell #D9A25F, shell light #F3D3A0, speckle #A8692F, crack #5C3317
+    Tier C   steel #8FA6D6, steel shade #6C84B8, steel light #CFE0FF, rivet #E9F0FF, hp green #5BE08A, hp empty #4B3F78
+    Tier D   coral #FF9E6D, coral shade #E2683F
+    Bomb     egg green #8EDB4B, green shade #58AE2C, fuse #E8C48E, spark yellow #FFE45E, spark orange #FF9B3D
+    Hero     ship blue #5FD4FF, blue shade #2E9BD6, glass #D8F4FF, skin #FFD1A3, gold trim #FFE45E, trim shade #E8A31C
+    Shots    yellow #FFE45E, core #FFF8C2
+    Pickups  gold egg #FFD23F / #E8A31C / #FFF2A8, ring orange #FFB02E, ring cyan #5CF0FF, ring coral #FF7A59, badge disc #35297A
+    HUD      text #FFF6E0, label #8FD3FF
+
+  SPRITE IDS (art lives in defs, placed with use)
+    chickTierA chickTierB chickTierC chickTierD (symbols, 64x64 box, origin at centre)
+    hpBar (symbol 38x8), eggBombArt, shotArt, shipHull, shipFlame, spark8, sparkle4
+    scene groups: formation, fx-pop-star, enemy-bombs, player-shots, pickups, player-ship, hud
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <title>Cosmic Coop game screen mockup</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#231A66"/>
+      <stop offset="1" stop-color="#0E4F66"/>
+    </linearGradient>
+
+    <!-- shared geometry -->
+    <path id="eggPath" d="M0 -12 C7 -12 11 -2 11 5 C11 11 6 14 0 14 C-6 14 -11 11 -11 5 C-11 -2 -7 -12 0 -12 Z"/>
+    <polygon id="spark8" points="5.5,0 2.12,0.88 3.89,3.89 0.88,2.12 0,5.5 -0.88,2.12 -3.89,3.89 -2.12,0.88 -5.5,0 -2.12,-0.88 -3.89,-3.89 -0.88,-2.12 0,-5.5 0.88,-2.12 3.89,-3.89 2.12,-0.88"/>
+    <polygon id="sparkle4" points="0,-8 1.8,-1.8 8,0 1.8,1.8 0,8 -1.8,1.8 -8,0 -1.8,-1.8"/>
+
+    <!-- ===== CHICKEN PARTS (shared by tiers A, B, C) ===== -->
+    <g id="chickBodyArt" stroke="#2B1A45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="-9" cy="27" rx="6.5" ry="3" fill="#FFB02E" stroke-width="2.5"/>
+      <ellipse cx="9" cy="27" rx="6.5" ry="3" fill="#FFB02E" stroke-width="2.5"/>
+      <ellipse cx="-22" cy="6" rx="7" ry="11" transform="rotate(-18 -22 6)" fill="#EBCF9A"/>
+      <ellipse cx="22" cy="6" rx="7" ry="11" transform="rotate(18 22 6)" fill="#EBCF9A"/>
+      <g fill="#2B1A45" stroke="none">
+        <circle cx="-7" cy="-15" r="7.1"/>
+        <circle cx="0" cy="-19" r="8.1"/>
+        <circle cx="7" cy="-15" r="7.1"/>
+      </g>
+      <g fill="#F0455A" stroke="none">
+        <circle cx="-7" cy="-15" r="5.5"/>
+        <circle cx="0" cy="-19" r="6.5"/>
+        <circle cx="7" cy="-15" r="5.5"/>
+      </g>
+      <ellipse cx="0" cy="4" rx="22" ry="20" fill="#EBCF9A"/>
+      <ellipse cx="-3" cy="1" rx="17" ry="15" fill="#FFF6E0" stroke="none"/>
+      <path d="M-14 17 q2.5 3 5 0 M9 17 q2.5 3 5 0" fill="none" stroke="#D9B878" stroke-width="2"/>
+      <ellipse cx="-15" cy="9" rx="3.6" ry="2.4" fill="#FF9DB0" stroke="none" opacity="0.85"/>
+      <ellipse cx="15" cy="9" rx="3.6" ry="2.4" fill="#FF9DB0" stroke="none" opacity="0.85"/>
+      <ellipse cx="-8" cy="0" rx="6.2" ry="7" fill="#FFFFFF" stroke-width="2.5"/>
+      <ellipse cx="8" cy="0" rx="6.2" ry="7" fill="#FFFFFF" stroke-width="2.5"/>
+      <circle cx="-7.2" cy="2" r="3.3" fill="#2B1A45" stroke="none"/>
+      <circle cx="7.2" cy="2" r="3.3" fill="#2B1A45" stroke="none"/>
+      <circle cx="-6" cy="0.5" r="1.2" fill="#FFFFFF" stroke="none"/>
+      <circle cx="8.4" cy="0.5" r="1.2" fill="#FFFFFF" stroke="none"/>
+    </g>
+    <g id="chickWattleArt" stroke="#2B1A45" stroke-linejoin="round">
+      <ellipse cx="0" cy="17.5" rx="3" ry="3.8" fill="#F0455A" stroke-width="2"/>
+    </g>
+    <g id="chickBeakArt" stroke="#2B1A45" stroke-linejoin="round">
+      <path d="M-5.5 7 Q0 4.5 5.5 7 Q4 14 0 16 Q-4 14 -5.5 7 Z" fill="#FFB02E" stroke-width="2.5"/>
+    </g>
+
+    <!-- ===== TIER A: plain chicken ===== -->
+    <symbol id="chickTierA" viewBox="-32 -32 64 64">
+      <use href="#chickBodyArt"/>
+      <use href="#chickWattleArt"/>
+      <use href="#chickBeakArt"/>
+    </symbol>
+
+    <!-- ===== TIER B: cracked eggshell helmet ===== -->
+    <symbol id="chickTierB" viewBox="-32 -32 64 64">
+      <use href="#chickBodyArt"/>
+      <use href="#chickWattleArt"/>
+      <use href="#chickBeakArt"/>
+      <g id="shellArt" stroke="#2B1A45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-21 -8 C-23 -21 -12 -29 0 -29 C12 -29 23 -21 21 -8 L16 -13 L11 -8 L5.5 -13 L0 -8 L-5.5 -13 L-11 -8 L-16 -13 Z" fill="#D9A25F"/>
+        <ellipse cx="-6" cy="-21" rx="7" ry="3" transform="rotate(-22 -6 -21)" fill="#F3D3A0" stroke="none"/>
+        <g fill="#A8692F" stroke="none">
+          <circle cx="10" cy="-22" r="1.7"/>
+          <circle cx="-13" cy="-14" r="1.4"/>
+          <circle cx="14" cy="-15" r="1.5"/>
+          <circle cx="5" cy="-17" r="1.2"/>
+        </g>
+        <path d="M3 -29 L-1 -23.5 L4 -19.5 L-0.5 -14.5 M-1 -23.5 L-6.5 -22.5" fill="none" stroke="#5C3317" stroke-width="2.6"/>
+      </g>
+    </symbol>
+
+    <!-- ===== TIER C: armoured chicken (steel helmet, shoulder plates, breastplate) ===== -->
+    <symbol id="chickTierC" viewBox="-32 -32 64 64">
+      <use href="#chickBodyArt"/>
+      <g stroke="#2B1A45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-12 17.5 L12 17.5 L9.5 22 Q0 25 -9.5 22 Z" fill="#8FA6D6" stroke-width="2.5"/>
+        <circle cx="-6" cy="20" r="1.2" fill="#E9F0FF" stroke="none"/>
+        <circle cx="6" cy="20" r="1.2" fill="#E9F0FF" stroke="none"/>
+        <ellipse cx="-23" cy="5" rx="7" ry="10" fill="#8FA6D6"/>
+        <ellipse cx="23" cy="5" rx="7" ry="10" fill="#6C84B8"/>
+        <circle cx="-23" cy="2.5" r="1.4" fill="#E9F0FF" stroke="none"/>
+        <circle cx="23" cy="2.5" r="1.4" fill="#E9F0FF" stroke="none"/>
+      </g>
+      <use href="#chickBeakArt"/>
+      <g stroke="#2B1A45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-21 -9 C-22 -22 -11 -28 0 -28 C11 -28 22 -22 21 -9 Z" fill="#8FA6D6"/>
+        <path d="M21 -9 C22 -22 11 -28 0 -28 C10 -24 12 -16 11 -9 Z" fill="#6C84B8" stroke="none"/>
+        <ellipse cx="-11" cy="-19" rx="4.5" ry="2.2" transform="rotate(-35 -11 -19)" fill="#CFE0FF" stroke="none"/>
+        <rect x="-3.5" y="-29.5" width="7" height="19" rx="3" fill="#F0455A" stroke-width="2.5"/>
+        <rect x="-24" y="-12" width="48" height="6" rx="3" fill="#6C84B8"/>
+        <circle cx="-16" cy="-9" r="1.3" fill="#E9F0FF" stroke="none"/>
+        <circle cx="16" cy="-9" r="1.3" fill="#E9F0FF" stroke="none"/>
+      </g>
+    </symbol>
+
+    <!-- hp bar: 3 segments, 2 filled -->
+    <symbol id="hpBar" viewBox="0 0 38 8">
+      <rect x="0" y="0" width="38" height="8" rx="3" fill="#2B1A45"/>
+      <rect x="2" y="2" width="10" height="4" rx="1.5" fill="#5BE08A"/>
+      <rect x="14" y="2" width="10" height="4" rx="1.5" fill="#5BE08A"/>
+      <rect x="26" y="2" width="10" height="4" rx="1.5" fill="#4B3F78"/>
+    </symbol>
+
+    <!-- ===== EGG BOMB (origin = centre of the egg) ===== -->
+    <g id="eggBombArt" stroke="#2B1A45" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M0 -16 C0 -22 6 -21 7 -26" fill="none" stroke="#2B1A45" stroke-width="4.6"/>
+      <path d="M0 -16 C0 -22 6 -21 7 -26" fill="none" stroke="#E8C48E" stroke-width="2.2"/>
+      <use href="#eggPath" fill="#58AE2C" stroke="none"/>
+      <use href="#eggPath" transform="translate(-1.5 -1) scale(0.82)" fill="#8EDB4B" stroke="none"/>
+      <path d="M-11 4 L-7 0 L-3 4 L1 0 L5 4 L9 0 L11 4" fill="none" stroke="#2B1A45" stroke-width="2.6"/>
+      <ellipse cx="-4.5" cy="-4" rx="2.2" ry="4" transform="rotate(14 -4.5 -4)" fill="#CFF59A" stroke="none"/>
+      <use href="#eggPath" fill="none"/>
+      <rect x="-5" y="-17" width="10" height="5.5" rx="2" fill="#6C84B8"/>
+      <use href="#spark8" transform="translate(7 -28) scale(1.25)" fill="#FFE45E" stroke-width="1.1"/>
+      <use href="#spark8" transform="translate(7 -28) scale(0.62) rotate(22.5)" fill="#FF9B3D" stroke="none"/>
+      <polygon points="12,-33 13.4,-31 12,-29 10.6,-31" fill="#FFE45E" stroke="none"/>
+      <polygon points="1,-32 2.2,-30.4 1,-28.8 -0.2,-30.4" fill="#FF9B3D" stroke="none"/>
+    </g>
+
+    <!-- ===== TIER D: bomb thrower (holds a lit egg bomb) ===== -->
+    <symbol id="chickTierD" viewBox="-32 -32 64 64">
+      <g stroke="#2B1A45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="-1" cy="23.5" rx="6" ry="3" fill="#FFB02E" stroke-width="2.5"/>
+        <ellipse cx="11" cy="23.5" rx="6" ry="3" fill="#FFB02E" stroke-width="2.5"/>
+        <ellipse cx="23" cy="0" rx="5.5" ry="10" transform="rotate(30 23 0)" fill="#E2683F"/>
+        <path d="M-4 -13 L-2 -26 L3 -18 L6 -28 L9 -18 L14 -26 L14 -13 Z" fill="#F0455A"/>
+        <ellipse cx="5" cy="2" rx="19" ry="18" fill="#E2683F"/>
+        <ellipse cx="2" cy="-1" rx="14.5" ry="13.5" fill="#FF9E6D" stroke="none"/>
+        <ellipse cx="-2" cy="-2" rx="5.6" ry="6.4" fill="#FFFFFF" stroke-width="2.5"/>
+        <ellipse cx="12" cy="-2" rx="5.6" ry="6.4" fill="#FFFFFF" stroke-width="2.5"/>
+        <circle cx="-1.2" cy="0.6" r="3.1" fill="#2B1A45" stroke="none"/>
+        <circle cx="10.8" cy="0.6" r="3.1" fill="#2B1A45" stroke="none"/>
+        <circle cx="-0.2" cy="-0.8" r="1.1" fill="#FFFFFF" stroke="none"/>
+        <circle cx="11.8" cy="-0.8" r="1.1" fill="#FFFFFF" stroke="none"/>
+        <path d="M-9.5 -11.5 L2.5 -6.2 M7.5 -6.2 L19.5 -11.5" fill="none" stroke-width="4.2"/>
+        <path d="M-0.5 7 Q5 4.5 10.5 7 Q9 14 5 16 Q1 14 -0.5 7 Z" fill="#FFB02E" stroke-width="2.5"/>
+        <use href="#eggBombArt" transform="translate(-18.5 17) scale(-0.9 0.9)"/>
+        <ellipse cx="-9" cy="22" rx="7.5" ry="4.5" transform="rotate(-20 -9 22)" fill="#E2683F"/>
+      </g>
+    </symbol>
+
+    <!-- ===== PLAYER SHOT ===== -->
+    <g id="shotArt" stroke="#2B1A45" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M0 -15 C4 -12 4.5 -8 4.5 -4 L4.5 10 Q4.5 14 0 14 Q-4.5 14 -4.5 10 L-4.5 -4 C-4.5 -8 -4 -12 0 -15 Z" fill="#FFE45E"/>
+      <rect x="-2" y="-8" width="2.6" height="14" rx="1.3" fill="#FFF8C2" stroke="none"/>
+    </g>
+
+    <!-- ===== PLAYER SHIP (origin = centre of hull, nose points up) ===== -->
+    <g id="shipHull" stroke="#2B1A45" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-16 6 C-26 14 -35 28 -37 38 C-37 42 -35 44 -31 43 L-16 36 Z" fill="#F0455A"/>
+      <path d="M16 6 C26 14 35 28 37 38 C37 42 35 44 31 43 L16 36 Z" fill="#C42E48"/>
+      <path d="M-11 35 L11 35 L8.5 42 L-8.5 42 Z" fill="#6C84B8"/>
+      <path d="M0 -46 C13 -35 17 -12 17 12 L17 32 C17 34 16 35 14 35 L-14 35 C-16 35 -17 34 -17 32 L-17 12 C-17 -12 -13 -35 0 -46 Z" fill="#5FD4FF" stroke="none"/>
+      <path d="M0 -46 C13 -35 17 -12 17 12 L17 32 C17 34 16 35 14 35 L5 35 C8 12 6 -28 0 -46 Z" fill="#2E9BD6" stroke="none"/>
+      <path d="M0 -46 C5 -42 9 -36 11 -29 L-11 -29 C-9 -36 -5 -42 0 -46 Z" fill="#F0455A" stroke="none"/>
+      <path d="M0 -46 C5 -42 9 -36 11 -29 L3 -29 C4 -35 3 -41 0 -46 Z" fill="#C42E48" stroke="none"/>
+      <path d="M-11.2 -29 L11.2 -29" fill="none"/>
+      <path d="M-10 -20 C-13 -8 -13 8 -12 20" fill="none" stroke="#D8F4FF" stroke-width="3"/>
+      <rect x="-17" y="17" width="34" height="7" fill="#FFE45E" stroke="none"/>
+      <rect x="5" y="17" width="12" height="7" fill="#E8A31C" stroke="none"/>
+      <path d="M-17 17 L17 17 M-17 24 L17 24" fill="none" stroke-width="2.5"/>
+      <circle cx="0" cy="-8" r="12.5" fill="#D8F4FF"/>
+      <circle cx="0" cy="-6" r="8" fill="#FFD1A3" stroke-width="2"/>
+      <path d="M-8.2 -7 A8.2 8.2 0 0 1 8.2 -7 Z" fill="#FFE45E" stroke-width="2"/>
+      <circle cx="-3" cy="-3.5" r="1.5" fill="#2B1A45" stroke="none"/>
+      <circle cx="3" cy="-3.5" r="1.5" fill="#2B1A45" stroke="none"/>
+      <ellipse cx="-5.4" cy="-0.8" rx="1.8" ry="1.2" fill="#FF9DB0" stroke="none"/>
+      <ellipse cx="5.4" cy="-0.8" rx="1.8" ry="1.2" fill="#FF9DB0" stroke="none"/>
+      <path d="M-2.8 0 Q0 2.6 2.8 0" fill="none" stroke-width="1.6"/>
+      <path d="M-9.5 -12 A11 11 0 0 1 -3.5 -18" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+      <path d="M0 -46 C13 -35 17 -12 17 12 L17 32 C17 34 16 35 14 35 L-14 35 C-16 35 -17 34 -17 32 L-17 12 C-17 -12 -13 -35 0 -46 Z" fill="none" stroke-width="3.5"/>
+    </g>
+    <g id="shipFlame" stroke-linejoin="round">
+      <path d="M-8 40 L8 40 L10 56 L4.5 53 L0 72 L-4.5 53 L-10 56 Z" fill="#FF9B3D" stroke="#2B1A45" stroke-width="2.5"/>
+      <path d="M-4.5 40 L4.5 40 L3 55 L0 64 L-3 55 Z" fill="#FFE45E"/>
+    </g>
+  </defs>
+
+  <!-- ===================== BACKGROUND (scrolls downward) ===================== -->
+  <rect id="bg-sky" x="0" y="0" width="600" height="800" fill="url(#sky)"/>
+
+  <g id="bg-layer-1-far-stars">
+    <circle cx="167" cy="274.1" r="1" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="47.2" cy="351.1" r="1.1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="539.1" cy="256.8" r="1.1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="184.4" cy="666" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="561.9" cy="790.3" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="73.1" cy="669.2" r="1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="555.6" cy="749.2" r="0.7" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="236.5" cy="344.9" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="63.5" cy="56.8" r="0.9" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="218.1" cy="769.2" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="369.2" cy="244.7" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="413.7" cy="650.2" r="1.1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="336.3" cy="118.6" r="1" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="472.4" cy="726.1" r="0.9" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="130" cy="249.3" r="1.1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="398.1" cy="736.9" r="0.9" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="382.4" cy="253.5" r="1.1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="529.4" cy="345.3" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="316.2" cy="20.1" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="302.7" cy="447.5" r="0.9" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="208.6" cy="646.2" r="1.1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="503.9" cy="640.1" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="526.7" cy="734.3" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="212.2" cy="29.4" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="546.9" cy="38.5" r="0.8" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="185.6" cy="510" r="0.9" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="107.2" cy="578.7" r="0.7" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="45.3" cy="7.2" r="1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="271" cy="661.2" r="1.1" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="540.5" cy="27.7" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="323.4" cy="33.7" r="1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="579.2" cy="125.4" r="0.8" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="427.6" cy="395.2" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="430.6" cy="519.9" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="542.7" cy="84.7" r="1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="480.9" cy="435.1" r="1.1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="78.3" cy="180.6" r="0.8" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="62.2" cy="763.9" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="313.8" cy="83.7" r="0.9" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="185.7" cy="467.1" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="259.8" cy="525.6" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="263.8" cy="543.2" r="1.1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="277" cy="289.9" r="0.7" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="70.7" cy="731.1" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="117.6" cy="19.5" r="1.1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="272.8" cy="243.9" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="355.4" cy="747.9" r="0.7" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="161.5" cy="277.9" r="1.1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="304.8" cy="354.2" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="431.8" cy="393.8" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="434.2" cy="403.4" r="1.1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="574.3" cy="783.9" r="0.9" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="344.8" cy="774.6" r="0.8" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="436.4" cy="90.8" r="0.7" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="521.6" cy="571.6" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="362.6" cy="328.3" r="1.1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="43.4" cy="280.7" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="291.7" cy="323.5" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="527.6" cy="698.3" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="435.9" cy="688.3" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="239.3" cy="61.1" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="292.3" cy="197.6" r="0.8" fill="#CFE3FF" opacity="0.3"/>
+    <circle cx="44.6" cy="402.1" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="516.9" cy="780.7" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="282.4" cy="110.7" r="1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="394.7" cy="544" r="0.8" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="302.9" cy="565.9" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="237.7" cy="394.6" r="0.9" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="179.4" cy="20" r="1.1" fill="#CFE3FF" opacity="0.4"/>
+    <circle cx="437.6" cy="726.5" r="1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="246.8" cy="477.8" r="1" fill="#CFE3FF" opacity="0.5"/>
+    <circle cx="591.5" cy="676.6" r="1" fill="#CFE3FF" opacity="0.5"/>
+  </g>
+
+  <g id="bg-layer-2-mid-stars">
+    <circle cx="359.9" cy="365.4" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="386.1" cy="529.5" r="1.4" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="393.2" cy="125.8" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="71.5" cy="506.6" r="1.4" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="507.1" cy="736.8" r="1.8" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="242.8" cy="518.2" r="1.9" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="94.9" cy="143.1" r="1.5" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="213.4" cy="582.1" r="1.8" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="510.2" cy="757.8" r="1.8" fill="#FFE9A8" opacity="0.7"/>
+    <circle cx="374.5" cy="36.9" r="1.4" fill="#FFFFFF" opacity="0.6"/>
+    <circle cx="341" cy="348.4" r="2" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="380.2" cy="713.5" r="1.4" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="519.3" cy="656.8" r="1.8" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="573.2" cy="158.1" r="1.4" fill="#FFE9A8" opacity="0.8"/>
+    <circle cx="38.4" cy="182.6" r="1.9" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="84.8" cy="169.1" r="1.5" fill="#FFFFFF" opacity="0.6"/>
+    <circle cx="258.1" cy="694.2" r="1.8" fill="#FFE9A8" opacity="0.6"/>
+    <circle cx="316.3" cy="138.8" r="1.6" fill="#FFFFFF" opacity="0.6"/>
+    <circle cx="367" cy="748.7" r="2" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="268.8" cy="177" r="1.8" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="201.7" cy="157" r="2" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="134.5" cy="635.9" r="1.5" fill="#FFE9A8" opacity="0.8"/>
+    <circle cx="515.1" cy="710.1" r="1.7" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="49.1" cy="729.8" r="1.4" fill="#FFFFFF" opacity="0.6"/>
+    <circle cx="520.1" cy="259.4" r="1.6" fill="#FFE9A8" opacity="0.6"/>
+    <circle cx="325.4" cy="175.2" r="1.7" fill="#FFFFFF" opacity="0.6"/>
+  </g>
+
+  <g id="bg-layer-3-near-objects">
+    <g id="bg-nebula-right">
+      <ellipse cx="540" cy="420" rx="110" ry="46" transform="rotate(-25 540 420)" fill="#8B5CF6" opacity="0.16"/>
+      <ellipse cx="520" cy="470" rx="90" ry="34" transform="rotate(-15 520 470)" fill="#E85D9E" opacity="0.12"/>
+      <ellipse cx="562" cy="380" rx="70" ry="28" transform="rotate(-35 562 380)" fill="#3DD6C6" opacity="0.12"/>
+      <ellipse cx="505" cy="438" rx="58" ry="22" transform="rotate(-20 505 438)" fill="#8B5CF6" opacity="0.12"/>
+    </g>
+    <g id="bg-nebula-left">
+      <ellipse cx="130" cy="705" rx="130" ry="44" transform="rotate(18 130 705)" fill="#3DD6C6" opacity="0.13"/>
+      <ellipse cx="90" cy="745" rx="100" ry="34" transform="rotate(10 90 745)" fill="#8B5CF6" opacity="0.15"/>
+      <ellipse cx="190" cy="672" rx="80" ry="26" transform="rotate(25 190 672)" fill="#E85D9E" opacity="0.10"/>
+    </g>
+    <g id="bg-planet">
+      <g transform="rotate(-18 -8 330)">
+        <ellipse cx="-8" cy="330" rx="104" ry="20" fill="none" stroke="#8F82E0" stroke-width="6" opacity="0.4"/>
+      </g>
+      <circle cx="-8" cy="330" r="72" fill="#3E3390"/>
+      <circle cx="-14" cy="323" r="64" fill="#5B4BB0"/>
+      <ellipse cx="-20" cy="306" rx="30" ry="10" transform="rotate(-18 -20 306)" fill="#7A6BD0" opacity="0.7"/>
+      <ellipse cx="2" cy="346" rx="34" ry="8" transform="rotate(-18 2 346)" fill="#3E3390" opacity="0.6"/>
+      <g transform="rotate(-18 -8 330)">
+        <path d="M-112 330 A104 20 0 0 0 96 330" fill="none" stroke="#8F82E0" stroke-width="6" opacity="0.55"/>
+      </g>
+    </g>
+    <g id="bg-sparkles" fill="#FFF6E0">
+      <use href="#sparkle4" transform="translate(52 122) scale(0.8)" opacity="0.8"/>
+      <use href="#sparkle4" transform="translate(566 214) scale(0.6)" opacity="0.7"/>
+      <use href="#sparkle4" transform="translate(32 492) scale(0.7)" opacity="0.7"/>
+      <use href="#sparkle4" transform="translate(572 740) scale(0.9)" opacity="0.8"/>
+      <use href="#sparkle4" transform="translate(344 770) scale(0.55)" opacity="0.6"/>
+    </g>
+  </g>
+
+  <g id="bg-speed-streaks" fill="#BFD8FF">
+    <rect x="24" y="170" width="1.5" height="34" opacity="0.16"/>
+    <rect x="60" y="430" width="1.5" height="30" opacity="0.16"/>
+    <rect x="104" y="690" width="1.5" height="36" opacity="0.16"/>
+    <rect x="176" y="580" width="1.5" height="28" opacity="0.16"/>
+    <rect x="544" y="120" width="1.5" height="32" opacity="0.16"/>
+    <rect x="566" y="330" width="1.5" height="28" opacity="0.16"/>
+    <rect x="574" y="600" width="1.5" height="34" opacity="0.16"/>
+    <rect x="412" y="700" width="1.5" height="30" opacity="0.16"/>
+    <rect x="150" y="520" width="1.5" height="26" opacity="0.16"/>
+    <rect x="44" y="240" width="2.4" height="70" opacity="0.36"/>
+    <rect x="556" y="440" width="2.4" height="64" opacity="0.36"/>
+    <rect x="30" y="600" width="2.4" height="60" opacity="0.36"/>
+    <rect x="572" y="760" width="2.4" height="38" opacity="0.36"/>
+    <rect x="126" y="772" width="2.4" height="28" opacity="0.36"/>
+    <rect x="12" y="90" width="2.4" height="56" opacity="0.30"/>
+    <rect x="588" y="230" width="2.4" height="60" opacity="0.30"/>
+    <rect x="352" y="474" width="1.8" height="36" opacity="0.22"/>
+    <rect x="196" y="430" width="1.8" height="32" opacity="0.22"/>
+  </g>
+
+  <!-- ===================== INVADER FORMATION (5 x 4, 80 px grid) ===================== -->
+  <g id="formation">
+    <g id="formation-row-0">
+      <use href="#chickTierC" x="108" y="124" width="64" height="64"/>
+      <use href="#chickTierD" x="184" y="120" width="72" height="72"/>
+      <use href="#chickTierC" x="268" y="124" width="64" height="64"/>
+      <use href="#chickTierD" x="344" y="120" width="72" height="72"/>
+      <use href="#chickTierC" x="428" y="124" width="64" height="64"/>
+      <use href="#hpBar" x="121" y="112" width="38" height="8"/>
+      <use href="#hpBar" x="281" y="112" width="38" height="8"/>
+      <use href="#hpBar" x="441" y="112" width="38" height="8"/>
+    </g>
+    <g id="formation-row-1">
+      <use href="#chickTierB" x="108" y="204" width="64" height="64"/>
+      <use href="#chickTierC" x="188" y="204" width="64" height="64"/>
+      <use href="#chickTierB" x="268" y="204" width="64" height="64"/>
+      <use href="#chickTierC" x="348" y="204" width="64" height="64"/>
+      <use href="#chickTierB" x="428" y="204" width="64" height="64"/>
+      <use href="#hpBar" x="201" y="192" width="38" height="8"/>
+      <use href="#hpBar" x="361" y="192" width="38" height="8"/>
+    </g>
+    <g id="formation-row-2">
+      <use href="#chickTierA" x="108" y="284" width="64" height="64"/>
+      <use href="#chickTierB" x="188" y="284" width="64" height="64"/>
+      <use href="#chickTierA" x="268" y="284" width="64" height="64"/>
+      <use href="#chickTierB" x="428" y="284" width="64" height="64"/>
+    </g>
+    <g id="formation-row-3">
+      <use href="#chickTierA" x="188" y="364" width="64" height="64"/>
+      <use href="#chickTierB" x="268" y="364" width="64" height="64"/>
+      <use href="#chickTierA" x="348" y="364" width="64" height="64"/>
+      <use href="#chickTierA" x="428" y="364" width="64" height="64"/>
+    </g>
+  </g>
+
+  <!-- pop where a chicken was just shot down (row 2, col 3) -->
+  <g id="fx-pop-star" transform="translate(380 316)" stroke="#2B1A45" stroke-linejoin="round">
+    <use href="#spark8" transform="scale(4.1)" fill="#FFE45E" stroke-width="0.7"/>
+    <use href="#spark8" transform="scale(2.3) rotate(22.5)" fill="#FF9B3D" stroke="none"/>
+    <polygon points="-33,-4 -26,-8 -26,0" fill="#FFE45E" stroke-width="1.5"/>
+    <polygon points="33,5 26,1 26,9" fill="#FF9B3D" stroke-width="1.5"/>
+    <polygon points="-7,-33 -3,-26 3,-32" fill="#FF9B3D" stroke-width="1.5"/>
+    <polygon points="6,33 2,26 -3,32" fill="#FFE45E" stroke-width="1.5"/>
+    <polygon points="24,-26 19,-20 26,-19" fill="#FFE45E" stroke-width="1.5"/>
+    <polygon points="-24,26 -19,20 -26,19" fill="#FF9B3D" stroke-width="1.5"/>
+    <ellipse cx="-25" cy="-21" rx="4.5" ry="2" transform="rotate(35 -25 -21)" fill="#FFF6E0" stroke-width="1.5"/>
+    <ellipse cx="27" cy="22" rx="4.5" ry="2" transform="rotate(-30 27 22)" fill="#FFF6E0" stroke-width="1.5"/>
+  </g>
+
+  <!-- ===================== ENEMY BOMBS (falling) ===================== -->
+  <g id="enemy-bombs">
+    <g id="bomb-1" transform="translate(216 492) rotate(-6) scale(1.45)">
+      <rect x="-16" y="-44" width="1.6" height="14" fill="#CFE3FF" opacity="0.3"/>
+      <rect x="15" y="-52" width="1.6" height="20" fill="#CFE3FF" opacity="0.3"/>
+      <use href="#eggBombArt"/>
+    </g>
+    <g id="bomb-2" transform="translate(384 542) rotate(7) scale(1.45)">
+      <rect x="-16" y="-50" width="1.6" height="18" fill="#CFE3FF" opacity="0.3"/>
+      <rect x="15" y="-42" width="1.6" height="12" fill="#CFE3FF" opacity="0.3"/>
+      <use href="#eggBombArt"/>
+    </g>
+    <g id="bomb-3" transform="translate(448 642) rotate(-4) scale(1.45)">
+      <rect x="-16" y="-46" width="1.6" height="16" fill="#CFE3FF" opacity="0.3"/>
+      <rect x="15" y="-54" width="1.6" height="22" fill="#CFE3FF" opacity="0.3"/>
+      <use href="#eggBombArt"/>
+    </g>
+  </g>
+
+  <!-- ===================== PLAYER SHOTS ===================== -->
+  <g id="player-shots">
+    <g id="shot-stack">
+      <use href="#shotArt" transform="translate(270 616) scale(1.2)"/>
+      <use href="#shotArt" transform="translate(270 568) scale(1.2)"/>
+      <use href="#shotArt" transform="translate(270 520) scale(1.2)"/>
+    </g>
+    <g id="shot-spread-pair">
+      <use href="#shotArt" transform="translate(230 610) rotate(-24) scale(1.2)"/>
+      <use href="#shotArt" transform="translate(310 610) rotate(24) scale(1.2)"/>
+    </g>
+  </g>
+
+  <!-- ===================== UPGRADE PICKUPS ===================== -->
+  <g id="pickups" stroke="#2B1A45" stroke-linejoin="round" stroke-linecap="round">
+    <g id="pickup-golden-egg" transform="translate(92 520)">
+      <circle r="28" fill="#2B1A45" stroke="none"/>
+      <circle r="25.2" fill="#FFB02E" stroke="none"/>
+      <path d="M-18 -13 A22 22 0 0 1 -7 -21" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.6"/>
+      <circle r="19" fill="#35297A" stroke-width="2.5"/>
+      <use href="#eggPath" transform="translate(0 0.5) scale(0.92)" fill="#E8A31C" stroke-width="2.6"/>
+      <use href="#eggPath" transform="translate(-1.2 -0.3) scale(0.77)" fill="#FFD23F" stroke="none"/>
+      <ellipse cx="-3.6" cy="-2.6" rx="1.9" ry="3.6" transform="rotate(18 -3.6 -2.6)" fill="#FFF2A8" stroke="none"/>
+      <polygon points="10,-14 11.2,-11.2 14,-10 11.2,-8.8 10,-6 8.8,-8.8 6,-10 8.8,-11.2" fill="#FFF6E0" stroke="none"/>
+    </g>
+    <g id="pickup-lightning" transform="translate(520 585)">
+      <circle r="28" fill="#2B1A45" stroke="none"/>
+      <circle r="25.2" fill="#5CF0FF" stroke="none"/>
+      <path d="M-18 -13 A22 22 0 0 1 -7 -21" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.6"/>
+      <circle r="19" fill="#35297A" stroke-width="2.5"/>
+      <polygon points="-3,-18 8,-18 2,-5 9,-5 -5,18 -1,1 -8,1" transform="scale(0.85)" fill="#FFE45E" stroke-width="2.6"/>
+      <path d="M-1.5 -13 L-4.5 -2" fill="none" stroke="#FFF8C2" stroke-width="2"/>
+    </g>
+    <g id="pickup-missile" transform="translate(88 660)">
+      <circle r="28" fill="#2B1A45" stroke="none"/>
+      <circle r="25.2" fill="#FF7A59" stroke="none"/>
+      <path d="M-18 -13 A22 22 0 0 1 -7 -21" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.6"/>
+      <circle r="19" fill="#35297A" stroke-width="2.5"/>
+      <g transform="rotate(38) translate(0 -2) scale(0.9)" stroke-width="2.4">
+        <polygon points="0,12 4,18 0,24 -4,18" fill="#FF9B3D" stroke="none" transform="translate(0 -2)"/>
+        <polygon points="-4.5,4 -10.5,14 -4.5,11.5" fill="#F0455A"/>
+        <polygon points="4.5,4 10.5,14 4.5,11.5" fill="#C42E48"/>
+        <path d="M0 -16 C4.5 -12 4.5 -6 4.5 -3 L4.5 12 L-4.5 12 L-4.5 -3 C-4.5 -6 -4.5 -12 0 -16 Z" fill="#E9F0FF"/>
+        <path d="M0 -16 C4.5 -12 4.5 -6 4.5 -3 L4.5 12 L1.5 12 L1.5 -4 C1.5 -9 1 -13 0 -16 Z" fill="#B9C8E8" stroke="none"/>
+        <path d="M0 -16 C3 -13.5 4.3 -10 4.5 -8 L-4.5 -8 C-4.3 -10 -3 -13.5 0 -16 Z" fill="#F0455A" stroke="none"/>
+        <circle cx="0" cy="0" r="2.4" fill="#5FD4FF" stroke-width="1.6"/>
+        <path d="M-4.5 -3 L-4.5 12 L4.5 12 L4.5 -3 C4.5 -6 4.5 -12 0 -16 C-4.5 -12 -4.5 -6 -4.5 -3 Z" fill="none"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ===================== PLAYER SHIP ===================== -->
+  <g id="player-ship" transform="translate(270 698) scale(1.1)">
+    <use href="#shipFlame"/>
+    <use href="#shipHull"/>
+  </g>
+
+  <!-- ===================== HUD (flat, no controls) ===================== -->
+  <g id="hud" font-family="'Trebuchet MS','Segoe UI',Verdana,sans-serif" font-weight="900" stroke-linejoin="round">
+    <rect id="hud-band" x="0" y="0" width="600" height="84" fill="#120C3A" opacity="0.55"/>
+    <rect id="hud-band-edge" x="0" y="84" width="600" height="2" fill="#8F82E0" opacity="0.35"/>
+    <g id="hud-lives">
+      <use href="#shipHull" transform="translate(30 30) scale(0.32)"/>
+      <use href="#shipHull" transform="translate(64 30) scale(0.32)"/>
+      <use href="#shipHull" transform="translate(98 30) scale(0.32)"/>
+    </g>
+    <text id="hud-score" x="300" y="40" text-anchor="middle" font-size="26" textLength="206" lengthAdjust="spacingAndGlyphs" fill="#FFF6E0" stroke="#2B1A45" stroke-width="5" paint-order="stroke"><tspan fill="#8FD3FF">SCORE</tspan> 004250</text>
+    <text id="hud-level" x="584" y="40" text-anchor="end" font-size="26" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#FFF6E0" stroke="#2B1A45" stroke-width="5" paint-order="stroke"><tspan fill="#8FD3FF">LEVEL</tspan> 3</text>
+    <g id="hud-upgrade">
+      <rect x="16" y="52" width="26" height="26" rx="8" fill="#35297A" stroke="#2B1A45" stroke-width="2.5"/>
+      <g id="hud-upgrade-icon" transform="translate(29 74)">
+        <use href="#shotArt" transform="rotate(-38) translate(0 -9) scale(0.4)"/>
+        <use href="#shotArt" transform="rotate(38) translate(0 -9) scale(0.4)"/>
+        <use href="#shotArt" transform="translate(0 -10) scale(0.4)"/>
+      </g>
+      <text id="hud-upgrade-text" xml:space="preserve" x="50" y="71" font-size="15" textLength="160" lengthAdjust="spacingAndGlyphs" fill="#FFF6E0" stroke="#2B1A45" stroke-width="4" paint-order="stroke"><tspan fill="#FFE45E">SPREAD SHOT</tspan>  Lv 2</text>
+      <g id="hud-upgrade-pips" stroke="#2B1A45" stroke-width="2.5">
+        <circle cx="232" cy="65" r="6.5" fill="#FFE45E"/>
+        <circle cx="252" cy="65" r="6.5" fill="#FFE45E"/>
+        <circle cx="272" cy="65" r="6.5" fill="#35297A"/>
+      </g>
+    </g>
+  </g>
+</svg>

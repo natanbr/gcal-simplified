@@ -288,6 +288,16 @@ The game system is split into two independent modules under `src/mission-control
 - **Lives:** 3 lives. On death, player enters quiz-revive phase (answer 3 questions). On all lives lost, game over.
 - **Overlay:** `SnakeGameOverlay.tsx` — full-screen backdrop, dark glassmorphic container, header with score + lives + close button.
 
+#### Microbe Patrol Module (`games/invaders/`, added 2026-11-26)
+
+A Space Invaders–style game in a blood vessel (🦠 in the selector). Rules: `docs/requirements.md` → "Microbe Patrol Game Rules". Design: `docs/tasks/space-invaders/design-v2-weapons.md` (weapons v2 and flight paths, 2026-11-28, with the measured balance in its 4.10), which supersedes parts of `design.md` (the performance contract and the open owner points are still there).
+
+- **Layers:** `types.ts` (the shared data contract), `config.ts` (every tunable), `ladder.ts` (the 26 rungs of waves, data only) and `levels.ts` (what each level and rung is: `levelSpec`, `rungSpec`); `firepower.ts` (a loadout's firepower score) and `levelPlan.ts` (`planRung`: the rung a loadout plays at level start); `weaponTree.ts` / `weaponInfo.ts` (the six weapons' steps and names); `pathLibrary.ts` (the 7 flight paths, sampled once at import); `sim/` the pure simulation (fixed 60 Hz step, preallocated pools mutated in place, no React or DOM; waves, flight, hooks and dives, drops and carriers); `render/` the canvas renderer (sprites rasterised once into an atlas, a pre-rendered scrolling background, the path cues in `drawPaths.ts`); `upgradeRules.ts` the pure quiz rules (upgrade outcome, the 4-of-4 pick, the star capsule, continue verdict); `invadersSession.ts` (the next world: next level or another round, rung replanned); `quizLevel.ts` the game level → quiz difficulty ramp; the hook, canvas, overlay and screens are the React glue, and the hook owns the one animation-frame loop.
+- **Controls:** left and right only (keyboard ←/→ or A/D, or holding either half of the play field on the touch display). Weapons fire by themselves.
+- **Quizzes:** both go through the shared `QuizBatchOverlay` (`games/quiz/`), which asks N questions and reports each question's first-try result: the 4-question upgrade quiz when the ship catches a capsule (a carrier germ drops it), and the continue quiz ("Another round?", 3 of 4 right) after the last life.
+- **Balance:** `balance.test.ts` plays the real simulation with a seeded bot (`balanceBotTestKit.ts`, a test kit) and checks cases B1-B9 of the design; `INVADERS_BALANCE_REPORT=1` prints the measured times, lives by cause and hit rates. Retune `config.ts` or the ladder, then run it.
+- **Integration:** `InvadersGameOverlay` is mounted in `MissionControl.tsx` beside the other three with `open`, `onClose(score)` and the session's quiz engine; the game holds no store state.
+
 ### Game Flow
 
 1. Child consumes "Quick Game" goal → overlay opens.
@@ -308,7 +318,7 @@ The game system is split into two independent modules under `src/mission-control
 - 🎨 **Sprite-based graphics** — replace canvas primitives with sprite images for richer visuals.
 - 📱 **On-screen controls** — touch/click-based directional buttons for tablet use.
 - 🧩 **More quiz types** — multiplication and subtraction (reading ✅ shipped, see Section J); configurable by age/topic in settings.
-- 🎮 **More games** — Space Rescue (`blocks`) and Fruit Merge (`fruits`) have shipped alongside Snake, all using the shared quiz module. More still welcome.
+- 🎮 **More games** — Space Rescue (`blocks`), Fruit Merge (`fruits`) and Microbe Patrol (`invaders`, 2026-11-26) have shipped alongside Snake, all using the shared quiz module. A new game is added to `GAME_IDS` (`skills/types.ts`): the selector card and the Learning Progress row then fail to compile, and the Quiz Lab level map fails `QuizLab.test.tsx`, until the game has one; the saved per-game counters keep it at load. Its overlay is mounted in `MissionControl.tsx` by hand. More still welcome.
 
 ---
 

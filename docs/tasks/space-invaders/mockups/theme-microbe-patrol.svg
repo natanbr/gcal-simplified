@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+<title>Microbe Patrol</title>
+<!--
+  MICROBE PATROL - static game-art mockup (600x800 portrait).
+  Flat shapes only: rect, circle, ellipse, path, polygon, g, use, one 2-stop background gradient, opacity.
+
+  PALETTE
+  Vessel        wine #2A0F35 (top)   deep teal #0D3945 (bottom)   wall wine #7A2A5E   wall teal #1F7A86
+  Ink outline   #21092B (3 px on sprites, 2-2.5 px on small parts)    HUD panel #12061A
+  Cells (bg)    coral #E8626F   coral shade #C94A6A   specks #F3D3E6   flow tint #BFF5EE
+  Hero          white #F7FAFC   shade #A8C8DC   deep #8FB5CC   teal #29C6B7   deep teal #14808C
+                mint #62F5D2   canopy #8EEBFF / #4CB9D6   rose accent #FF8A8A   flame #FFB347 / #FFF1A8
+  Tier A coccus green #6FD36B   #3FA24E   #A6EC9A
+  Tier B rod    amber #FFB547   #DB8326   #FFD98C   capsule shell #FFF3CF / #E8C77D
+  Tier C virus  violet #AA7CEB  #7F55CF  armour #5B38A8 / #8A62D8   spike tips #FF77B0   faceplate #E3D2FF
+  Tier D amoeba magenta #E4509F #A82F7C  #FF8FCB   mouth #5A1A44   tongue #FF86B8
+  Toxin bombs   yellow-green #E3F23A  #A9BC1E  #F7FF9C   spore marks / cap #5A2A82 / #7A4AA6
+  Accents       gold #FFD84A   pearl #FFF4F8   health #FF5470 (track #3A1A48)
+  Pickups       antibody pink #FF6FA8   electricity gold #FFC93C   missile teal #25C9B5
+
+  SPRITE IDS (all inside the defs block, origin = sprite centre):
+  sprite-enemy-a, sprite-enemy-b, sprite-enemy-c, sprite-enemy-d, sprite-bomb, sprite-drop,
+  sprite-shot, sprite-ship, sprite-pickup-antibody, sprite-pickup-bolt, sprite-pickup-missile,
+  icon-life, fx-spark, fx-pop, bg-rbc-face, bg-rbc-tilt, bg-rbc-edge
+-->
+<defs>
+  <linearGradient id="bg-vessel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2A0F35"/>
+    <stop offset="1" stop-color="#0D3945"/>
+  </linearGradient>
+
+  <!-- ============ shared effects (no outline) ============ -->
+  <g id="fx-spark">
+    <polygon points="6,0 2.22,0.92 4.24,4.24 0.92,2.22 0,6 -0.92,2.22 -4.24,4.24 -2.22,0.92 -6,0 -2.22,-0.92 -4.24,-4.24 -0.92,-2.22 0,-6 0.92,-2.22 4.24,-4.24 2.22,-0.92"/>
+  </g>
+  <g id="fx-pop">
+    <use href="#fx-spark" transform="scale(3.1)" fill="#FFD84A"/>
+    <use href="#fx-spark" transform="rotate(22.5) scale(1.9)" fill="#FFF4F8"/>
+    <g fill="#FFD84A">
+      <circle cx="27" cy="-8" r="2.3"/>
+      <circle cx="-25" cy="-12" r="2.3"/>
+      <circle cx="-9" cy="27" r="2.3"/>
+      <circle cx="15" cy="25" r="2.3"/>
+      <circle cx="3" cy="-28" r="2.3"/>
+    </g>
+    <g fill="#FF77B0">
+      <circle cx="-27" cy="10" r="1.6"/>
+      <circle cx="26" cy="14" r="1.6"/>
+    </g>
+  </g>
+
+  <!-- ============ background cells (red-blood-cell discs, tone-on-tone, no ink) ============ -->
+  <g id="bg-rbc-face">
+    <circle r="22" fill="#E8626F"/>
+    <circle r="12" fill="#C94A6A"/>
+  </g>
+  <g id="bg-rbc-tilt">
+    <ellipse rx="22" ry="13" fill="#E8626F"/>
+    <ellipse rx="11" ry="5.5" fill="#C94A6A"/>
+  </g>
+  <g id="bg-rbc-edge">
+    <path d="M -22 0 Q -22 -8 -12 -8 Q 0 -4 12 -8 Q 22 -8 22 0 Q 22 8 12 8 Q 0 4 -12 8 Q -22 8 -22 0 Z" fill="#E8626F"/>
+    <ellipse rx="8" ry="1.8" fill="#C94A6A"/>
+  </g>
+
+  <!-- ============ shared stroke paths ============ -->
+  <path id="path-flagellum" d="M 0 0 q 6 5 0 10 t 0 10"/>
+  <g id="flagella-set">
+    <use href="#path-flagellum" x="-17" y="17"/>
+    <use href="#path-flagellum" x="0" y="18" transform="scale(-1 1)"/>
+    <use href="#path-flagellum" x="17" y="17"/>
+  </g>
+  <path id="path-virus-stems" d="M 16.2 5.3 L 24.7 8 M 10 13.8 L 15.3 21 M 0 17 L 0 26 M -10 13.8 L -15.3 21 M -16.2 5.3 L -24.7 8 M -16.2 -5.3 L -24.7 -8 M 16.2 -5.3 L 24.7 -8"/>
+  <path id="path-amoeba" d="M 7.07 -21.43 Q 14.14 -16.85 20.86 -10.86 Q 27.57 -4.86 23.31 3.07 Q 19.05 11 14.14 18.19 Q 9.23 25.37 0.17 24.9 Q -8.89 24.43 -13.97 17.72 Q -19.05 11 -23.31 3.07 Q -27.57 -4.86 -20.86 -10.86 Q -14.14 -16.85 -7.07 -21.43 Q 0 -26 7.07 -21.43 Z"/>
+
+  <!-- ============ TIER A : coccus, small and plain, no armour ============ -->
+  <g id="sprite-enemy-a" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <circle r="21" fill="#3FA24E"/>
+    <circle cx="-1.8" cy="-1.8" r="18.6" fill="#6FD36B" stroke="none"/>
+    <ellipse cx="-9" cy="-12" rx="5.5" ry="2.8" transform="rotate(-35 -9 -12)" fill="#A6EC9A" stroke="none"/>
+    <circle r="21" fill="none"/>
+    <circle cx="10" cy="10" r="2.2" fill="#3FA24E" stroke="none"/>
+    <circle cx="-13" cy="9" r="1.8" fill="#3FA24E" stroke="none"/>
+    <circle cx="-8" cy="-2" r="6.2" fill="#FFFFFF" stroke-width="2.4"/>
+    <circle cx="8" cy="-2" r="6.2" fill="#FFFFFF" stroke-width="2.4"/>
+    <circle cx="-8" cy="0.2" r="3" fill="#21092B" stroke="none"/>
+    <circle cx="8" cy="0.2" r="3" fill="#21092B" stroke="none"/>
+    <circle cx="-9" cy="-1" r="1" fill="#FFFFFF" stroke="none"/>
+    <circle cx="7" cy="-1" r="1" fill="#FFFFFF" stroke="none"/>
+    <path d="M -15 -11.5 L -4 -8.5 M 15 -11.5 L 4 -8.5" fill="none" stroke-width="3"/>
+    <path d="M -5.5 11 Q 0 6.5 5.5 11" fill="none" stroke-width="2.4"/>
+  </g>
+
+  <!-- ============ TIER B : rod bacterium, cracked capsule shell, wiggly flagella ============ -->
+  <g id="sprite-enemy-b" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#flagella-set" fill="none" stroke="#21092B" stroke-width="5"/>
+    <use href="#flagella-set" fill="none" stroke="#DB8326" stroke-width="2.4"/>
+    <rect x="-29" y="-19" width="58" height="38" rx="19" fill="#E8C77D"/>
+    <rect x="-29" y="-19" width="54" height="34" rx="17" fill="#FFF3CF" stroke="none"/>
+    <rect x="-29" y="-19" width="58" height="38" rx="19" fill="none"/>
+    <rect x="-23" y="-13" width="46" height="26" rx="13" fill="#DB8326" stroke-width="2.5"/>
+    <rect x="-23" y="-13" width="42" height="22" rx="11" fill="#FFB547" stroke="none"/>
+    <rect x="-23" y="-13" width="46" height="26" rx="13" fill="none" stroke-width="2.5"/>
+    <circle cx="-17" cy="7" r="1.6" fill="#DB8326" stroke="none"/>
+    <circle cx="17" cy="4" r="1.6" fill="#DB8326" stroke="none"/>
+    <path d="M 15 -19.5 L 12 -16.5 L 16 -14 L 13 -11.5" fill="none" stroke-width="2"/>
+    <path d="M -16 19.5 L -18.5 16 L -15 14 L -17 11" fill="none" stroke-width="2"/>
+    <circle cx="-8" cy="0" r="5" fill="#FFFFFF" stroke-width="2.2"/>
+    <circle cx="8" cy="0" r="5" fill="#FFFFFF" stroke-width="2.2"/>
+    <circle cx="-8" cy="1.3" r="2.6" fill="#21092B" stroke="none"/>
+    <circle cx="8" cy="1.3" r="2.6" fill="#21092B" stroke="none"/>
+    <circle cx="-8.9" cy="0.3" r="0.9" fill="#FFFFFF" stroke="none"/>
+    <circle cx="7.1" cy="0.3" r="0.9" fill="#FFFFFF" stroke="none"/>
+    <path d="M -14 -8.5 L -4 -5.5 M 14 -8.5 L 4 -5.5" fill="none" stroke-width="2.8"/>
+    <path d="M -4 10.5 Q 0 8 4 10.5" fill="none" stroke-width="2.2"/>
+  </g>
+
+  <!-- ============ TIER C : spiky virus, armour crown, 3-segment health bar (2 filled) ============ -->
+  <g id="sprite-enemy-c" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <polygon points="-5,-15 5,-15 0,-33" fill="#5B38A8"/>
+    <polygon points="-5.76,-15.55 -13.04,-10.25 -18.2,-25.1" fill="#5B38A8"/>
+    <polygon points="5.76,-15.55 13.04,-10.25 18.2,-25.1" fill="#5B38A8"/>
+    <polygon points="-2.5,-18 2.5,-18 0,-27" fill="#8A62D8" stroke="none"/>
+    <polygon points="-9.05,-16.26 -12.69,-13.61 -15.27,-21.04" fill="#8A62D8" stroke="none"/>
+    <polygon points="9.05,-16.26 12.69,-13.61 15.27,-21.04" fill="#8A62D8" stroke="none"/>
+    <use href="#path-virus-stems" fill="none" stroke="#21092B" stroke-width="5"/>
+    <use href="#path-virus-stems" fill="none" stroke="#CDAEFA" stroke-width="2"/>
+    <g fill="#FF77B0" stroke-width="2.2">
+      <circle cx="27.6" cy="9" r="4.2"/>
+      <circle cx="17.1" cy="23.5" r="4.2"/>
+      <circle cx="0" cy="29.5" r="4.2"/>
+      <circle cx="-17.1" cy="23.5" r="4.2"/>
+      <circle cx="-27.6" cy="9" r="4.2"/>
+      <circle cx="-27.6" cy="-9" r="4.2"/>
+      <circle cx="27.6" cy="-9" r="4.2"/>
+    </g>
+    <polygon points="19,0 9.5,16.45 -9.5,16.45 -19,0 -9.5,-16.45 9.5,-16.45" fill="#7F55CF"/>
+    <polygon points="14.84,-1.5 6.67,12.65 -9.67,12.65 -17.84,-1.5 -9.67,-15.65 6.67,-15.65" fill="#AA7CEB" stroke="none"/>
+    <polygon points="19,0 9.5,16.45 -9.5,16.45 -19,0 -9.5,-16.45 9.5,-16.45" fill="none"/>
+    <polygon points="13.5,0 6.75,11.7 -6.75,11.7 -13.5,0 -6.75,-11.7 6.75,-11.7" fill="#E3D2FF" stroke-width="2.2"/>
+    <path d="M 19 0 L 13.5 0 M 9.5 16.45 L 6.75 11.7 M -9.5 16.45 L -6.75 11.7 M -19 0 L -13.5 0 M -9.5 -16.45 L -6.75 -11.7 M 9.5 -16.45 L 6.75 -11.7" fill="none" stroke-width="2" opacity="0.6"/>
+    <circle cx="-5.8" cy="-1" r="4.2" fill="#FFFFFF" stroke-width="1.8"/>
+    <circle cx="5.8" cy="-1" r="4.2" fill="#FFFFFF" stroke-width="1.8"/>
+    <circle cx="-5.8" cy="0.2" r="2.1" fill="#21092B" stroke="none"/>
+    <circle cx="5.8" cy="0.2" r="2.1" fill="#21092B" stroke="none"/>
+    <path d="M -9 -6 L -3 -3.6 M 9 -6 L 3 -3.6" fill="none" stroke-width="2.4"/>
+    <path d="M -5 6.5 L -2.5 9.3 L 0 6.8 L 2.5 9.3 L 5 6.5" fill="none" stroke-width="2"/>
+    <g id="hp-bar-c" stroke-width="2">
+      <rect x="-26" y="-50" width="52" height="12" rx="5" fill="#21092B" stroke="none" opacity="0.85"/>
+      <rect x="-23" y="-47" width="14" height="6" rx="2" fill="#FF5470"/>
+      <rect x="-7" y="-47" width="14" height="6" rx="2" fill="#FF5470"/>
+      <rect x="9" y="-47" width="14" height="6" rx="2" fill="#3A1A48"/>
+    </g>
+  </g>
+
+  <!-- ============ toxin bomb (round, lit fuse) and toxin drop ============ -->
+  <g id="sprite-bomb" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <circle r="10.5" fill="#A9BC1E"/>
+    <circle cx="-1.2" cy="-1.2" r="8.5" fill="#E3F23A" stroke="none"/>
+    <ellipse cx="-4" cy="-5" rx="2.6" ry="1.5" transform="rotate(-35 -4 -5)" fill="#F7FF9C" stroke="none"/>
+    <circle cx="2.5" cy="0.5" r="2" fill="#5A2A82" stroke="none"/>
+    <circle cx="-3.5" cy="3.5" r="1.6" fill="#5A2A82" stroke="none"/>
+    <circle cx="4.5" cy="5" r="1.2" fill="#5A2A82" stroke="none"/>
+    <circle r="10.5" fill="none"/>
+    <rect x="-4.5" y="-13.5" width="9" height="5" rx="1.5" fill="#7A4AA6" stroke-width="2"/>
+    <path d="M 1 -13.5 Q 3 -17.5 9 -19" fill="none" stroke-width="2.5"/>
+    <g transform="translate(10 -20)" stroke="none">
+      <use href="#fx-spark" fill="#FFD84A"/>
+      <use href="#fx-spark" transform="rotate(22.5) scale(0.45)" fill="#FFF4F8"/>
+    </g>
+  </g>
+  <g id="sprite-drop" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path id="path-drop" d="M 0 -17 C 4 -10 11 -3 11 4 A 11 11 0 0 1 -11 4 C -11 -3 -4 -10 0 -17 Z" fill="#A9BC1E"/>
+    <use href="#path-drop" transform="translate(-1.2 -0.6) scale(0.82)" fill="#E3F23A" stroke="none"/>
+    <ellipse cx="-4.5" cy="1" rx="2.4" ry="1.4" transform="rotate(-50 -4.5 1)" fill="#F7FF9C" stroke="none"/>
+    <circle cx="3" cy="5" r="1.9" fill="#5A2A82" stroke="none"/>
+    <circle cx="-2.5" cy="8.5" r="1.4" fill="#5A2A82" stroke="none"/>
+    <use href="#path-drop" fill="none"/>
+    <g transform="translate(9 -13)" stroke="none">
+      <use href="#fx-spark" transform="scale(0.8)" fill="#FFD84A"/>
+    </g>
+  </g>
+
+  <!-- ============ TIER D : bomb-thrower amoeba, toxin bomb held on a goo strand ============ -->
+  <g id="sprite-enemy-d" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M -8 16 Q -6 28 -3.5 36 L 3.5 36 Q 6 28 8 16 Z" fill="#A82F7C"/>
+    <use href="#path-amoeba" fill="#A82F7C"/>
+    <use href="#path-amoeba" transform="translate(-1.8 -1.8) scale(0.9)" fill="#E4509F" stroke="none"/>
+    <ellipse cx="-4" cy="-19" rx="6" ry="2.2" transform="rotate(-8 -4 -19)" fill="#FF8FCB" stroke="none"/>
+    <use href="#path-amoeba" fill="none"/>
+    <circle cx="-17" cy="10" r="3" fill="#FFB3DC" stroke="none"/>
+    <circle cx="19" cy="9" r="2.4" fill="#FFB3DC" stroke="none"/>
+    <circle cx="14" cy="-18" r="2" fill="#FFB3DC" stroke="none"/>
+    <circle cx="-9" cy="-5" r="6.2" fill="#FFFFFF" stroke-width="2.4"/>
+    <circle cx="9" cy="-5" r="6.2" fill="#FFFFFF" stroke-width="2.4"/>
+    <circle cx="-9" cy="-3.2" r="3.2" fill="#21092B" stroke="none"/>
+    <circle cx="9" cy="-3.2" r="3.2" fill="#21092B" stroke="none"/>
+    <circle cx="-10" cy="-4.4" r="1.1" fill="#FFFFFF" stroke="none"/>
+    <circle cx="8" cy="-4.4" r="1.1" fill="#FFFFFF" stroke="none"/>
+    <path d="M -15 -14 L -3 -9 M 15 -14 L 3 -9" fill="none" stroke-width="3.4"/>
+    <ellipse cx="0" cy="9.5" rx="8" ry="5" fill="#5A1A44" stroke-width="2.5"/>
+    <ellipse cx="0" cy="11.8" rx="4.5" ry="2.2" fill="#FF86B8" stroke="none"/>
+    <polygon points="-5,6 -1.8,5.2 -3.4,8.6" fill="#FFFFFF" stroke="none"/>
+    <polygon points="5,6 1.8,5.2 3.4,8.6" fill="#FFFFFF" stroke="none"/>
+    <use href="#sprite-bomb" transform="translate(0 46) rotate(35) scale(1.1)"/>
+  </g>
+
+  <!-- ============ player shot: antibody-style bolt (points up) ============ -->
+  <g id="sprite-shot" stroke="#21092B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="-1.5" y="12" width="3" height="9" rx="1.5" fill="#62F5D2" stroke="none" opacity="0.5"/>
+    <path d="M 0 -14 C 4 -9 6 -4 6 6 L 6 9 L 0 5 L -6 9 L -6 6 C -6 -4 -4 -9 0 -14 Z" fill="#62F5D2"/>
+    <path d="M 0 -9 C 2 -5 2.5 -1 2.5 4 L 0 2 L -2.5 4 C -2.5 -1 -2 -5 0 -9 Z" fill="#F4FFFB" stroke="none"/>
+  </g>
+
+  <!-- ============ HERO : nano-ship with white-blood-cell pilot (origin = hull centre, nose up) ============ -->
+  <g id="ship-wing" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="-31" y="-4" width="6" height="14" rx="2.5" fill="#8FB5CC" stroke-width="2.5"/>
+    <rect x="-30" y="-3.5" width="4" height="3.5" fill="#FF8A8A" stroke="none"/>
+    <path d="M -13 -4 L -41 18 Q -44 25 -39 30 L -13 24 Z" fill="#29C6B7"/>
+    <path d="M -13 13 L -41 22.5 Q -42 27 -39 30 L -13 24 Z" fill="#14808C" stroke="none"/>
+    <path d="M -13 -4 L -41 18 Q -44 25 -39 30 L -13 24 Z" fill="none"/>
+    <circle cx="-38" cy="25" r="3" fill="#FF8A8A" stroke-width="2"/>
+  </g>
+  <g id="sprite-ship" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="none">
+      <polygon points="-8,35 8,35 5,52 0,64 -5,52" fill="#FFB347"/>
+      <polygon points="-4.5,35 4.5,35 2.5,46 0,53 -2.5,46" fill="#FFF1A8"/>
+      <circle cx="-6" cy="71" r="4" fill="#DFF8FF" opacity="0.85"/>
+      <circle cx="5" cy="80" r="3" fill="#DFF8FF" opacity="0.75"/>
+      <circle cx="-2" cy="88" r="2.1" fill="#DFF8FF" opacity="0.65"/>
+    </g>
+    <rect x="-3.5" y="-47" width="7" height="11" rx="2.5" fill="#8FB5CC" stroke-width="2.5"/>
+    <rect x="-2.5" y="-46.5" width="5" height="3" fill="#FF8A8A" stroke="none"/>
+    <use href="#ship-wing"/>
+    <use href="#ship-wing" transform="scale(-1 1)"/>
+    <ellipse cx="0" cy="-2" rx="20" ry="35" fill="#A8C8DC" stroke="none"/>
+    <ellipse cx="-2.5" cy="-3" rx="17" ry="34" fill="#F7FAFC" stroke="none"/>
+    <path d="M -18.07 13 Q 0 19 18.07 13 L 14.56 22 Q 0 28 -14.56 22 Z" fill="#29C6B7" stroke-width="2.5"/>
+    <path d="M -16 17.5 Q 0 23.5 16 17.5" fill="none" stroke="#62F5D2" stroke-width="1.8"/>
+    <path d="M -12.7 -29 Q 0 -43 12.7 -29 Q 0 -33 -12.7 -29 Z" fill="#FF8A8A" stroke-width="2.2"/>
+    <ellipse cx="0" cy="-2" rx="20" ry="35" fill="none"/>
+    <rect x="-8" y="30" width="16" height="7" rx="2.5" fill="#5E8CA6" stroke-width="2.5"/>
+    <circle cx="0" cy="-9" r="12.5" fill="#4CB9D6" stroke-width="2.8"/>
+    <circle cx="-0.8" cy="-9.8" r="10.5" fill="#8EEBFF" stroke="none"/>
+    <circle cx="0" cy="-8.5" r="7.4" fill="#FFF4F8" stroke-width="2"/>
+    <circle cx="-3" cy="-12.6" r="2.1" fill="#B78CF0" stroke="none"/>
+    <circle cx="1.5" cy="-13.2" r="2.1" fill="#B78CF0" stroke="none"/>
+    <circle cx="4.2" cy="-10.8" r="1.7" fill="#B78CF0" stroke="none"/>
+    <circle cx="-2.7" cy="-8.4" r="1.5" fill="#21092B" stroke="none"/>
+    <circle cx="2.7" cy="-8.4" r="1.5" fill="#21092B" stroke="none"/>
+    <circle cx="-5" cy="-6" r="1.2" fill="#FF9BB5" stroke="none"/>
+    <circle cx="5" cy="-6" r="1.2" fill="#FF9BB5" stroke="none"/>
+    <path d="M -2.5 -5 Q 0 -3 2.5 -5" fill="none" stroke-width="1.4"/>
+    <path d="M -9 -12 Q -7.5 -17 -3 -18.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity="0.85"/>
+  </g>
+
+  <!-- ============ HUD life icon ============ -->
+  <g id="icon-life" stroke="#21092B" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M -4 -1 L -13 9 L -13 12 L -4 10 Z" fill="#29C6B7"/>
+    <path d="M 4 -1 L 13 9 L 13 12 L 4 10 Z" fill="#29C6B7"/>
+    <ellipse cx="0" cy="0" rx="6.5" ry="12" fill="#F7FAFC"/>
+    <path d="M -5 7 Q 0 9.5 5 7 L 3.4 10.2 Q 0 12.5 -3.4 10.2 Z" fill="#29C6B7" stroke="none"/>
+    <ellipse cx="0" cy="0" rx="6.5" ry="12" fill="none"/>
+    <circle cx="0" cy="-2.5" r="3.8" fill="#8EEBFF"/>
+  </g>
+
+  <!-- ============ pickups: round pearl badges ============ -->
+  <g id="sprite-pickup-antibody" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <circle r="25" fill="#FFF4F8"/>
+    <circle r="19" fill="#FF6FA8" stroke-width="2.4"/>
+    <path d="M -15 -6 A 16 16 0 0 1 -6 -15" fill="none" stroke="#FFB5D2" stroke-width="2.4"/>
+    <path d="M 0 10 L 0 1 L -7.5 -8.5 M 0 1 L 7.5 -8.5" fill="none" stroke-width="8"/>
+    <path d="M 0 10 L 0 1 L -7.5 -8.5 M 0 1 L 7.5 -8.5" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+    <circle cx="-7.5" cy="-8.5" r="3" fill="#FFFFFF" stroke-width="2"/>
+    <circle cx="7.5" cy="-8.5" r="3" fill="#FFFFFF" stroke-width="2"/>
+  </g>
+  <g id="sprite-pickup-bolt" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <circle r="25" fill="#FFF4F8"/>
+    <circle r="19" fill="#FFC93C" stroke-width="2.4"/>
+    <path d="M -15 -6 A 16 16 0 0 1 -6 -15" fill="none" stroke="#FFE88A" stroke-width="2.4"/>
+    <polygon points="3,-14 -8,2 -1,2 -4,14 9,-4 2,-4" fill="#FFF4F8" stroke-width="2.6"/>
+  </g>
+  <g id="sprite-pickup-missile" stroke="#21092B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <circle r="25" fill="#FFF4F8"/>
+    <circle r="19" fill="#25C9B5" stroke-width="2.4"/>
+    <path d="M -15 -6 A 16 16 0 0 1 -6 -15" fill="none" stroke="#8FF0E2" stroke-width="2.4"/>
+    <g transform="rotate(40) scale(0.78) translate(0 1)">
+      <polygon points="-3,13 3,13 0,21" fill="#FFB347" stroke="none"/>
+      <path d="M -5 4 L -11 12 L -5 11 Z M 5 4 L 11 12 L 5 11 Z" fill="#FF6FA8" stroke-width="2.2"/>
+      <rect x="-5.5" y="-9" width="11" height="22" rx="3" fill="#F7FAFC" stroke="none"/>
+      <rect x="-5.5" y="3" width="11" height="4" fill="#FF6FA8" stroke="none"/>
+      <rect x="-5.5" y="-9" width="11" height="22" rx="3" fill="none" stroke-width="2.4"/>
+      <path d="M -5.5 -9 Q -5.5 -16 0 -19 Q 5.5 -16 5.5 -9 Z" fill="#FF6FA8" stroke-width="2.4"/>
+      <circle cx="0" cy="-2" r="2.6" fill="#8EEBFF" stroke-width="1.8"/>
+    </g>
+  </g>
+</defs>
+
+<!-- ================= BACKGROUND ================= -->
+<rect id="bg-vessel-gradient" x="0" y="0" width="600" height="800" fill="url(#bg-vessel)"/>
+
+<!-- layer 1 (far): tiny dim specks + faint flow streaks -->
+<g id="bg-far">
+  <g fill="#F3D3E6" opacity="0.35">
+    <circle cx="24" cy="96" r="1.4"/><circle cx="66" cy="208" r="1.2"/><circle cx="104" cy="68" r="1.6"/>
+    <circle cx="151" cy="262" r="1.2"/><circle cx="190" cy="114" r="1.5"/><circle cx="238" cy="350" r="1.3"/>
+    <circle cx="268" cy="98" r="1.2"/><circle cx="318" cy="172" r="1.6"/><circle cx="352" cy="66" r="1.3"/>
+    <circle cx="402" cy="256" r="1.2"/><circle cx="446" cy="98" r="1.5"/><circle cx="494" cy="196" r="1.3"/>
+    <circle cx="538" cy="56" r="1.2"/><circle cx="572" cy="244" r="1.6"/><circle cx="580" cy="132" r="1.2"/>
+    <circle cx="40" cy="402" r="1.4"/><circle cx="92" cy="462" r="1.2"/><circle cx="146" cy="396" r="1.5"/>
+    <circle cx="206" cy="498" r="1.3"/><circle cx="262" cy="430" r="1.2"/><circle cx="330" cy="404" r="1.6"/>
+  </g>
+  <g fill="#8FE9E0" opacity="0.3">
+    <circle cx="376" cy="468" r="1.4"/><circle cx="426" cy="520" r="1.2"/><circle cx="488" cy="420" r="1.5"/>
+    <circle cx="556" cy="468" r="1.3"/><circle cx="588" cy="548" r="1.2"/><circle cx="34" cy="578" r="1.6"/>
+    <circle cx="118" cy="610" r="1.2"/><circle cx="176" cy="664" r="1.4"/><circle cx="236" cy="590" r="1.3"/>
+    <circle cx="300" cy="640" r="1.2"/><circle cx="364" cy="610" r="1.6"/><circle cx="420" cy="700" r="1.3"/>
+    <circle cx="520" cy="640" r="1.2"/><circle cx="566" cy="700" r="1.5"/><circle cx="60" cy="690" r="1.3"/>
+    <circle cx="140" cy="760" r="1.2"/><circle cx="212" cy="740" r="1.6"/><circle cx="332" cy="770" r="1.3"/>
+    <circle cx="452" cy="774" r="1.2"/><circle cx="578" cy="780" r="1.4"/><circle cx="20" cy="760" r="1.3"/>
+  </g>
+  <g fill="#F3D3E6" opacity="0.1">
+    <rect x="48" y="150" width="1.4" height="46" rx="0.7"/><rect x="130" y="330" width="1.4" height="38" rx="0.7"/>
+    <rect x="214" y="70" width="1.4" height="34" rx="0.7"/><rect x="262" y="440" width="1.4" height="50" rx="0.7"/>
+    <rect x="350" y="250" width="1.4" height="40" rx="0.7"/><rect x="410" y="120" width="1.4" height="36" rx="0.7"/>
+    <rect x="520" y="300" width="1.4" height="44" rx="0.7"/><rect x="560" y="420" width="1.4" height="38" rx="0.7"/>
+    <rect x="90" y="520" width="1.4" height="42" rx="0.7"/><rect x="180" y="610" width="1.4" height="48" rx="0.7"/>
+    <rect x="330" y="690" width="1.4" height="40" rx="0.7"/><rect x="450" y="610" width="1.4" height="44" rx="0.7"/>
+    <rect x="545" y="590" width="1.4" height="36" rx="0.7"/><rect x="25" y="700" width="1.4" height="40" rx="0.7"/>
+  </g>
+</g>
+
+<!-- layer 2 (mid): drifting red blood cells at different angles -->
+<g id="bg-mid">
+  <use href="#bg-rbc-face" transform="translate(48 150) scale(0.75)" opacity="0.5"/>
+  <use href="#bg-rbc-tilt" transform="translate(556 150) rotate(30) scale(0.9)" opacity="0.5"/>
+  <use href="#bg-rbc-edge" transform="translate(30 300) rotate(-25) scale(0.9)" opacity="0.5"/>
+  <use href="#bg-rbc-face" transform="translate(575 285) scale(0.6)" opacity="0.42"/>
+  <use href="#bg-rbc-edge" transform="translate(545 400) rotate(50) scale(0.8)" opacity="0.5"/>
+  <use href="#bg-rbc-tilt" transform="translate(252 468) rotate(12) scale(0.6)" opacity="0.4"/>
+  <use href="#bg-rbc-tilt" transform="translate(150 612) rotate(-15) scale(0.9)" opacity="0.5"/>
+  <use href="#bg-rbc-tilt" transform="translate(400 715) rotate(20) scale(0.8)" opacity="0.5"/>
+  <use href="#bg-rbc-face" transform="translate(110 722)" opacity="0.45"/>
+  <use href="#bg-rbc-edge" transform="translate(540 760) rotate(-10) scale(0.8)" opacity="0.42"/>
+</g>
+
+<!-- layer 3 (near): big soft vessel-wall folds, one big pale cell partly off the edge, strongest flow streaks -->
+<g id="bg-near">
+  <ellipse cx="-20" cy="260" rx="70" ry="230" fill="#7A2A5E" opacity="0.3"/>
+  <ellipse cx="-10" cy="520" rx="55" ry="150" fill="#1F7A86" opacity="0.22"/>
+  <ellipse cx="625" cy="420" rx="80" ry="260" fill="#1F7A86" opacity="0.28"/>
+  <ellipse cx="615" cy="150" rx="60" ry="120" fill="#7A2A5E" opacity="0.25"/>
+  <circle cx="-10" cy="705" r="120" fill="#E8626F" opacity="0.13"/>
+  <circle cx="-10" cy="705" r="60" fill="#C94A6A" opacity="0.12"/>
+  <g fill="#BFF5EE" opacity="0.22">
+    <rect x="12" y="160" width="2.4" height="90" rx="1.2"/>
+    <rect x="30" y="420" width="2.4" height="110" rx="1.2"/>
+    <rect x="16" y="640" width="2.4" height="84" rx="1.2"/>
+    <rect x="586" y="210" width="2.4" height="100" rx="1.2"/>
+    <rect x="570" y="520" width="2.4" height="96" rx="1.2"/>
+    <rect x="590" y="730" width="2.4" height="60" rx="1.2"/>
+  </g>
+  <g fill="#BFF5EE" opacity="0.14">
+    <rect x="66" y="330" width="2.2" height="80" rx="1.1"/>
+    <rect x="150" y="690" width="2.2" height="70" rx="1.1"/>
+    <rect x="508" y="610" width="2.2" height="76" rx="1.1"/>
+    <rect x="470" y="300" width="2.2" height="64" rx="1.1"/>
+  </g>
+</g>
+
+<!-- ================= PICKUPS ================= -->
+<g id="pickups">
+  <use id="pickup-antibody" href="#sprite-pickup-antibody" transform="translate(95 520) rotate(-8)"/>
+  <use id="pickup-bolt" href="#sprite-pickup-bolt" transform="translate(508 505) rotate(6)"/>
+  <use id="pickup-missile" href="#sprite-pickup-missile" transform="translate(470 650)"/>
+  <g fill="#FFF4F8">
+    <use href="#fx-spark" transform="translate(124 495) scale(0.7)"/>
+    <use href="#fx-spark" transform="translate(536 480) scale(0.8)"/>
+    <use href="#fx-spark" transform="translate(500 623) scale(0.7)"/>
+  </g>
+  <g fill="#FFD84A">
+    <use href="#fx-spark" transform="translate(68 548) scale(0.5)"/>
+    <use href="#fx-spark" transform="translate(483 536) scale(0.5)"/>
+    <use href="#fx-spark" transform="translate(444 678) scale(0.5)"/>
+  </g>
+</g>
+
+<!-- ================= INVADER FORMATION : 5 columns x 4 rows, 85 px pitch ================= -->
+<g id="formation">
+  <!-- row 1 (y=132): C D C D C -->
+  <use id="inv-r1c1" href="#sprite-enemy-c" transform="translate(130 132)"/>
+  <use id="inv-r1c2" href="#sprite-enemy-d" transform="translate(215 132)"/>
+  <use id="inv-r1c3" href="#sprite-enemy-c" transform="translate(300 132)"/>
+  <use id="inv-r1c4" href="#sprite-enemy-d" transform="translate(385 132)"/>
+  <use id="inv-r1c5" href="#sprite-enemy-c" transform="translate(470 132)"/>
+  <!-- row 2 (y=217): B B B B B -->
+  <use id="inv-r2c1" href="#sprite-enemy-b" transform="translate(130 217) rotate(-3)"/>
+  <use id="inv-r2c2" href="#sprite-enemy-b" transform="translate(215 217) scale(-1 1)"/>
+  <use id="inv-r2c3" href="#sprite-enemy-b" transform="translate(300 217) rotate(3)"/>
+  <use id="inv-r2c4" href="#sprite-enemy-b" transform="translate(385 217) scale(-1 1)"/>
+  <use id="inv-r2c5" href="#sprite-enemy-b" transform="translate(470 217) rotate(-3)"/>
+  <!-- row 3 (y=302): A B [shot down: pop] B A -->
+  <use id="inv-r3c1" href="#sprite-enemy-a" transform="translate(130 302) rotate(-5)"/>
+  <use id="inv-r3c2" href="#sprite-enemy-b" transform="translate(215 302)"/>
+  <use id="pop-r3c3" href="#fx-pop" transform="translate(300 302)"/>
+  <use id="inv-r3c4" href="#sprite-enemy-b" transform="translate(385 302) scale(-1 1)"/>
+  <use id="inv-r3c5" href="#sprite-enemy-a" transform="translate(470 302) rotate(5)"/>
+  <!-- row 4 (y=387): A A A [empty] A -->
+  <use id="inv-r4c1" href="#sprite-enemy-a" transform="translate(130 387) rotate(4)"/>
+  <use id="inv-r4c2" href="#sprite-enemy-a" transform="translate(215 387) rotate(-4)"/>
+  <use id="inv-r4c3" href="#sprite-enemy-a" transform="translate(300 387) rotate(6)"/>
+  <use id="inv-r4c5" href="#sprite-enemy-a" transform="translate(470 387) rotate(-6)"/>
+</g>
+
+<!-- ================= FALLING ENEMY BOMBS ================= -->
+<g id="enemy-bombs">
+  <g fill="#E3F23A" opacity="0.35">
+    <rect x="173.6" y="404" width="2.8" height="34" rx="1.4"/>
+    <rect x="168" y="412" width="2" height="20" rx="1"/>
+    <rect x="181" y="410" width="2" height="22" rx="1"/>
+    <rect x="346.6" y="452" width="2.8" height="34" rx="1.4"/>
+    <rect x="341" y="460" width="2" height="20" rx="1"/>
+    <rect x="354" y="458" width="2" height="22" rx="1"/>
+    <rect x="430.6" y="527" width="2.8" height="34" rx="1.4"/>
+    <rect x="425" y="535" width="2" height="20" rx="1"/>
+    <rect x="438" y="533" width="2" height="22" rx="1"/>
+  </g>
+  <use id="bomb-1" href="#sprite-bomb" transform="translate(175 452) rotate(-12) scale(1.15)"/>
+  <use id="bomb-2" href="#sprite-drop" transform="translate(348 500) scale(1.15)"/>
+  <use id="bomb-3" href="#sprite-bomb" transform="translate(432 575) rotate(14) scale(1.15)"/>
+</g>
+
+<!-- ================= PLAYER SHOTS : centre stack of 3 + spread-shot angled pair ================= -->
+<g id="player-shots">
+  <use href="#sprite-shot" transform="translate(270 612)"/>
+  <use href="#sprite-shot" transform="translate(270 570)"/>
+  <use href="#sprite-shot" transform="translate(270 528)"/>
+  <use id="shot-spread-left" href="#sprite-shot" transform="translate(226 592) rotate(-18)"/>
+  <use id="shot-spread-right" href="#sprite-shot" transform="translate(314 592) rotate(18)"/>
+</g>
+
+<!-- ================= PLAYER SHIP ================= -->
+<use id="player-ship" href="#sprite-ship" transform="translate(270 695)"/>
+
+<!-- ================= HUD (flat, no controls) ================= -->
+<g id="hud" font-family="'Trebuchet MS', 'Segoe UI', Verdana, sans-serif" font-weight="800">
+  <rect x="0" y="0" width="600" height="40" fill="#12061A" opacity="0.55"/>
+  <rect x="0" y="40" width="600" height="2" fill="#62F5D2" opacity="0.35"/>
+  <g id="hud-lives">
+    <use href="#icon-life" transform="translate(28 21)"/>
+    <use href="#icon-life" transform="translate(58 21)"/>
+    <use href="#icon-life" transform="translate(88 21)"/>
+  </g>
+  <text id="hud-score" x="300" y="28" text-anchor="middle" font-size="22" letter-spacing="1.2" stroke="#21092B" stroke-width="4" stroke-linejoin="round" paint-order="stroke"><tspan fill="#9BF0E2">SCORE</tspan> <tspan fill="#FFF4F8">004250</tspan></text>
+  <text id="hud-level" x="578" y="28" text-anchor="end" font-size="22" letter-spacing="1.2" stroke="#21092B" stroke-width="4" stroke-linejoin="round" paint-order="stroke"><tspan fill="#9BF0E2">LEVEL</tspan> <tspan fill="#FFD84A">3</tspan></text>
+  <g id="hud-upgrade">
+    <rect x="178" y="47" width="236" height="24" rx="12" fill="#12061A" fill-opacity="0.6" stroke="#62F5D2" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="198" cy="59" r="10" fill="#0F3A47" stroke="#62F5D2" stroke-width="1.5"/>
+    <use href="#sprite-shot" transform="translate(198 64) rotate(-30) translate(0 -8) scale(0.42)"/>
+    <use href="#sprite-shot" transform="translate(198 64) translate(0 -8) scale(0.42)"/>
+    <use href="#sprite-shot" transform="translate(198 64) rotate(30) translate(0 -8) scale(0.42)"/>
+    <text x="214" y="64" font-size="13" fill="#E9FFF9" textLength="96">SPREAD SHOT</text>
+    <text x="318" y="64" font-size="13" fill="#FFD84A" textLength="28">Lv 2</text>
+    <circle cx="364" cy="59" r="5.5" fill="#62F5D2" stroke="#21092B" stroke-width="2"/>
+    <circle cx="379" cy="59" r="5.5" fill="#62F5D2" stroke="#21092B" stroke-width="2"/>
+    <circle cx="394" cy="59" r="5.5" fill="#1A0A22" stroke="#62F5D2" stroke-opacity="0.6" stroke-width="1.5"/>
+  </g>
+</g>
+</svg>
