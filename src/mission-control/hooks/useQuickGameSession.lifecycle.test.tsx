@@ -40,7 +40,7 @@ const missionEndLines = () =>
 
 function openSnake() {
     act(() => { live.session?.handleQuickGameOpen(); });
-    act(() => { live.session?.setActiveGameType('snake'); });
+    act(() => { live.session?.pickGame('snake'); });
     expect(live.state?.snakeGameActive).toBe(true);
     expect(live.session?.gameShowing).toBe(true);
 }

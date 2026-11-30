@@ -413,6 +413,20 @@ const REGISTRY: Rule[] = [
         verifiedRedBy: "build one overlay's open in MissionControl.tsx from state.snakeGameActive again: 3 cases in game-under-mission-boundary.test.ts go red (all four and the selector gate proven); stop the effect in useQuickGameSession ending the session: 4 cases in useQuickGameSession.test.ts go red (both proven 2026-11-26); drop the endedByMissionRef early return: the StrictMode case goes red; drop its reset: the lifecycle file's second-mission case goes red (both proven 2026-11-29).",
     },
     {
+        rule: "Microbe Patrol costs its Quick Game goal plus 1 bank coin, paid at the game picker through PAY_GAME_PRICE: the price lives in store/gamePrice.ts, whose one decision the reducer, the log (bankLog.ts) and the hook's pickGame ask before the game opens; refused (no game session, shield broken, window shut, bank short) it takes nothing, writes no line, opens no game and the card is greyed out with the reason; a spend in LOCKED_WHILE_SHIELD_BROKEN; dispatched only by useQuickGameSession, never remote; not refunded when a mission ends the game or the app restarts",
+        source: 'CLAUDE.md → Conventions → A game\'s coin price',
+        status: 'guarded',
+        guard: [
+            'src/mission-control/store/__tests__/mcReducer.game-price.test.ts',
+            'src/mission-control/hooks/useQuickGameSession.price.test.tsx',
+            'src/mission-control/components/GameSelectorOverlay.test.tsx',
+            'src/mission-control/MissionControl.quickGames.test.tsx',
+            'src/__tests__/action-literal-boundary.test.ts',
+            'src/mission-control/hooks/useRemoteControl.allowlist.test.ts',
+        ],
+        verifiedRedBy: "all proven 2026-11-30, each restored, counted over the five price suites (59 cases). PAY_GAME_PRICE taken out of LOCKED_WHILE_SHIELD_BROKEN: 2 red (the lock-predicate case and the action-literal case naming missionStreak.ts missing); the payment itself stays refused because gamePriceRefusal also asks isEconomyLocked. bankLog.ts logging without gamePriceCharge: 8 red (6 refusal rows write a line, the reload case, the structural case). The reducer charging without gamePriceCharge: 8 red (6 refusal rows, the reload case, the structural case; the shield row stays green, refused first by the lock). The window check out of gamePriceRefusal: 4 red (3 reducer rows and the hook's window-shuts case). The session check out: 4 red (reducer and hook no-session and reload cases). pickGame opening without asking the decision: 5 red (empty bank, shield broken from the phone, window shut, no session, reload). No re-render after a refused tap: the window-shuts case alone red (the card stayed enabled). The refused card not disabled: 4 red (3 selector reasons and MissionControl's empty-bank case). Before the build, against a stub decision: 38 red across the new and changed suites.",
+    },
+    {
         rule: 'Every HH:MM time is parsed in store/hhmm.ts: one strict rule for an entered time, a separate parser for the derived endsAt, and a duration check in SET_SETTINGS and at load',
         source: 'CLAUDE.md → Conventions → HH:MM times',
         status: 'guarded',

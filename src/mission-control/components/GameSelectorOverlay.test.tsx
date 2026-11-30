@@ -14,6 +14,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { GameSelectorOverlay } from './GameSelectorOverlay';
 import { GAME_IDS, type GameId } from '../skills/types';
+import type { GamePriceRefusal } from '../store/gamePrice';
 
 const TITLES: Record<GameId, string> = {
     snake: 'Snake Game',
@@ -22,10 +23,10 @@ const TITLES: Record<GameId, string> = {
     invaders: 'Microbe Patrol',
 };
 
-function renderSelector() {
+function renderSelector(refusals: Partial<Record<GameId, GamePriceRefusal>> = {}) {
     const onSelect = vi.fn<(game: GameId) => void>();
     const onClose = vi.fn();
-    render(<GameSelectorOverlay onSelect={onSelect} onClose={onClose} />);
+    render(<GameSelectorOverlay onSelect={onSelect} onClose={onClose} refusals={refusals} />);
     return { onSelect, onClose };
 }
 
@@ -68,6 +69,48 @@ describe('GameSelectorOverlay', () => {
         for (const card of screen.getAllByTestId(/^game-card-/)) {
             expect(Number.parseFloat(card.style.height)).toBeGreaterThanOrEqual(150);
         }
+    });
+
+    // ---- Microbe Patrol's price (owner, 2026-11-30): its goal plus 1 bank coin ----
+
+    it('shows Microbe Patrol’s extra coin on its card, and no price on the other three', () => {
+        renderSelector();
+        expect(screen.getByTestId('game-price-invaders')).toHaveTextContent('+1 🪙');
+        expect(screen.getByTestId('game-card-invaders')).toContainElement(screen.getByTestId('game-price-invaders'));
+        for (const id of GAME_IDS.filter(g => g !== 'invaders')) {
+            expect(screen.queryByTestId(`game-price-${id}`)).not.toBeInTheDocument();
+        }
+    });
+
+    it('an enabled card names no reason', () => {
+        renderSelector();
+        expect(screen.getByTestId('game-card-invaders')).toBeEnabled();
+        expect(screen.queryByTestId('game-refusal-invaders')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['bank-short', 'Not enough coins in the bank'],
+        ['locked', '🔒 Bank locked'],
+        ['window-closed', 'Game time is over'],
+    ] as const)('when the payment is refused (%s), the card is disabled and says why: “%s”', (refusal, text) => {
+        const { onSelect } = renderSelector({ invaders: refusal });
+        const card = screen.getByTestId('game-card-invaders');
+        expect(card).toBeDisabled();
+        expect(screen.getByTestId('game-refusal-invaders')).toHaveTextContent(text);
+        expect(card).toContainElement(screen.getByTestId('game-refusal-invaders'));
+        fireEvent.click(card);
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('the other three stay as they are while Microbe Patrol is refused', () => {
+        const { onSelect } = renderSelector({ invaders: 'bank-short' });
+        const others = GAME_IDS.filter(g => g !== 'invaders');
+        for (const id of others) {
+            expect(screen.getByTestId(`game-card-${id}`)).toBeEnabled();
+            expect(screen.queryByTestId(`game-refusal-${id}`)).not.toBeInTheDocument();
+            fireEvent.click(screen.getByTestId(`game-card-${id}`));
+        }
+        expect(onSelect.mock.calls.map(([game]) => game)).toEqual(others);
     });
 
     it('the ✕ closes the selector without picking a game', () => {

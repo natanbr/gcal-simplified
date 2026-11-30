@@ -1,7 +1,8 @@
 // ============================================================
 // Mission Control — Activity Log: the bank and goal (case) lines
 // Bank tokens added and removed by hand, a goal picked, tokens put on,
-// moved between and taken off goals, and a goal spent on its reward.
+// moved between and taken off goals, a goal spent on its reward, and a
+// game's coins paid at the game picker.
 // (Game-token lines and a responsibility's Claim are in activityLog.ts.)
 // Called by createLogEntry after its shared refusals (unlogged, shield
 // lock, stale mission), with the id, instant and lazy balance snapshot
@@ -13,11 +14,12 @@ import type { MCState, MCAction, ActivityLogEntry } from '../types';
 import type { LogEnvelope } from './logEnvelope';
 import { isQuickGameWindowOpen } from './gameWindow';
 import { REWARD_MAP, canSelectReward } from '../rewardCatalogue';
+import { gamePriceCharge, gamePriceLogName } from './gamePrice';
 
 /** The one list of what this file logs: createLogEntry routes by it, and bankLogEntry's switch must cover it. */
 const BANK_ACTIONS = [
     'ADD_TOKEN', 'ADD_TOKENS', 'REMOVE_TOKEN', 'SELECT_CASE', 'DEPOSIT_TO_CASE',
-    'MOVE_TOKEN', 'VACUUM_TO_CASE', 'REFUND_CASE', 'CONSUME_CASE',
+    'MOVE_TOKEN', 'VACUUM_TO_CASE', 'REFUND_CASE', 'CONSUME_CASE', 'PAY_GAME_PRICE',
 ] as const satisfies ReadonlyArray<MCAction['type']>;
 
 export type BankAction = Extract<MCAction, { type: (typeof BANK_ACTIONS)[number] }>;
@@ -107,6 +109,14 @@ export function bankLogEntry(action: BankAction, state: MCState, { id, now, snap
             // never moved.
             if (target.reward === 'quick-game' && !isQuickGameWindowOpen(state, now)) return null;
             return { id, timestamp: now, icon: '🎁', message: `Used: ${rewardLabel(target.reward)}`, delta: -target.tokenCount, type: 'reward', colorKey: 'system', ...snap() };
+        }
+        case 'PAY_GAME_PRICE': {
+            // The reducer's own decision: a refused payment (no session, shield
+            // broken, window shut, bank short) or a free game writes no line.
+            const coins = gamePriceCharge(state, action);
+            if (coins === null) return null;
+            const label = `${coins} ${coins === 1 ? 'coin' : 'coins'} paid for **${gamePriceLogName(action.game)}**`;
+            return { id, timestamp: now, icon: '🪙', message: label, delta: -coins, type: 'reward', colorKey: 'bank', ...snap() };
         }
     }
 }

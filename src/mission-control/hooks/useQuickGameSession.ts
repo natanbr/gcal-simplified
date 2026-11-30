@@ -1,15 +1,17 @@
 // ============================================================
 // Mission Control — Quick Game Session
 // Owns the lifecycle of one paid game session: which game is
-// showing, the start/end log entries, and the START/END_GAME
-// dispatches. Extracted from MissionControl.tsx.
+// showing, the start/end log entries, the START/END_GAME
+// dispatches, and a priced game's coins (PAY_GAME_PRICE) when the
+// child picks it. Extracted from MissionControl.tsx.
 // ⚠️  Internal to src/mission-control/ only.
 // ============================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useMCDispatch, useMCStore } from '../store/useMCStore';
 import { isEconomyLocked } from '../store/missionStreak';
 import { isQuickGameWindowOpen } from '../store/gameWindow';
+import { gameCoinPrice, gamePriceRefusal, gamePriceRefusals } from '../store/gamePrice';
 import type { GameId } from '../skills/types';
 
 /** "3m 12s", or "5s" under a minute. */
@@ -69,6 +71,32 @@ export function useQuickGameSession() {
                 source: 'local',
             },
         });
+    }, [dispatch, state]);
+
+    /**
+     * What the picker greys out, and why (store/gamePrice.ts), judged at this render.
+     * A tap the clock refused (the window shut while the picker was up) changes
+     * nothing in the store, so it asks for a render: the card then says why.
+     */
+    const [, rejudgeAfterRefusal] = useReducer((n: number) => n + 1, 0);
+    const priceRefusals = gamePriceRefusals(state, new Date().toISOString());
+
+    /**
+     * The child picked a game in the picker. A priced game (Microbe Patrol: one
+     * coin, owner 2026-11-30) is paid first, after asking the reducer's own
+     * decision: when it is refused nothing is dispatched and the game does not
+     * open. The coin is not refunded when the game ends (owner decision 2026-11-27).
+     */
+    const pickGame = useCallback((game: GameId) => {
+        if (gameCoinPrice(game) > 0) {
+            const at = new Date().toISOString();
+            if (gamePriceRefusal(state, game, at) !== null) {
+                rejudgeAfterRefusal();
+                return;
+            }
+            dispatch({ type: 'PAY_GAME_PRICE', game, origin: 'local', timestamp: at });
+        }
+        setActiveGameType(game);
     }, [dispatch, state]);
 
     const handleQuickGameClose = useCallback((score: number) => {
@@ -134,7 +162,7 @@ export function useQuickGameSession() {
     const dismissMissionEndedGame = useCallback(() => setMissionEndedGame(false), []);
 
     return {
-        activeGameType, setActiveGameType, handleQuickGameOpen, handleQuickGameClose,
+        activeGameType, pickGame, priceRefusals, handleQuickGameOpen, handleQuickGameClose,
         gameShowing, missionEndedGame, dismissMissionEndedGame,
     };
 }

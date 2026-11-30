@@ -1,10 +1,21 @@
 import { motion } from 'framer-motion';
 import { GAME_IDS, type GameId } from '../skills/types';
+import { gameCoinPrice, type GamePriceRefusal } from '../store/gamePrice';
 
 interface GameSelectorOverlayProps {
     onSelect: (game: GameId) => void;
     onClose: () => void;
+    /** Why a priced game cannot be paid for now (store/gamePrice.ts); its card is greyed out and says so. */
+    refusals: Partial<Record<GameId, GamePriceRefusal>>;
 }
+
+/** What a refused card says: short enough for a child to read at a glance. */
+const REFUSAL_TEXT: Record<GamePriceRefusal, string> = {
+    'bank-short': 'Not enough coins in the bank',
+    locked: '🔒 Bank locked',
+    'window-closed': 'Game time is over',
+    'no-session': 'Not available now',
+};
 
 interface GameCard {
     emoji: string;
@@ -58,7 +69,7 @@ const GAME_CARDS: Record<GameId, GameCard> = {
     },
 };
 
-export function GameSelectorOverlay({ onSelect, onClose }: GameSelectorOverlayProps) {
+export function GameSelectorOverlay({ onSelect, onClose, refusals }: GameSelectorOverlayProps) {
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -114,30 +125,59 @@ export function GameSelectorOverlay({ onSelect, onClose }: GameSelectorOverlayPr
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 18, width: '100%' }}>
                     {GAME_IDS.map(id => {
                         const card = GAME_CARDS[id];
+                        const coins = gameCoinPrice(id);
+                        const refusal = refusals[id];
                         return (
                             <motion.button
                                 key={id}
                                 data-testid={`game-card-${id}`}
-                                whileHover={{ scale: 1.04, border: card.hoverBorder }}
-                                whileTap={{ scale: 0.98 }}
+                                disabled={refusal !== undefined}
+                                whileHover={refusal ? undefined : { scale: 1.04, border: card.hoverBorder }}
+                                whileTap={refusal ? undefined : { scale: 0.98 }}
                                 onClick={() => onSelect(id)}
                                 style={{
+                                    position: 'relative',
                                     height: 180, borderRadius: 20,
                                     background: card.background,
                                     border: card.border,
-                                    padding: 20, cursor: 'pointer', display: 'flex',
+                                    padding: 20, cursor: refusal ? 'not-allowed' : 'pointer', display: 'flex',
                                     flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                                    gap: 12, textAlign: 'center', transition: 'border-color 0.2s'
+                                    gap: 12, textAlign: 'center', transition: 'border-color 0.2s',
+                                    opacity: refusal ? 0.5 : 1,
                                 }}
                             >
+                                {coins > 0 && (
+                                    // Paid on top of the game token the goal already took (owner, 2026-11-30).
+                                    <span
+                                        data-testid={`game-price-${id}`}
+                                        title={`Costs ${coins} ${coins === 1 ? 'coin' : 'coins'} from your bank too`}
+                                        style={{
+                                            position: 'absolute', top: 10, right: 10,
+                                            padding: '3px 10px', borderRadius: 999,
+                                            background: 'linear-gradient(180deg, var(--mc-coin-gold-light), var(--mc-coin-gold-mid))',
+                                            border: '1.5px solid var(--mc-coin-gold-dark)',
+                                            color: 'var(--mc-text)', fontSize: 14, fontWeight: 900,
+                                            fontFamily: "'Nunito', sans-serif",
+                                        }}
+                                    >
+                                        +{coins} 🪙
+                                    </span>
+                                )}
                                 <span style={{ fontSize: 48 }}>{card.emoji}</span>
                                 <div>
                                     <div style={{ fontSize: 16, fontWeight: 900, color: card.titleColor, fontFamily: "'Nunito', sans-serif" }}>
                                         {card.title}
                                     </div>
-                                    <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.3 }}>
-                                        {card.blurb}
-                                    </p>
+                                    {refusal ? (
+                                        // Instead of the pitch: a refused payment writes no log line, so the card says why.
+                                        <p data-testid={`game-refusal-${id}`} style={{ fontSize: 13, fontWeight: 800, color: 'var(--mc-amber)', margin: '4px 0 0', lineHeight: 1.3 }}>
+                                            {REFUSAL_TEXT[refusal]}
+                                        </p>
+                                    ) : (
+                                        <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.3 }}>
+                                            {card.blurb}
+                                        </p>
+                                    )}
                                 </div>
                             </motion.button>
                         );

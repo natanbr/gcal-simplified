@@ -96,7 +96,7 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
   (hydration sanitizes once at load; that is the one other write). Guarded structurally by
   `src/mission-control/__tests__/streak-writer-boundary.test.ts`, because a NEW reducer case that
   assigns the field is by definition not covered by any existing behavioural test. Frozen: spending
-  (deposit, move, vacuum, select a goal, redeem, `START_GAME`) AND the child's own earning — the
+  (deposit, move, vacuum, select a goal, redeem, `START_GAME`, `PAY_GAME_PRICE`) AND the child's own earning — the
   activity `+1`, the responsibility claim, and the mood gauge's automatic accrual (the gauge is frozen by skipping `applyBehaviorSync`
   in the reducer, which also leaves the anchor stale so unlocking cannot back-fill days of
   progress at once). What must NEVER be added to the locked set is the way out and the adult's
@@ -204,6 +204,15 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
   overlay's `open` and the picker are built from the hook's derived `gameShowing`, never the raw
   `snakeGameActive`; a new game copies that line (`game-under-mission-boundary.test.ts`). The end
   writes one hand-built line, `source: 'system'`, with no score and no refund.
+- **A game's coin price**: Microbe Patrol costs its Quick Game goal **plus 1 bank coin** (owner,
+  2026-11-30), paid when the child picks it in the picker, through `PAY_GAME_PRICE`. The price lives
+  in `store/gamePrice.ts`, never on the action, and one decision there is asked by the reducer, the
+  log (`bankLog.ts`, a derived line: `source` from the action's `origin: 'local'`) and the hook's
+  `pickGame` *before* the game opens: refused (no session, shield broken, window shut, bank short)
+  it takes nothing, writes no line and opens nothing, and the card is greyed out and says why. It is
+  a spend, so it sits in `LOCKED_WHILE_SHIELD_BROKEN`. Only `useQuickGameSession` dispatches it
+  (`action-literal-boundary.test.ts`); it is not remote-allowed; the coin is not refunded when a
+  mission ends the game or the app restarts. Guarded by `mcReducer.game-price.test.ts`.
 - **HH:MM times**: `store/hhmm.ts` is the only place a time is parsed. An entered time (mission
   start, task lock) has one rule, `hhmmToMins` — strict `HH:MM`, 00:00–23:59, `null` otherwise —
   and every reader fails closed on `null` (a cleared time used to get past the others only

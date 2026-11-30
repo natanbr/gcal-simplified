@@ -53,6 +53,11 @@ const FORBIDDEN: Array<{ type: string; why: string; payload?: Record<string, unk
     { type: 'ADD_LOG', why: 'would let the remote forge activity-log entries' },
     { type: 'SET_SETTINGS', why: 'no remote button exists; could move mission times' },
     { type: 'START_GAME', why: 'strands snakeGameActive when no overlay is mounted to close it' },
+    {
+        type: 'PAY_GAME_PRICE',
+        payload: { game: 'invaders' },
+        why: 'the child’s own payment at the game picker; the phone has no button for it, and a remote one would take a coin for a game nobody picked',
+    },
     { type: 'CLEAR_CHEAT_FLAG', why: 'would let the remote silently dismiss a cheat alert' },
     { type: 'RECORD_QUIZ_ANSWER', why: 'would let a tampered remote pump the invisible reading level and forge practice stats' },
     { type: 'SET_SCHOOL_CALENDAR', why: 'only this machine reads the family calendar; a forged one would add or drop the school-bag task' },

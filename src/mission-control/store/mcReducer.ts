@@ -24,6 +24,7 @@ import { gameTokenRoom, moveGauge, settleGameTokenCap } from './moodGauge';
 import { applyQuizAnswer, makeLevelChangeLog } from './skillProgress';
 import { applyMissionRoutineComplete, applyMissionTimeout, applyStreakChange, isEconomyLocked, isRefusedByShieldLock, sanitizeMissedStreak } from './missionStreak';
 import { isQuickGameWindowOpen } from './gameWindow';
+import { gamePriceCharge } from './gamePrice';
 import { deriveMissionWindow, withoutInvalidMissionTimes } from './hhmm';
 import { freshAttempt } from './missionAttempt';
 import { startedOccurrenceDate } from './occurrenceDay';
@@ -624,6 +625,11 @@ function _mcReducer(state: MCState, action: MCAction): MCState {
                 ...state,
                 snakeGameActive: true
             };
+
+        case 'PAY_GAME_PRICE': { // Microbe Patrol's coin on top of its goal: one decision with bankLog.ts (gamePrice.ts)
+            const coins = gamePriceCharge(state, action);
+            return coins === null ? state : { ...state, bankCount: state.bankCount - coins };
+        }
 
         case 'END_GAME':
             return {

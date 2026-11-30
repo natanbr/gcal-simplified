@@ -109,6 +109,22 @@ describe('action literal boundaries', () => {
         ]);
     });
 
+    it('PAY_GAME_PRICE is dispatched only by the game picker, is frozen by the shield lock and logged through the bank lines', () => {
+        // Microbe Patrol's coin (owner, 2026-11-30). The child pays it at the picker,
+        // after its goal: a second way in (a remote button, a timer) would take a
+        // coin for a game nobody picked. missionStreak.ts naming it is its place in
+        // LOCKED_WHILE_SHIELD_BROKEN (the only list of action types in that file),
+        // bankLog.ts its line, gamePrice.ts the decision the reducer and the log ask.
+        expect(filesNaming('PAY_GAME_PRICE')).toEqual([
+            `${MC}hooks/useQuickGameSession.ts`, // the one dispatcher: pickGame
+            `${MC}store/bankLog.ts`, // its line, in BANK_ACTIONS
+            `${MC}store/gamePrice.ts`, // the decision (its action's type)
+            `${MC}store/mcReducer.ts`, // the case
+            `${MC}store/missionStreak.ts`, // LOCKED_WHILE_SHIELD_BROKEN: a spend
+            `${MC}types.ts`, // the union member
+        ]);
+    });
+
     it('SET_ACTIVE_MISSION reaches the store only through the scheduler or phone, with no desktop start gesture', () => {
         expect(filesNaming('SET_ACTIVE_MISSION')).toEqual([
             `${MC}hooks/schedulerTestKit.ts`, // test-only scheduler harness
