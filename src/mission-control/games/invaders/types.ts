@@ -146,12 +146,8 @@ export interface Bomb {
     vy: number;
 }
 
-export interface Pickup {
-    active: boolean;
-    x: number;
-    y: number;
-    capsule: CapsuleKind;
-}
+/** A falling capsule. `carried`: it came over from the level before (WorldCarry), so its miss arms no spare (6.7). */
+export interface Pickup { active: boolean; x: number; y: number; capsule: CapsuleKind; carried: boolean }
 
 /** A laser beam: a strip from the ship's nose to the top of the field, tilted by `slope`. */
 export interface Beam {

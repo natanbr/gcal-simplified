@@ -185,8 +185,8 @@ export function populatedWorld(): World {
             { active: false, kind: 'toxin', x: 0, y: 0, vx: 0, vy: 0 },
         ],
         pickups: [
-            { active: true, capsule: 'laser', x: 95, y: 520 },
-            { active: false, capsule: 'split', x: 0, y: 0 },
+            { active: true, capsule: 'laser', x: 95, y: 520, carried: false },
+            { active: false, capsule: 'split', x: 0, y: 0, carried: false },
         ],
         beams: [
             { active: true, x: 270, slope: 0, ttl: 4, width: 10, damage: 1 },

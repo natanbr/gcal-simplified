@@ -181,8 +181,8 @@ describe('createWorld — level transition (lifecycle)', () => {
 
     // Each holds what 3 right gives with the new world's loadout (v4, 6.5): the BASE cannon, a star's too.
     it('carries the capsules still falling into its own pool; a free slot or nonsense is not carried', () => {
-        const falling = { active: true, capsule: 'cannon', x: 120, y: 300 } as const;
-        const star = { active: true, capsule: 'star', x: 220, y: 100 } as const;
+        const falling = { active: true, capsule: 'cannon', x: 120, y: 300, carried: false } as const; // marked carried in the copy
+        const star = { active: true, capsule: 'star', x: 220, y: 100, carried: false } as const;
         const carried = createWorld(2, 2, BASE, 3, 0, createRng(1), {
             pickups: [
                 { active: false, capsule: 'split', x: 50, y: 50 },
@@ -192,7 +192,10 @@ describe('createWorld — level transition (lifecycle)', () => {
             ],
         });
         expect(carried.pickups).toHaveLength(POOL_SIZES.pickups);
-        expect(carried.pickups.filter(p => p.active)).toEqual([falling, { ...star, capsule: 'cannon' }]);
+        expect(carried.pickups.filter(p => p.active)).toEqual([
+            { ...falling, carried: true }, { ...star, capsule: 'cannon', carried: true },
+        ]);
+        expect(carried.pickups.filter(p => !p.active).map(p => p.carried)).toEqual([false, false]);
         expect(carried.pickups.includes(falling)).toBe(false); // copied: the old world's slot is not shared
         const maxed = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
         const late = createWorld(2, 2, maxed, 3, 0, createRng(1), { pickups: [falling] });
@@ -200,7 +203,7 @@ describe('createWorld — level transition (lifecycle)', () => {
     });
 
     it('refuses a carried capsule of a kind the game does not have (an old save\'s "spread")', () => {
-        const old: Pickup = { active: true, capsule: 'cannon', x: 120, y: 300 };
+        const old: Pickup = { active: true, capsule: 'cannon', x: 120, y: 300, carried: false };
         Reflect.set(old, 'capsule', 'spread');
         const carried = createWorld(2, 2, BASE, 3, 0, createRng(1), { pickups: [old] });
         expect(carried.pickups.filter(p => p.active)).toEqual([]);
