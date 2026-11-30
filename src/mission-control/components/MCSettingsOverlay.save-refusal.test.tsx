@@ -82,7 +82,7 @@ describe('MCSettingsOverlay — a save into an open window for a mission that ha
         await clickSave();
 
         const hint = screen.getByTestId('mc-settings-save-refused');
-        expect(hint).toHaveTextContent('Evening window is already open and it has not run yet. Pick a time still ahead, or start it from the phone.');
+        expect(hint).toHaveTextContent('Evening window is already open and it has not run yet. Pick a time still ahead or a shorter duration, or start it from the phone.');
         expect(stored.settings?.eveningStartsAt, 'the store took the refused time').toBe('19:00');
         expect(screen.getByText('Settings'), 'the panel closed as if it saved').toBeInTheDocument();
     });
