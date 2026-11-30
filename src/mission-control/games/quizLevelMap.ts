@@ -15,6 +15,8 @@ import type { GameId } from '../skills/types';
 import { snakeQuizLevel, MAX_GAME_TIME_MS, MAX_QUIZ_LEVEL, QUIZ_LEVEL_STEP_MS } from './snake/types';
 import { deleteTierLevel, FRUIT_TYPES } from './fruits/types';
 import { altitudeLevel, ALTITUDE_LEVELS, ALTITUDE_TARGET } from './blocks/types';
+import { invadersQuizLevel, MATH_RUNG_START_LEVELS } from './invaders/quizLevel';
+import { LEVEL_CAP } from './invaders/config';
 
 /** One rung of a game's ramp: the first input that reaches `level`. */
 export interface LevelMapRow {
@@ -77,6 +79,9 @@ const BLOCKS_ALTITUDES = Array.from({ length: ALTITUDE_TARGET / 5 + 1 }, (_, i) 
 const altitudeLabel = (level: number): string =>
     ALTITUDE_LEVELS[level as keyof typeof ALTITUDE_LEVELS]?.label ?? '';
 
+/** Every game level up to the cap, where Microbe Patrol stops getting harder. */
+const INVADERS_LEVELS = Array.from({ length: LEVEL_CAP }, (_, i) => i + 1);
+
 export const GAME_LEVEL_MAPS: readonly GameLevelMap[] = [
     {
         gameId: 'snake',
@@ -112,6 +117,18 @@ export const GAME_LEVEL_MAPS: readonly GameLevelMap[] = [
             FRUIT_TIERS,
             deleteTierLevel,
             tier => `${FRUIT_TYPES[tier].emoji} ${FRUIT_TYPES[tier].name} (tier ${tier}) and up`,
+        ),
+    },
+    {
+        gameId: 'invaders',
+        title: '🦠 Microbe Patrol',
+        rule: `invadersQuizLevel(level) = the last rung whose start level ≤ level, starts [${MATH_RUNG_START_LEVELS.join(', ')}]; stage = mathLevel`,
+        source: 'games/invaders/quizLevel.ts → useInvadersGame.ts (both the upgrade and the continue quiz)',
+        input: `the game level, one up per formation cleared (it stops getting harder at L${LEVEL_CAP})`,
+        rows: transitions(
+            INVADERS_LEVELS,
+            level => invadersQuizLevel(level).mathLevel,
+            level => `from game level ${level}`,
         ),
     },
 ];

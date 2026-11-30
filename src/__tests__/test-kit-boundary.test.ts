@@ -27,6 +27,7 @@ const TEST_SUPPORT = [
     'src/components/calendarTestKit.ts',
     'src/mission-control/games/blocks/dragFixtures.ts',
     'src/mission-control/games/blocks/dragTestKit.ts',
+    'src/mission-control/games/invaders/balanceBotTestKit.ts',
     'src/mission-control/games/quiz/quizTestKit.ts',
     'src/mission-control/hooks/schedulerTestKit.ts',
     'src/mission-control/components/pairingTestKit.tsx',

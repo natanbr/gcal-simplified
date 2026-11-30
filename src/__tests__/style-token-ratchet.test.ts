@@ -74,7 +74,30 @@ const CANVAS_PALETTE_EXEMPT: Record<string, CanvasExemption> = {
         drawnBy: 'src/mission-control/games/snake/SnakeCanvas.tsx',
         why: '13 values: the COLORS map (snake, apple, grid, HUD text); the canvas is snake\'s only renderer.',
     },
+    // Microbe Patrol (invaders): sprite SVG sources, decoded as data: images and painted
+    // ONLY into the atlas canvas by atlas.ts (drawImage, then the flash tint's fillStyle).
+    'src/mission-control/games/invaders/render/spritesEnemies.ts': {
+        drawnBy: 'src/mission-control/games/invaders/render/atlas.ts',
+        why: '88 values: the fills and strokes of the six invader sprites (the mockup palette), rasterised into the atlas canvas once at load.',
+    },
+    'src/mission-control/games/invaders/render/spritesPlayer.ts': {
+        drawnBy: 'src/mission-control/games/invaders/render/atlas.ts',
+        why: '53 values: ship, flame, bolt, missile and life-icon sprites. The life icon may also become a HUD <img> data: URL (spriteDataUrl): an image source, never a style.',
+    },
+    'src/mission-control/games/invaders/render/spritesItems.ts': {
+        drawnBy: 'src/mission-control/games/invaders/render/atlas.ts',
+        why: '60 values: the toxin bomb, the drop, their fall streaks, the seven capsule badges, the carrier ring and the two bubbles, rasterised into the atlas canvas.',
+    },
+    'src/mission-control/games/invaders/render/spritesFx.ts': {
+        drawnBy: 'src/mission-control/games/invaders/render/atlas.ts',
+        why: '7 values: the pop starburst colours (gold, pearl, pink, mint, teal) and the flight cue red and ink outline (hook dot, wall chevron, safe-lane arrow), rasterised into the atlas canvas.',
+    },
+    'src/mission-control/games/invaders/render/palette.ts': {
+        drawnBy: 'src/mission-control/games/invaders/render/renderer.ts',
+        why: '12 values: PALETTE, assigned to ctx.fillStyle/strokeStyle per frame (renderer.ts letterbox, drawEnemies.ts health bars, drawEntities.ts beams, arcs, drawPaths.ts the hook danger strip and safe lane) and by atlas.ts for the hit-flash and ice tints.',
+    },
     // Self-drawing renderers — drawnBy is the file itself, so it is left implicit.
+    'src/mission-control/games/invaders/render/background.ts': { why: '9 values: the vessel gradient stops and the speck, cell, wall and flow colours its one-time paint assigns to ctx.fillStyle.' },
     'src/mission-control/games/quiz/Fireworks.tsx': { why: '10 values: the particle colour wheel, assigned straight to ctx.fillStyle per particle.' },
     'src/mission-control/games/snake/SnakeCanvas.tsx': { why: '5 values: literals inline in the waiting / game-over draw calls, not routed through COLORS.' },
     'src/mission-control/games/fruits/FruitMergeCanvas.tsx': { why: '4 values: literals inline in the game-over and delete-prompt draw calls.' },
@@ -92,7 +115,9 @@ const CANVAS_PAINT = /\.(?:fillStyle|strokeStyle|shadowColor)\s*=/;
 const RAW_HEX_BASELINE: Record<string, number> = {
     'src/components/PerformanceHud.tsx': 4,
     'src/mission-control/components/CelebrationOverlay.tsx': 9,
-    'src/mission-control/components/GameSelectorOverlay.tsx': 11,
+    // 11 → 9 on 2026-11-26: the cards became one GAME_CARDS map (Microbe Patrol added in
+    // --mc-* tokens), so the blurb colour is written once instead of three times.
+    'src/mission-control/components/GameSelectorOverlay.tsx': 9,
     'src/mission-control/components/GameTokenPanel.tsx': 9,
     'src/mission-control/components/GlobalBank.tsx': 20,
     'src/mission-control/components/GoalPedestal.tsx': 19,

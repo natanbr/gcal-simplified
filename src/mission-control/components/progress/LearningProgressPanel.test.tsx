@@ -67,4 +67,26 @@ describe('LearningProgressPanel', () => {
         render(<LearningProgressPanel />);
         expect(screen.queryByText('NEEDS WORK')).toBeNull();
     });
+
+    it('lists every game in "Where practice happens", Microbe Patrol included', () => {
+        const today = getLocalDateString();
+        mockProgress = {
+            ...createDefaultSkillProgress(),
+            days: {
+                ...createDefaultSkillProgress().days,
+                'math-add': [{
+                    date: today, attempts: 7, firstTry: 5, offAttempts: 0, offFirstTry: 0,
+                    byGame: { invaders: { a: 7, c: 5 } },
+                }],
+            },
+        };
+
+        render(<LearningProgressPanel />);
+
+        const row = (label: string) => screen.getByText(label).parentElement;
+        expect(row('🦠 microbes')?.textContent).toContain('7');
+        for (const label of ['🐍 snake', '🧱 blocks', '🍉 fruits']) {
+            expect(row(label)?.textContent).toContain('0');
+        }
+    });
 });

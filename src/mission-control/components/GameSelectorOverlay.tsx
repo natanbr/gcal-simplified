@@ -1,10 +1,62 @@
 import { motion } from 'framer-motion';
-import type { GameId } from '../skills/types';
+import { GAME_IDS, type GameId } from '../skills/types';
 
 interface GameSelectorOverlayProps {
     onSelect: (game: GameId) => void;
     onClose: () => void;
 }
+
+interface GameCard {
+    emoji: string;
+    title: string;
+    blurb: string;
+    titleColor: string;
+    background: string;
+    border: string;
+    /** Same shape as `border` with other numbers, so Framer can tween between them. */
+    hoverBorder: string;
+}
+
+/** One card per game: a game missing here is a compile error (Record over GameId). */
+const GAME_CARDS: Record<GameId, GameCard> = {
+    snake: {
+        emoji: '🐍',
+        title: 'Snake Game',
+        blurb: 'Guide the snake, eat healthy food, and dodge obstacles!',
+        titleColor: '#4ade80',
+        background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.05), rgba(22, 163, 74, 0.1))',
+        border: '2px solid rgba(34, 197, 94, 0.15)',
+        hoverBorder: '2px solid rgba(74, 222, 128, 0.4)',
+    },
+    blocks: {
+        emoji: '🚀',
+        title: 'Space Rescue',
+        blurb: 'Drag and drop space debris blocks to clear the rocket path!',
+        titleColor: '#38bdf8',
+        background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.05), rgba(2, 132, 199, 0.1))',
+        border: '2px solid rgba(56, 189, 248, 0.15)',
+        hoverBorder: '2px solid rgba(56, 189, 248, 0.4)',
+    },
+    fruits: {
+        emoji: '🍉',
+        title: 'Fruit Merge',
+        blurb: 'Drop & merge fruits to make the biggest watermelon!',
+        titleColor: '#4ade80',
+        background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.05), rgba(22, 163, 74, 0.1))',
+        border: '2px solid rgba(34, 197, 94, 0.15)',
+        hoverBorder: '2px solid rgba(74, 222, 128, 0.4)',
+    },
+    // Teal and violet, the colours of the game's own play field (mc.css tokens, no raw hex).
+    invaders: {
+        emoji: '🦠',
+        title: 'Microbe Patrol',
+        blurb: 'Fly left and right and zap the germs before they reach you!',
+        titleColor: 'var(--mc-mint)',
+        background: 'linear-gradient(135deg, color-mix(in srgb, var(--mc-chart-teal) 10%, transparent), color-mix(in srgb, var(--mc-chart-violet) 22%, transparent))',
+        border: '2px solid color-mix(in srgb, var(--mc-purple) 22%, transparent)',
+        hoverBorder: '2px solid color-mix(in srgb, var(--mc-purple) 55%, transparent)',
+    },
+};
 
 export function GameSelectorOverlay({ onSelect, onClose }: GameSelectorOverlayProps) {
     return (
@@ -58,81 +110,38 @@ export function GameSelectorOverlay({ onSelect, onClose }: GameSelectorOverlayPr
                     </p>
                 </div>
 
-                {/* Game Cards Grid */}
-                <div style={{ display: 'flex', gap: 18, width: '100%' }}>
-                    {/* Snake Game Card */}
-                    <motion.button
-                        whileHover={{ scale: 1.04, border: '2px solid rgba(74, 222, 128, 0.4)' }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => onSelect('snake')}
-                        style={{
-                            flex: 1, height: 180, borderRadius: 20,
-                            background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.05), rgba(22, 163, 74, 0.1))',
-                            border: '2px solid rgba(34, 197, 94, 0.15)',
-                            padding: 20, cursor: 'pointer', display: 'flex',
-                            flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                            gap: 12, textAlign: 'center', transition: 'border-color 0.2s'
-                        }}
-                    >
-                        <span style={{ fontSize: 48 }}>🐍</span>
-                        <div>
-                            <div style={{ fontSize: 16, fontWeight: 900, color: '#4ade80', fontFamily: "'Nunito', sans-serif" }}>
-                                Snake Game
-                            </div>
-                            <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.3 }}>
-                                Guide the snake, eat healthy food, and dodge obstacles!
-                            </p>
-                        </div>
-                    </motion.button>
-
-                    {/* Space Rescue Blocks Card */}
-                    <motion.button
-                        whileHover={{ scale: 1.04, border: '2px solid rgba(56, 189, 248, 0.4)' }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => onSelect('blocks')}
-                        style={{
-                            flex: 1, height: 180, borderRadius: 20,
-                            background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.05), rgba(2, 132, 199, 0.1))',
-                            border: '2px solid rgba(56, 189, 248, 0.15)',
-                            padding: 20, cursor: 'pointer', display: 'flex',
-                            flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                            gap: 12, textAlign: 'center', transition: 'border-color 0.2s'
-                        }}
-                    >
-                        <span style={{ fontSize: 48 }}>🚀</span>
-                        <div>
-                            <div style={{ fontSize: 16, fontWeight: 900, color: '#38bdf8', fontFamily: "'Nunito', sans-serif" }}>
-                                Space Rescue
-                            </div>
-                            <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.3 }}>
-                                Drag and drop space debris blocks to clear the rocket path!
-                            </p>
-                        </div>
-                    </motion.button>
-                    {/* Fruit Merge Card */}
-                    <motion.button
-                        whileHover={{ scale: 1.04, border: '2px solid rgba(74, 222, 128, 0.4)' }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => onSelect('fruits')}
-                        style={{
-                            flex: 1, height: 180, borderRadius: 20,
-                            background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.05), rgba(22, 163, 74, 0.1))',
-                            border: '2px solid rgba(34, 197, 94, 0.15)',
-                            padding: 20, cursor: 'pointer', display: 'flex',
-                            flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                            gap: 12, textAlign: 'center', transition: 'border-color 0.2s'
-                        }}
-                    >
-                        <span style={{ fontSize: 48 }}>🍉</span>
-                        <div>
-                            <div style={{ fontSize: 16, fontWeight: 900, color: '#4ade80', fontFamily: "'Nunito', sans-serif" }}>
-                                Fruit Merge
-                            </div>
-                            <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.3 }}>
-                                Drop & merge fruits to make the biggest watermelon!
-                            </p>
-                        </div>
-                    </motion.button>
+                {/* Game cards: 2x2, so four fit the 580 px panel at a finger-friendly size. */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 18, width: '100%' }}>
+                    {GAME_IDS.map(id => {
+                        const card = GAME_CARDS[id];
+                        return (
+                            <motion.button
+                                key={id}
+                                data-testid={`game-card-${id}`}
+                                whileHover={{ scale: 1.04, border: card.hoverBorder }}
+                                whileTap={{ scale: 0.98 }}
+                                onClick={() => onSelect(id)}
+                                style={{
+                                    height: 180, borderRadius: 20,
+                                    background: card.background,
+                                    border: card.border,
+                                    padding: 20, cursor: 'pointer', display: 'flex',
+                                    flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                                    gap: 12, textAlign: 'center', transition: 'border-color 0.2s'
+                                }}
+                            >
+                                <span style={{ fontSize: 48 }}>{card.emoji}</span>
+                                <div>
+                                    <div style={{ fontSize: 16, fontWeight: 900, color: card.titleColor, fontFamily: "'Nunito', sans-serif" }}>
+                                        {card.title}
+                                    </div>
+                                    <p style={{ fontSize: 11, color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.3 }}>
+                                        {card.blurb}
+                                    </p>
+                                </div>
+                            </motion.button>
+                        );
+                    })}
                 </div>
             </motion.div>
         </motion.div>
