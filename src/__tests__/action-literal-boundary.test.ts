@@ -146,7 +146,7 @@ describe('action literal boundaries', () => {
     // is phone-only too, pinned by SET_ACTIVE_MISSION above.
     it('RESET_MISSION_WITH_TIMER reaches the store only from the remote: no desktop gesture sends a full Reset', () => {
         expect(filesNaming('RESET_MISSION_WITH_TIMER')).toEqual([
-            `${MC}hooks/useRemoteControl.ts`, // REMOTE_ALLOWED_ACTIONS (no phone build sends it yet; mc-remote PR 6, not yet merged, adds Restart session)
+            `${MC}hooks/useRemoteControl.ts`, // REMOTE_ALLOWED_ACTIONS (the phone's confirmed Restart session, mc-remote PR 6)
             `${MC}store/activityLog.ts`, // its log line
             `${MC}store/mcReducer.ts`, // the case, and the cream-task resync list
             `${MC}store/staleMissionAction.ts`, // refuses a Reset for a mission that is not running

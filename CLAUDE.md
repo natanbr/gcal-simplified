@@ -139,9 +139,8 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
   Nor `RESET_MISSION` / `RESET_MISSION_WITH_TIMER` (2026-10-07): a full Reset is a fresh attempt (`freshAttempt`
   clears `loggedTimeoutAt` while the charged miss stays), so the overlay's 2 s hold on "↺ Reset" let the child
   erase a miss and restart a timer that then never bound; no overlay control resets a mission now. The phone's
-  Stop and Reset reach the store through `REMOTE_ALLOWED_ACTIONS`; the phone's confirmed full Reset
-  ("Restart session") is coming with mc-remote PR 6 (not yet merged), so until then
-  `RESET_MISSION_WITH_TIMER` stays allowlisted with no sender (`useRemoteControl.drift.test.ts`).
+  Stop, Reset and confirmed full Reset ("Restart session", `RESET_MISSION_WITH_TIMER`, mc-remote PR 6,
+  merged 2026-11-30) reach the store through `REMOTE_ALLOWED_ACTIONS` (`useRemoteControl.drift.test.ts`).
   Manual `SET_ACTIVE_MISSION` starts belong to the phone too (2026-11-10): MC Settings has no Start button.
   The scheduler keeps its automatic starts; the phone may start another session after a failed, completed
   or stopped session on the same day, with the previous miss kept and only one mission running at a time.

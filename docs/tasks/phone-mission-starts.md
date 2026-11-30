@@ -45,12 +45,11 @@ manual restart path, not all access to scheduling settings.
 - Desktop (this change): the Settings Start buttons are removed, the structural
   guard pins every sender of SET_ACTIVE_MISSION, and phone starts keep working
   with the phone on mc-remote main.
-- Phone: [mc-remote #6](https://github.com/natanbr/mc-remote/pull/6) is **not yet
-  merged**. It adds the confirmed Restart session button, the repeat-start labels
-  and the disabled controls. Until it is merged the full Reset
-  (RESET_MISSION_WITH_TIMER) stays allowlisted with no sender, and
-  `useRemoteControl.drift.test.ts` is unchanged from main (mc-remote 7372b89).
-  Update the drift test's captured list in the same change that merges the phone.
+- Phone: [mc-remote #6](https://github.com/natanbr/mc-remote/pull/6) **merged
+  2026-11-30** (1ffaf6d, with review fix #7: session controls wait for the
+  desktop's answer). It adds the confirmed Restart session button, the
+  repeat-start labels and the disabled controls. `useRemoteControl.drift.test.ts`
+  is re-captured from 1ffaf6d and the full Reset's no-sender exemption is removed.
 
 ## Known gap (closed 2026-11-13)
 
@@ -82,7 +81,7 @@ same-day change of the start time starts nothing, because the scheduler reads
 
 Status: development and independent architecture, QA, security and UI review
 complete for the desktop change; the review follow-up of 2026-11-13 is in. No
-merge or production release. The phone change is mc-remote #6, not yet merged.
+merge or production release. The phone change is mc-remote #6, merged 2026-11-30.
 
 - Desktop: component and structural tests must fail with the old Start controls;
   remote lifecycle tests must prove repeat starts and overlap refusal, a relaunch
