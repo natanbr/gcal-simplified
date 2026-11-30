@@ -51,5 +51,5 @@ export function windowsASaveOpens(prev: MCState, next: MCState, nowMs: number): 
 export function refusedSaveHint(phases: readonly Phase[]): string {
     const both = phases.length > 1;
     const name = both ? 'Morning and evening windows are' : `${phases[0] === 'morning' ? 'Morning' : 'Evening'} window is`;
-    return `${name} already open and ${both ? 'they have' : 'it has'} not run yet. Pick a time still ahead, or start ${both ? 'them' : 'it'} from the phone.`;
+    return `${name} already open and ${both ? 'they have' : 'it has'} not run yet. Pick a time still ahead or a shorter duration, or start ${both ? 'them' : 'it'} from the phone.`;
 }

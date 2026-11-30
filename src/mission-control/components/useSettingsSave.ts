@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { useMCDispatch, useMCState } from '../store/useMCStore';
 import { refusedSettingsSave } from '../store/mcReducer';
 import { refusedSaveHint } from '../store/settingsSaveRefusal';
-import type { MCSettings } from '../types';
+import type { MCAction, MCSettings } from '../types';
 
 export function useSettingsSave(draft: MCSettings, onClose: () => void) {
     const state = useMCState();
@@ -19,12 +19,14 @@ export function useSettingsSave(draft: MCSettings, onClose: () => void) {
     const [refused, setRefused] = useState<{ draft: MCSettings; hint: string } | null>(null);
 
     const save = () => {
-        const phases = refusedSettingsSave(state, { type: 'SET_SETTINGS', settings: draft, timestamp: new Date().toISOString() });
+        // One action, one instant: the reducer judges the timestamp this check used.
+        const action: MCAction = { type: 'SET_SETTINGS', settings: draft, timestamp: new Date().toISOString() };
+        const phases = refusedSettingsSave(state, action);
         if (phases.length > 0) {
             setRefused({ draft, hint: refusedSaveHint(phases) });
             return;
         }
-        dispatch({ type: 'SET_SETTINGS', settings: draft });
+        dispatch(action);
         onClose();
     };
 
