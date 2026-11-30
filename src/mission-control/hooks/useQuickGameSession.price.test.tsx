@@ -153,6 +153,25 @@ describe('a refused payment opens nothing and the picker says why', () => {
         expect(live.session?.priceRefusals.invaders).toBe('window-closed');
     });
 
+    // Review of 0982653: pickGame judged the price on the last render's state, while the reducer and the log judge
+    // the state the payment applies to. Phone actions that land in the same batch as the tap, before a render,
+    // emptied the bank: the reducer refused the coin, no line was written, and the game opened anyway (free).
+    it('the phone empties the bank in the same batch as the tap, before a render: refused, no free game', async () => {
+        await mount();
+        openSession();
+
+        act(() => {
+            for (let i = 0; i < 3; i++) live.dispatch?.({ type: 'REMOVE_TOKEN', origin: 'remote', isRemote: true });
+            live.session?.pickGame('invaders');
+        });
+
+        expect(live.state?.bankCount).toBe(0);
+        expect(live.session?.activeGameType).toBeNull();
+        expect(live.session?.gameShowing).toBe(true);
+        expect(paidLines()).toEqual([]);
+        expect(live.session?.priceRefusals.invaders).toBe('bank-short');
+    });
+
     it('no game session open: nothing is paid and nothing opens', async () => {
         await mount();
         pick('invaders');
