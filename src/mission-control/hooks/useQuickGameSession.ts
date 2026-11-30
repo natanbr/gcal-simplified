@@ -12,6 +12,7 @@ import { useMCDispatch, useMCStore } from '../store/useMCStore';
 import { isEconomyLocked } from '../store/missionStreak';
 import { isQuickGameWindowOpen } from '../store/gameWindow';
 import { gameCoinPrice, gamePriceRefusal, gamePriceRefusals } from '../store/gamePrice';
+import { currentPending } from '../store/pendingState';
 import type { GameId } from '../skills/types';
 
 /** "3m 12s", or "5s" under a minute. */
@@ -23,7 +24,7 @@ function playedFor(durationMs: number): string {
 
 export function useQuickGameSession() {
     const dispatch = useMCDispatch();
-    const { state } = useMCStore();
+    const { state, pending } = useMCStore();
     const [activeGameType, setActiveGameType] = useState<GameId | null>(null);
     const gameStartRef = useRef<string | null>(null);
     const [missionEndedGame, setMissionEndedGame] = useState(false);
@@ -86,18 +87,22 @@ export function useQuickGameSession() {
      * coin, owner 2026-11-30) is paid first, after asking the reducer's own
      * decision: when it is refused nothing is dispatched and the game does not
      * open. The coin is not refunded when the game ends (owner decision 2026-11-27).
+     * Judged on the state the payment applies to (store/pendingState.ts), as the
+     * reducer and the log judge it: on the last render's state, phone actions
+     * dispatched since (the bank emptied) were missed and the game opened unpaid.
      */
     const pickGame = useCallback((game: GameId) => {
         if (gameCoinPrice(game) > 0) {
             const at = new Date().toISOString();
-            if (gamePriceRefusal(state, game, at) !== null) {
+            const judged = pending ? currentPending(pending.current) : state;
+            if (gamePriceRefusal(judged, game, at) !== null) {
                 rejudgeAfterRefusal();
                 return;
             }
             dispatch({ type: 'PAY_GAME_PRICE', game, origin: 'local', timestamp: at });
         }
         setActiveGameType(game);
-    }, [dispatch, state]);
+    }, [dispatch, state, pending]);
 
     const handleQuickGameClose = useCallback((score: number) => {
         const startedAt = gameStartRef.current;

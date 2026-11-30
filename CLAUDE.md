@@ -209,7 +209,10 @@ npm run release          # Build + key check + bump + rebuild + publish in one g
   in `store/gamePrice.ts`, never on the action, and one decision there is asked by the reducer, the
   log (`bankLog.ts`, a derived line: `source` from the action's `origin: 'local'`) and the hook's
   `pickGame` *before* the game opens: refused (no session, shield broken, window shut, bank short)
-  it takes nothing, writes no line and opens nothing, and the card is greyed out and says why. It is
+  it takes nothing, writes no line and opens nothing, and the card is greyed out and says why.
+  `pickGame` asks it of the state the payment applies to, the logging interceptor's pending state
+  (`currentPending`, `store/pendingState.ts`), never the last render's: a phone action in the same
+  batch as the tap (the bank emptied) was missed and the game opened unpaid (2026-11-30). It is
   a spend, so it sits in `LOCKED_WHILE_SHIELD_BROKEN`. Only `useQuickGameSession` dispatches it
   (`action-literal-boundary.test.ts`); it is not remote-allowed; the coin is not refunded when a
   mission ends the game or the app restarts. Guarded by `mcReducer.game-price.test.ts`.
