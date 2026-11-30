@@ -230,9 +230,7 @@ export const STAR_POINTS_4 = 1000;
 /** A capsule falls from where its carrier died at this speed; its x is kept PICKUP_HALF inside the walls. */
 export const PICKUP_SPEED = 2.2;
 export const PICKUP_HALF = 22;
-/** Relative odds of a capsule's weapon: not owned yet, owned (below max). A maxed weapon: never. */
-export const PICKUP_WEIGHT_UNOWNED = 3;
-export const PICKUP_WEIGHT_OWNED = 1;
+// v4: a capsule holds what 3 right gives (upgradePath.ts capsuleKindOf), never a roll: no weights.
 export const PICKUP_POINTS = 25;
 
 // ---- Flight paths (section 5; the shapes and their tables live in pathLibrary.ts) ----

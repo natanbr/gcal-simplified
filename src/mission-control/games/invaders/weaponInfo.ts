@@ -1,15 +1,16 @@
 // ============================================================
 // Microbe Patrol — what the child reads about each weapon
 // Display names, the tile text of every level (the v4 tracks of
-// review-brief-v2 6.2 and 7.2: the HUD, the pick screen) and the
-// result lines of the two quizzes (section 7). Words for ages 7-9:
-// no sums and no level numbers. Plain strings; no React, no DOM.
+// review-brief-v2 6.2 and 7.2: the HUD, the pick screen), the capsule
+// quiz's title and 4/4 line (6.5 option A) and the result lines of the
+// two quizzes (section 7). Words for ages 7-9: no sums and no level
+// numbers. Plain strings; no React, no DOM.
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
 // ============================================================
 
 import type { QuizRunEnd } from '../quiz/quizRun';
 import type { CapsuleKind, QuizResults, WeaponId, WeaponLevels } from './types';
-import { applyUpgrade, scoreStarQuiz, scoreUpgradeQuiz } from './upgradeRules';
+import { applyUpgrade, bonusChoices, scoreStarQuiz, scoreUpgradeQuiz } from './upgradeRules';
 
 export interface WeaponInfo {
     readonly name: string;
@@ -35,7 +36,7 @@ export function stepText(weapon: WeaponId, level: number): string {
 
 /** The level a weapon has after the rules repair it (0 = not owned; the cannon at least 1). */
 export function ownedLevel(owned: Readonly<WeaponLevels>, weapon: WeaponId): number {
-    return applyUpgrade(owned, weapon, { kind: 'none' })[weapon];
+    return applyUpgrade(owned, { kind: 'none' })[weapon];
 }
 
 /** Rows 1 and 2: nothing earned. A first-question miss ends the quiz; otherwise it was 1-2 right. */
@@ -44,8 +45,9 @@ function missLine(results: QuizResults): string {
 }
 
 /**
- * The capsule quiz's result line, one per row of the outcome table, from the same rules the game
- * applies. `owned` is the loadout before the quiz; `level` is the game level (a star's points).
+ * The capsule quiz's result line, from the same rules the game applies. `capsule` tells a star from a
+ * weapon (its weapon is the loadout's 3-right step, as the rules find it); `owned` is the loadout before
+ * the quiz; `level` is the game level (a star's points).
  */
 export function upgradeResultLine(
     results: QuizResults, capsule: CapsuleKind, owned: Readonly<WeaponLevels>, level: number,
@@ -54,24 +56,32 @@ export function upgradeResultLine(
         const star = scoreStarQuiz(results, level);
         return star.kind === 'star' ? `Star power! +${star.points} points!` : missLine(results);
     }
-    const outcome = scoreUpgradeQuiz(results, capsule, owned);
-    if (outcome.kind === 'none') return missLine(results);
-    const name = WEAPON_INFO[capsule].name;
+    const outcome = scoreUpgradeQuiz(results, owned);
+    if (outcome.kind !== 'plus1' && outcome.kind !== 'plus1-pick') return missLine(results);
+    const weapon = outcome.weapon;
+    const name = WEAPON_INFO[weapon].name;
     if (outcome.kind === 'plus1-pick') return `All 4 right! ${name} +1, and pick one more!`;
-    const before = ownedLevel(owned, capsule);
-    const after = applyUpgrade(owned, capsule, outcome)[capsule];
-    if (before === 0) return `${name} joins your ship!`;
-    // Row 5 (a weapon at its max, which a capsule never holds): the table has no line for it.
-    return after > before ? `${name} +1: ${stepText(capsule, after)}!` : `${name} is at full power!`;
+    if (ownedLevel(owned, weapon) === 0) return `${name} joins your ship!`;
+    return `${name} +1: ${stepText(weapon, applyUpgrade(owned, outcome)[weapon])}!`;
 }
 
 /**
- * The capsule quiz's title. It must fit one line of the quiz card (weaponInfo.test.ts holds the measured
- * budget): the design's star line, "Star capsule: answer for bonus points!", took two and pushed the card
- * past a 1280 x 720 screen's game area.
+ * The capsule quiz's title: what 3 right gives (the capsule's icon, option A). It must fit one line of the
+ * quiz card (weaponInfo.test.ts holds the measured budget): a second line pushes the card past a 1280 x 720
+ * screen's game area, so the 4/4 bonus has a line of its own (upgradeBonusLine).
  */
 export function upgradeQuizTitle(capsule: CapsuleKind): string {
-    return capsule === 'star' ? '⭐ Star capsule: bonus points!' : `🧪 Power-up: ${WEAPON_INFO[capsule].name}`;
+    return capsule === 'star' ? '⭐ Star capsule: bonus points!' : `🧪 Power-up: ${WEAPON_INFO[capsule].name} +1`;
+}
+
+/**
+ * What 4 right adds on top of the +1, named for the child: the path's next 1-2 cards (upgradeRules.bonusChoices).
+ * Undefined when no card is left (4 right is then the +1 alone). One line of the card (weaponInfo.test.ts).
+ */
+export function upgradeBonusLine(owned: Readonly<WeaponLevels>): string | undefined {
+    const names = bonusChoices(owned).map(id => WEAPON_INFO[id].name);
+    if (names.length === 0) return undefined;
+    return names.length === 1 ? `All 4 right: ${names[0]} too!` : `All 4 right: ${names[0]} or ${names[1]}!`;
 }
 
 /** The continue quiz's title. */

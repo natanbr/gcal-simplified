@@ -11,6 +11,7 @@ import {
     START_LIVES, STEP_MS, WEAPON_IDS, type CapsuleKind, type Rng, type WeaponId, type WeaponLevels, type World,
 } from './types';
 import { createWorld, type WorldCarry } from './sim/world';
+import { refreshCapsules } from './sim/drops';
 import { firepower } from './firepower';
 import { planRung } from './levelPlan';
 
@@ -43,7 +44,7 @@ export const RESUME_GRACE_FRAMES = 60;
  *   waiting        the start screen (a fresh world drawn behind it)
  *   playing        the loop runs
  *   upgrade-quiz   a capsule was caught: the 4-question quiz for `capsule` (a weapon, or the star)
- *   upgrade-pick   4 of 4: `weapon` already has its +1; one more +1 on any of `choices`, or "No thanks"
+ *   upgrade-pick   4 of 4: `weapon` already has its +1; one more +1 on 1 of the 1-2 path cards in `choices`, or "No thanks"
  *   level-clear    the banner; then the next level
  *   continue-offer the last life is gone: "Another round?" (`retry` after a failed quiz)
  *   continue-quiz  the continue quiz
@@ -114,9 +115,13 @@ export function resumePlay(world: World): void {
     grantGrace(world);
 }
 
-/** Writes `next` into the world's own weapons object (the sim keeps reading that one). */
+/**
+ * Writes `next` into the world's own weapons object (the sim keeps reading that one), and turns every
+ * capsule still falling into what 3 right gives now (6.5): a quiz may max the cannon or take the path head.
+ */
 export function setWeapons(world: World, next: Readonly<WeaponLevels>): void {
     for (const id of WEAPON_IDS) world.weapons[id] = next[id];
+    refreshCapsules(world);
 }
 
 export interface InvadersHud {

@@ -1,6 +1,7 @@
-// QuizBatchOverlay's two caller knobs for a young reader: a hint under the
-// title on the first question, and a longer reveal when a miss ends the run
-// (the child reads the right answer before the result line replaces it).
+// QuizBatchOverlay's caller knobs for a young reader: a hint under the title
+// on the first question, a run hint on the same line after it (from the
+// answers so far), and a longer reveal when a miss ends the run (the child
+// reads the right answer before the result line replaces it).
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,6 +65,41 @@ describe('QuizBatchOverlay — hint and end reveal', () => {
     it('no hint unless the caller gives one', () => {
         setup();
         expect(screen.queryByText(HINT)).toBeNull();
+    });
+
+    it('the run hint takes the hint\'s line after the first answer, from the answers so far, while the run goes on', () => {
+        const runHint = vi.fn((results: readonly boolean[]) => (results.every(Boolean) ? 'All 4 right: a bonus!' : undefined));
+        const quiz = setup({ hint: HINT, runHint });
+        expect(screen.getByText(HINT)).toBeDefined();
+        expect(screen.queryByText('All 4 right: a bonus!')).toBeNull();
+        quiz.right();
+        expect(screen.queryByText(HINT)).toBeNull();
+        expect(screen.getByText('All 4 right: a bonus!')).toBeDefined();
+        wait(RIGHT_DWELL);
+        expect(screen.getByText('All 4 right: a bonus!')).toBeDefined();
+        quiz.wrong(); // the bonus is out of reach: the caller's function says so
+        expect(screen.queryByText('All 4 right: a bonus!')).toBeNull();
+        expect(runHint).toHaveBeenLastCalledWith([true, false]);
+    });
+
+    it('no run hint once the run has ended: neither after a first miss nor on the result line', () => {
+        const runHint = () => 'Still going';
+        const stopped = setup({ runHint });
+        stopped.wrong();
+        expect(screen.queryByText('Still going')).toBeNull();
+        wait(REVEAL);
+        expect(screen.getByText('The result line')).toBeDefined();
+        expect(screen.queryByText('Still going')).toBeNull();
+    });
+
+    it('the run hint shows from the second question to the last answer, then the result line stands alone', () => {
+        const quiz = setup({ runHint: () => 'Still going' });
+        for (let q = 0; q < 3; q++) { quiz.right(); expect(screen.getByText('Still going')).toBeDefined(); wait(RIGHT_DWELL); }
+        quiz.right();
+        expect(screen.queryByText('Still going')).toBeNull();
+        wait(RIGHT_DWELL);
+        expect(screen.getByText('The result line')).toBeDefined();
+        expect(screen.queryByText('Still going')).toBeNull();
     });
 
     it(`a miss that ends the run keeps the answer up for endRevealMs, not ${REVEAL} ms`, () => {

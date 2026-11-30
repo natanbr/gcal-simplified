@@ -16,6 +16,7 @@ import { WEAPON_IDS, WORLD_W } from '../types';
 import { rungSpec } from '../levels';
 import { MAX_DROPS_PER_TICK, MAX_LIVES, POOL_SIZES, SHIP_Y, SPARE_DROPS_PER_LEVEL } from '../config';
 import { spawnWave } from './waves';
+import { refreshCapsules } from './drops';
 import { weaponLevel } from './weapons';
 
 export { resetShip } from './ship';
@@ -131,6 +132,7 @@ export function createWorld(
         bandBusy: false,
     };
     carryPickups(world.pickups, carry?.pickups);
+    refreshCapsules(world);
     spawnWave(world, rng);
     return world;
 }

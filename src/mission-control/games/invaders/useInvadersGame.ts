@@ -205,8 +205,9 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
         if (screenRef.current.phase === 'playing') setPaused(false);
     }, []);
 
-    // The outcome table: design-v2-weapons.md section 7. A star adds its points; a weapon gets its +1
-    // at once (closing on the pick screen keeps it), and a 4 of 4 then opens the pick screen.
+    // The v4 rule (review-brief-v2.md 6.1, upgradeRules.ts). A star adds its points; otherwise the loadout's
+    // 3-right step (the cannon, then the path head) gets its +1 at once (closing on the pick screen keeps it),
+    // and a 4 of 4 then opens the pick screen with the path's next 1-2 cards.
     const finishUpgradeQuiz = useCallback((results: readonly boolean[]) => {
         const current = screenRef.current;
         if (current.phase !== 'upgrade-quiz') return;
@@ -216,10 +217,10 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
             const star = scoreStarQuiz(results, world.level);
             if (star.kind === 'star') world.score += star.points;
         } else {
-            const outcome = scoreUpgradeQuiz(results, capsule, world.weapons);
-            setWeapons(world, applyUpgrade(world.weapons, capsule, outcome));
+            const outcome = scoreUpgradeQuiz(results, world.weapons);
+            setWeapons(world, applyUpgrade(world.weapons, outcome));
             if (outcome.kind === 'plus1-pick') {
-                go({ phase: 'upgrade-pick', weapon: capsule, choices: outcome.choices });
+                go({ phase: 'upgrade-pick', weapon: outcome.weapon, choices: outcome.choices });
                 return;
             }
         }

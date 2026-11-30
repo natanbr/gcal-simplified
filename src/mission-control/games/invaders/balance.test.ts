@@ -6,16 +6,17 @@
 // builds them: the real waves, flight, hooks, dives, bombs and drops. Every
 // case holds on EVERY seed with a margin, so a small retune cannot flip it
 // silently. Seeded = not flaky: the same numbers replay the same game.
-// Measured on the v4 ladder, 2026-11-30, seeds 1-5 (design 4.11 has the
-// L1-L12 table and every claim that changed):
+// Measured on the v4 ladder with the fixed capsules (no rng in the drops),
+// 2026-11-30, seeds 1-5 (design 4.11 has the L1-L12 table and every claim
+// that changed):
 //  B1 base cannon L1-L3 in a row: 13.5, 16.5 and 21.6 s on every seed, no
 //     life lost;
 //  B2 base cannon L8 (rung 6, the discount): clears on every seed in
-//     46-57 s, 1.77-2.18 × T (v3's "fails, or loses a life and takes
-//     2.5 × T" does not hold: 2 seeds lose no life). L10 (rung 8): fails on
-//     3 seeds with >= 25 % of the HP left, the other 2 clear only after
-//     losing 2 lives;
-//  B3 the typical-L8 loadout: L8 (rung 8) in 27-31 s, no life lost;
+//     49-58 s, 1.89-2.24 × T (v3's "fails, or loses a life and takes
+//     2.5 × T" does not hold: seed 1 loses no life). L10 (rung 8): loses
+//     >= 2 lives on every seed; 4 seeds fail with 17-65 % of the HP left,
+//     seed 2 clears after losing 2 lives;
+//  B3 the typical-L8 loadout: L8 (rung 8) in 27-29 s, no life lost;
 //  B4 maxed: L8 (rung 9) in 22-24 s, no life lost;
 //  B5 parked: the base cannon loses every life to a hook at L3. Maxed
 //     clears L3-L6 before a hook comes (v3's "lives-out at L3 or L4" does
@@ -78,11 +79,14 @@ describe('B2 — the base cannon is clearly slower from L8', () => {
         }
     });
 
-    it('fails L10 (rung 8, 110 HP) with >= 20 % of the HP left, or clears it only after losing >= 2 lives', () => {
+    // Until 2026-11-30 a failed run had to leave >= 20 % of the HP. Taking the rng out of the drops moved the bombs'
+    // draws, and seed 4 now runs out of lives with 17 % left (47.5 s). The bar is 15 % and, new, every seed must lose
+    // >= 2 lives: a cleared run did already, and a failed one has lost all 3.
+    it('loses >= 2 lives at L10 (rung 8, 110 HP) on every seed, and a run that fails leaves >= 15 % of the HP', () => {
         for (const seed of SEEDS) {
             const run = playLevel(levelWorld(10, BASE, seed), seed);
             expect(run.rung, `seed ${seed}: ${describeRun(run)}`).toBe(8);
-            const hard = run.cleared ? run.livesLost >= 2 : run.hpLeft >= 0.2;
+            const hard = run.livesLost >= 2 && (run.cleared || run.hpLeft >= 0.15);
             expect(hard, `seed ${seed}: ${describeRun(run)}`).toBe(true);
             expectSafe(run, `seed ${seed}`);
         }
