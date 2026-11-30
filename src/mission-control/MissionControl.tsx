@@ -25,6 +25,7 @@ import { ShieldPanel } from './components/ShieldPanel';
 import { SnakeGameOverlay } from './games/snake/SnakeGameOverlay';
 import { BlocksGameOverlay } from './games/blocks/BlocksGameOverlay';
 import { FruitMergeGameOverlay } from './games/fruits/FruitMergeGameOverlay';
+import { InvadersGameOverlay } from './games/invaders';
 import { GameSelectorOverlay } from './components/GameSelectorOverlay';
 import { RemoteIndicator } from './components/RemoteIndicator';
 import { useMCDispatch, useMCState } from './store/useMCStore.tsx';
@@ -261,6 +262,7 @@ function MCLayout({ onBackToCalendar }: MCLayoutProps) {
       <SnakeGameOverlay open={gameShowing && activeGameType === 'snake'} onClose={handleQuickGameClose} engine={quizEngine} />
       <BlocksGameOverlay open={gameShowing && activeGameType === 'blocks'} onClose={handleQuickGameClose} engine={quizEngine} />
       <FruitMergeGameOverlay open={gameShowing && activeGameType === 'fruits'} onClose={handleQuickGameClose} engine={quizEngine} />
+      <InvadersGameOverlay open={gameShowing && activeGameType === 'invaders'} onClose={handleQuickGameClose} engine={quizEngine} />
 
       {/* A mission started under an open game: the hook already closed it; this says why. */}
       {missionEndedGame && <MissionStartingCard onDismiss={dismissMissionEndedGame} />}

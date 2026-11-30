@@ -7,6 +7,7 @@
 // ============================================================
 
 import {
+    GAME_IDS,
     READING_SKILL_IDS,
     MATH_SKILL_IDS,
     type GameId,
@@ -156,12 +157,14 @@ export function dailyVolume(progress: SkillProgress, today: string, days = 14): 
 
 // ---- Per-game totals ----
 
+/** Every game in GAME_IDS gets a total (0 when never played): the Record type
+ *  makes a new game a compile error here until it is listed. */
 export function perGameTotals(progress: SkillProgress): Record<GameId, number> {
-    const totals: Record<GameId, number> = { snake: 0, blocks: 0, fruits: 0 };
+    const totals: Record<GameId, number> = { snake: 0, blocks: 0, fruits: 0, invaders: 0 };
     for (const buckets of Object.values(progress.days)) {
         for (const bucket of buckets) {
-            for (const [game, counts] of Object.entries(bucket.byGame ?? {})) {
-                totals[game as GameId] += counts?.a ?? 0;
+            for (const game of GAME_IDS) {
+                totals[game] += bucket.byGame?.[game]?.a ?? 0;
             }
         }
     }

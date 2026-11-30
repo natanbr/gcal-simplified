@@ -95,7 +95,16 @@ describe('dailyVolume / perGameTotals / hardestWords', () => {
             'read-pic-word': [bucket('2026-08-20', 3, 2, { byGame: { snake: { a: 2, c: 1 }, blocks: { a: 1, c: 1 } } })],
             'math-mul': [bucket('2026-08-19', 2, 2, { byGame: { snake: { a: 2, c: 2 } } })],
         });
-        expect(perGameTotals(progress)).toEqual({ snake: 4, blocks: 1, fruits: 0 });
+        // Every game in GAME_IDS gets a total, 0 when it was never played.
+        expect(perGameTotals(progress)).toEqual({ snake: 4, blocks: 1, fruits: 0, invaders: 0 });
+    });
+
+    it('totals Microbe Patrol (invaders) answers like any other game', () => {
+        const progress = progressWith({
+            'math-add': [bucket('2026-11-25', 4, 3, { byGame: { invaders: { a: 4, c: 3 } } })],
+            'read-word-pic': [bucket('2026-11-26', 2, 2, { byGame: { invaders: { a: 2, c: 2 }, fruits: { a: 1, c: 0 } } })],
+        });
+        expect(perGameTotals(progress)).toEqual({ snake: 0, blocks: 0, fruits: 1, invaders: 6 });
     });
 
     it('ranks hardest words by miss count', () => {

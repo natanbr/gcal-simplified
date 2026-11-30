@@ -76,9 +76,13 @@ export function useQuizEngine(): QuizEngineApi {
      *   the whole anti-reroll boundary, because `beginSession` fires once per
      *   GAME session (`MissionControl`'s effect keys on `activeGameType`) — a
      *   cancel-and-reopen *within* one game never reaches it, which is the
-     *   loophole this slot exists to close. And since each game has exactly ONE
-     *   quiz surface, session scope buys surface scope for free: a pinned
-     *   question can only ever be re-served by the surface that pinned it.
+     *   loophole this slot exists to close. Session scope also stands in for
+     *   surface scope: a pinned question is re-served only by the surface that
+     *   pinned it. Every game but one has a single quiz surface; Microbe Patrol
+     *   has two (the upgrade quiz and the "another round" quiz), and neither can
+     *   be cancelled, so a question one of them served is answered there or the
+     *   child closes the whole game, which ends the session. A cancellable
+     *   second surface in one game would break this: give it its own scope.
      * - **No cross-game carry.** Tried in 708a68c, reverted. Backing out is free
      *   by design on the two opt-in surfaces (blocks unlock, fruits delete);
      *   snake's revive quiz has no ✕ and numeric questions retry until solved.

@@ -19,6 +19,7 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { GAME_LEVEL_MAPS } from '../../games/quizLevelMap';
+import { GAME_IDS } from '../../skills/types';
 import { LabSamplePanel } from './LabSamplePanel';
 import { QuizLab } from './QuizLab';
 import {
@@ -158,7 +159,8 @@ describe('QuizLab view', () => {
         // Asserted against the computed map, never against a hard-coded ramp:
         // snake's step was retuned from 120s to 45s while this was being built,
         // and a pinned "4:00" would have gone red for a legitimate change.
-        expect(GAME_LEVEL_MAPS).toHaveLength(3);
+        // One map per game, in GAME_IDS order: a new game without a map is red here.
+        expect(GAME_LEVEL_MAPS.map(map => map.gameId)).toEqual([...GAME_IDS]);
         for (const map of GAME_LEVEL_MAPS) {
             expect(screen.getByText(map.title)).toBeInTheDocument();
             expect(map.rows.length).toBeGreaterThan(1);

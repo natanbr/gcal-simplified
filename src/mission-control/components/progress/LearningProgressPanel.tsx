@@ -21,13 +21,21 @@ import {
     shiftDate,
     weeklyAccuracy,
 } from '../../skills/progressSelectors';
-import { GAME_IDS, READING_SKILL_IDS, type ReadingSkillId } from '../../skills/types';
+import { GAME_IDS, READING_SKILL_IDS, type GameId, type ReadingSkillId } from '../../skills/types';
 import { AccuracyChart, MomentumChart, SERIES_COLORS, VolumeChart } from './ProgressCharts';
 
 const SKILL_LABELS: Record<ReadingSkillId, string> = {
     'read-word-pic': 'word → picture',
     'read-pic-word': 'picture → word',
     'read-missing-letter': 'missing letter',
+};
+
+/** "Where practice happens" row labels; a new game is a compile error until it has one. */
+const GAME_LABELS: Record<GameId, string> = {
+    snake: '🐍 snake',
+    blocks: '🧱 blocks',
+    fruits: '🍉 fruits',
+    invaders: '🦠 microbes',
 };
 
 function Panel({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
@@ -206,10 +214,9 @@ export function LearningProgressPanel() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         {GAME_IDS.map(game => {
                             const max = Math.max(1, ...Object.values(games));
-                            const labels = { snake: '🐍 snake', blocks: '🧱 blocks', fruits: '🍉 fruits' };
                             return (
                                 <div key={game} style={{ display: 'grid', gridTemplateColumns: '76px 1fr 40px', alignItems: 'center', gap: 8 }}>
-                                    <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--mc-text-muted)' }}>{labels[game]}</span>
+                                    <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--mc-text-muted)' }}>{GAME_LABELS[game]}</span>
                                     <div style={{ height: 12, borderRadius: 5, background: 'rgba(130,120,200,0.12)', overflow: 'hidden' }}>
                                         <div style={{ width: `${(games[game] / max) * 100}%`, height: '100%', borderRadius: 5, background: 'var(--mc-chart-violet)' }} />
                                     </div>
