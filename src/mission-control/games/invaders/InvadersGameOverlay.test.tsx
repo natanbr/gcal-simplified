@@ -184,12 +184,23 @@ describe('InvadersGameOverlay', () => {
     it('a caught capsule opens the power-up quiz, at the level difficulty, over the stopped field', async () => {
         const { engine } = await play();
         expect(screen.getByRole('list', { name: 'Weapons' }).textContent).toBe('Power Cannon');
-        capsuleOnShip(drawnWorld(), 'split');
+        capsuleOnShip(drawnWorld());
         clock.frame();
-        expect(screen.getByRole('dialog', { name: '🧪 Power-up: Split Shot' })).toBeDefined();
+        expect(screen.getByRole('dialog', { name: '🧪 Power-up: Power Cannon +1' })).toBeDefined(); // what 3 right gives
         expect(screen.getByText('Get the first one right!')).toBeDefined(); // the first question decides it
         expect(engine.setDifficulty).toHaveBeenCalledWith(0, 0);
         expect(screen.getByText('1 + 1 =')).toBeDefined(); // the stub engine's question, served by our generator
+    });
+
+    it('once the first answer is right, the hint\'s line names the 4/4 cards: the path\'s next two', async () => {
+        await play();
+        capsuleOnShip(drawnWorld());
+        clock.frame();
+        expect(screen.queryByText('All 4 right: Drill Shot or Rockets!')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: '2' }));
+        fireEvent.click(screen.getByRole('button', { name: '✓' }));
+        expect(screen.queryByText('Get the first one right!')).toBeNull();
+        expect(screen.getByText('All 4 right: Drill Shot or Rockets!')).toBeDefined();
     });
 
     it('out of lives: "Another round?" with Another round and Done; a tap at once is ignored, then Done closes with the score', async () => {

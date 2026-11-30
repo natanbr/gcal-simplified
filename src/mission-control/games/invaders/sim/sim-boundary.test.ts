@@ -49,6 +49,10 @@
 // Weapons v2 WP3b (2026-11-28), same method: `const probe = [0];` in paths.ts,
 //  then alone in dives.ts -> "per-tick files have no array literal";
 //  `export function probe() {}` in pathLibrary.ts -> "pathLibrary.ts exports no function"
+// v4 (2026-11-30), same method (sha256 checked): `const probe = [0];` alone in
+//  upgradePath.ts capsuleKindOf, then mainStepOf, then isEligible -> the
+//  per-tick-helper array-literal test; `Math.random();` in upgradePath.ts ->
+//  "has no Math.random"
 // ============================================================
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -59,8 +63,11 @@ const SIM_DIR = dirname(fileURLToPath(import.meta.url));
 const GAME_DIR = resolve(SIM_DIR, '..');
 /** The only sim files that may allocate: they build worlds and constants, never run per tick. */
 const BUILD_FILES = ['world.ts', 'preallocated.ts'];
-/** What the sim may import from outside sim/. ladder.ts is data levels.ts parses at import; pathLibrary.ts builds its tables at import. */
-const ALLOWED_OUTSIDE = ['types.ts', 'config.ts', 'levels.ts', 'rng.ts', 'ladder.ts', 'pathLibrary.ts']
+/**
+ * What the sim may import from outside sim/. ladder.ts is data levels.ts parses at import; pathLibrary.ts builds its
+ * tables at import; upgradePath.ts says what a capsule holds (capsuleKindOf, scanned below as a per-tick helper).
+ */
+const ALLOWED_OUTSIDE = ['types.ts', 'config.ts', 'levels.ts', 'rng.ts', 'ladder.ts', 'pathLibrary.ts', 'upgradePath.ts']
     .map(f => join(GAME_DIR, f));
 /** Outside files that hold data only: they declare no function, so what per-tick code reads from them is a constant. */
 const DATA_ONLY = ['config.ts', 'ladder.ts'];
@@ -119,6 +126,9 @@ const PER_TICK_HELPERS: ReadonlyArray<{ file: string; name: string; start: RegEx
     { file: 'levels.ts', name: 'rungSpec', start: /\bexport function rungSpec\s*\(/ },
     { file: 'rng.ts', name: 'randInt', start: /\bexport function randInt\s*\(/ },
     { file: 'rng.ts', name: 'next', start: /\breturn function next\s*\(/ },
+    { file: 'upgradePath.ts', name: 'capsuleKindOf', start: /\bexport function capsuleKindOf\s*\(/ },
+    { file: 'upgradePath.ts', name: 'mainStepOf', start: /\bexport function mainStepOf\s*\(/ },
+    { file: 'upgradePath.ts', name: 'isEligible', start: /\bexport function isEligible\s*\(/ },
 ];
 
 interface Source { file: string; path: string; code: string }
@@ -235,7 +245,7 @@ describe('sim boundary — purity (every sim file, and the helpers it imports)',
         });
     }
 
-    it('imports only from sim/ itself, ../types, ../config, ../levels, ../rng, ../ladder and ../pathLibrary', () => {
+    it('imports only from sim/ itself, ../types, ../config, ../levels, ../rng, ../ladder, ../pathLibrary and ../upgradePath', () => {
         const bad: string[] = [];
         for (const s of sources) {
             for (const spec of rawImports(s.path)) {
@@ -268,7 +278,7 @@ describe('sim boundary — nothing allocates per tick', () => {
     });
 
     for (const rule of PER_TICK) {
-        it(`the per-tick helpers outside sim/ (levelSpec, rungSpec, randInt, the rng's next) have no ${rule.name}`, () => {
+        it(`the per-tick helpers outside sim/ (levelSpec, rungSpec, randInt, the rng's next, capsuleKindOf, mainStepOf, isEligible) have no ${rule.name}`, () => {
             expect(helperBodies.map(b => b.code.trim() === '' ? b.file : null).filter(Boolean)).toEqual([]);
             expect(hits(helperBodies, rule)).toEqual([]);
         });

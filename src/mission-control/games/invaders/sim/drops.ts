@@ -2,12 +2,16 @@
 // Microbe Patrol (invaders) — upgrade capsules come from carriers
 // (design-v2-weapons.md D1-D7 and section 6).
 //  * Hard invaders of a wave: its two toughest tiers present (by ENEMY_HP),
-//    never A. A carrier wave marks one of them, picked by the world's rng,
-//    as the carrier (waves.ts calls markCarrier when the wave spawns).
+//    never A. A carrier wave marks one of them as the carrier (waves.ts
+//    calls markCarrier when the wave spawns): a fixed slot, never a roll.
 //  * A dead carrier, or a hard kill while `dropArmed`, queues a drop
 //    (damageEnemy → dropOnKill); spawnDrops turns the queue into capsules
-//    after the collisions of the same tick, each rolled then: a weapon, or a
-//    gold star once every weapon is maxed (Q8).
+//    after the collisions of the same tick. A capsule holds what 3 right
+//    gives (upgradePath capsuleKindOf): the cannon, then the path head, a
+//    gold star once every weapon is maxed (Q8); refreshCapsules keeps the
+//    falling ones up to date when a quiz changes the loadout (v4, 6.5).
+//  * Nothing here reads the rng (owner, 2026-11-30): the same kills give the
+//    same carriers and the same capsules, whatever the seed.
 //  * Pity: a carrier targetable for PITY_FRAMES loses its mark and arms the
 //    next hard kill. A capsule missed while none was caught arms one
 //    replacement, once a level. Catching is in collisions.ts.
@@ -15,14 +19,14 @@
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
 // ============================================================
 
-import type { CapsuleKind, Enemy, EnemyTier, Rng, WeaponId, WeaponLevels, World } from '../types';
-import { WEAPON_IDS, WEAPON_TRACK, WORLD_H, WORLD_W } from '../types';
+import type { Enemy, EnemyTier, World } from '../types';
+import { WORLD_H, WORLD_W } from '../types';
 import {
-    CARRIERS_EARLY, CARRIERS_LATE, CARRIERS_LATE_FROM_LEVEL, ENEMY_HP, PICKUP_HALF, PICKUP_SPEED,
-    PICKUP_WEIGHT_OWNED, PICKUP_WEIGHT_UNOWNED, PITY_FRAMES,
+    CARRIERS_EARLY, CARRIERS_LATE, CARRIERS_LATE_FROM_LEVEL, ENEMY_HP, FORMATION_COLS, PICKUP_HALF, PICKUP_SPEED,
+    PITY_FRAMES,
 } from '../config';
 import { rungSpec } from '../levels';
-import { randInt } from '../rng';
+import { capsuleKindOf } from '../upgradePath';
 import { firstFree } from './pools';
 import { waveRows } from './formation';
 
@@ -63,29 +67,39 @@ function isCarrierWave(world: World): boolean {
     return false;
 }
 
+/** The formation's middle column (2 of 0-4): the slot the ship starts under. */
+const MIDDLE_COL = (FORMATION_COLS - 1) / 2;
+
+function fromMiddle(col: number): number {
+    return col > MIDDLE_COL ? col - MIDDLE_COL : MIDDLE_COL - col;
+}
+
+/** Carrier order: the tougher tier, then the lower row (nearer the ship), then the column nearer the middle, then the left one. */
+function carriesBefore(e: Enemy, than: Enemy): boolean {
+    const hp = ENEMY_HP[e.tier];
+    const otherHp = ENEMY_HP[than.tier];
+    if (hp !== otherHp) return hp > otherHp;
+    if (e.row !== than.row) return e.row > than.row;
+    const d = fromMiddle(e.col);
+    const otherD = fromMiddle(than.col);
+    return d !== otherD ? d < otherD : e.col < than.col;
+}
+
 /**
- * On a carrier wave, marks one live hard invader of it as the carrier, picked uniformly with the
- * world's rng (6.3); also when every weapon is maxed (its capsule is then a star). Called once the
- * wave's pool is filled.
+ * On a carrier wave, marks one live hard invader of it as the carrier (6.3): a fixed slot, no rng. The
+ * toughest tier present, its lowest row, the middle column; a slot that is empty falls back along
+ * carriesBefore (the nearest column, then the row above). Also when every weapon is maxed (its capsule
+ * is then a star). Called once the wave's pool is filled. A carrier that stays out of reach is pity's.
  */
-export function markCarrier(world: World, rng: Rng): void {
+export function markCarrier(world: World): void {
     if (!isCarrierWave(world)) return;
-    let count = 0;
-    for (let i = 0; i < world.enemies.length; i++) {
-        const e = world.enemies[i];
-        if (e.active && isHardTier(world, e.tier)) count++;
-    }
-    if (count === 0) return;
-    let pick = randInt(rng, 0, count - 1);
+    let best = -1;
     for (let i = 0; i < world.enemies.length; i++) {
         const e = world.enemies[i];
         if (!e.active || !isHardTier(world, e.tier)) continue;
-        if (pick === 0) {
-            e.carrier = true;
-            return;
-        }
-        pick--;
+        if (best < 0 || carriesBefore(e, world.enemies[best])) best = i;
     }
+    if (best >= 0) world.enemies[best].carrier = true;
 }
 
 // ---- The drop -----------------------------------------------------------
@@ -130,41 +144,23 @@ export function tickCarrier(world: World): void {
     }
 }
 
-function rollWeight(weapons: Readonly<WeaponLevels>, id: WeaponId): number {
-    const level = weapons[id];
-    if (!(level > 0)) return PICKUP_WEIGHT_UNOWNED;
-    return level >= WEAPON_TRACK[id].length ? 0 : PICKUP_WEIGHT_OWNED;
-}
-
-/** A capsule's content (6.5): weight 3 for a weapon not owned, 1 below its max, 0 at max; all 0 → the gold star. */
-export function rollCapsule(weapons: Readonly<WeaponLevels>, rng: Rng): CapsuleKind {
-    let total = 0;
-    for (let i = 0; i < WEAPON_IDS.length; i++) total += rollWeight(weapons, WEAPON_IDS[i]);
-    if (total <= 0) return 'star';
-    let roll = rng() * total;
-    for (let i = 0; i < WEAPON_IDS.length; i++) {
-        const id = WEAPON_IDS[i];
-        const weight = rollWeight(weapons, id);
-        if (weight <= 0) continue;
-        if (roll < weight) return id;
-        roll -= weight;
+/** Every falling capsule holds what 3 right gives now: call it whenever the loadout changes (6.5, option A). */
+export function refreshCapsules(world: World): void {
+    for (let i = 0; i < world.pickups.length; i++) {
+        const p = world.pickups[i];
+        if (p.active) p.capsule = capsuleKindOf(world.weapons);
     }
-    // Rounding can leave `roll` a hair above the last weight: that is the last weapon that has one.
-    for (let i = WEAPON_IDS.length - 1; i >= 0; i--) {
-        if (rollWeight(weapons, WEAPON_IDS[i]) > 0) return WEAPON_IDS[i];
-    }
-    return 'star';
 }
 
 /** Turns this tick's queued drops into falling capsules at their x (kept PICKUP_HALF inside the walls) and y (6.4). */
-export function spawnDrops(world: World, rng: Rng): void {
+export function spawnDrops(world: World): void {
     for (let k = 0; k < world.dropCount; k++) {
         const slot = world.dropQueue[k];
         const i = firstFree(world.pickups);
         if (i < 0) continue;
         const p = world.pickups[i];
         p.active = true;
-        p.capsule = rollCapsule(world.weapons, rng);
+        p.capsule = capsuleKindOf(world.weapons);
         p.x = slot.x < PICKUP_HALF ? PICKUP_HALF : slot.x > WORLD_W - PICKUP_HALF ? WORLD_W - PICKUP_HALF : slot.x;
         p.y = slot.y;
     }

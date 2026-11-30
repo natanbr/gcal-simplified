@@ -6,8 +6,9 @@
 // right answer for a moment and the next question follows. The
 // caller's `verdict` ends the run early (stop at a first miss,
 // pass or fail early); then a result line, then `onFinish`. A
-// caller may add a `hint` under the title for the first question
-// and hold a run-ending miss's answer longer (`endRevealMs`).
+// caller may add a `hint` under the title for the first question,
+// a `runHint` on that line after it while the run goes on, and hold
+// a run-ending miss's answer longer (`endRevealMs`).
 // Not cancellable: the engine's pending-question pin makes a
 // back-out a non-reroll anyway, and both callers need an answer.
 //
@@ -74,6 +75,11 @@ export interface QuizBatchOverlayProps {
     tone?: QuizBatchTone;
     /** A line under the title while the first question is asked. */
     hint?: string;
+    /**
+     * The same line after the first answer, while the run goes on, from the answers so far (undefined: none).
+     * It never shows once the run has ended, so the result line stands alone.
+     */
+    runHint?: (results: readonly boolean[]) => string | undefined;
     /** How long the right answer stays up after a miss that ENDS the run (default REVEAL_MS, as any miss). */
     endRevealMs?: number;
 }
@@ -90,6 +96,7 @@ export function QuizBatchOverlay({
     resultLabel,
     tone = 'neutral',
     hint,
+    runHint,
     endRevealMs = REVEAL_MS,
 }: QuizBatchOverlayProps) {
     const [question, setQuestion] = useState<QuizQuestion | null>(null);
@@ -189,12 +196,13 @@ export function QuizBatchOverlay({
     const ended = (stage === 'result' || stage === 'finished') && status !== 'pending';
     // Choice: 'found' is the panel's "right answer shown" state (it highlights the
     // right choice and disables the grid). Numeric: 'wrong' shows the ✗.
+    const lineUnderTitle = run.results.length === 0 ? hint : status === 'pending' ? runHint?.(run.results) : undefined;
     const feedback: QuizFeedback = stage === 'right' ? 'correct'
         : stage === 'reveal' ? (question.kind === 'choice' ? 'found' : 'wrong')
             : null;
 
     return (
-        <QuizBatchCard title={title} tone={tone} hint={run.results.length === 0 ? hint : undefined}>
+        <QuizBatchCard title={title} tone={tone} hint={lineUnderTitle}>
             <Fireworks trigger={stage === 'right'} />
             <QuizBatchDots
                 length={quizRunLength(length)}

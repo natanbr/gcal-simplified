@@ -81,7 +81,7 @@ export function spawnWave(world: World, rng: Rng): void {
     world.hush = false;
     placeFormation(world);
     if (spec.flight !== null) launchEntry(world, rng, spec.flight);
-    markCarrier(world, rng);
+    markCarrier(world);
 }
 
 /**

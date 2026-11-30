@@ -11,7 +11,8 @@
 
 import { act } from '@testing-library/react';
 import { vi, type Mock } from 'vitest';
-import { STEP_MS, type WeaponId, type World } from '../types';
+import { STEP_MS, type CapsuleKind, type World } from '../types';
+import { capsuleKindOf } from '../upgradePath';
 import { rungSpec } from '../levels';
 import type { Renderer } from '../render/renderer';
 
@@ -84,11 +85,11 @@ export function fakeRenderer(): FakeRenderer {
     return { resize: vi.fn(), render: vi.fn(), dispose: vi.fn() };
 }
 
-/** A capsule of `weapon` right on the ship: the next step catches it. */
-export function capsuleOnShip(world: World, weapon: WeaponId): void {
+/** A capsule right on the ship: the next step catches it. It holds what the sim would drop (v4), unless told otherwise. */
+export function capsuleOnShip(world: World, kind: CapsuleKind = capsuleKindOf(world.weapons)): void {
     const p = world.pickups[0];
     p.active = true;
-    p.capsule = weapon;
+    p.capsule = kind;
     p.x = world.ship.x;
     p.y = world.ship.y;
 }

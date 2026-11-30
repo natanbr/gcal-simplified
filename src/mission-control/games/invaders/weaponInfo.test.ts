@@ -1,7 +1,10 @@
 // The words the child reads: weapon names, the tile text of every level (table 3), and the quiz result lines (section 7).
 import { describe, expect, it } from 'vitest';
 import { WEAPON_IDS, WEAPON_TRACK, type WeaponLevels } from './types';
-import { CONTINUE_QUIZ_TITLE, WEAPON_INFO, ownedLevel, stepText, upgradeQuizTitle, upgradeResultLine } from './weaponInfo';
+import {
+    CONTINUE_QUIZ_TITLE, WEAPON_INFO, ownedLevel, stepText, upgradeBonusLine, upgradeQuizTitle, upgradeResultLine,
+} from './weaponInfo';
+import { UPGRADE_PATH } from './upgradePath';
 
 const BASE: WeaponLevels = { cannon: 1, split: 0, pierce: 0, missile: 0, electric: 0, laser: 0 };
 const MAX: WeaponLevels = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
@@ -51,6 +54,10 @@ describe('quiz titles — one line on the quiz card, or the card does not fit a 
     // top and at the bottom. With a one-line title and the hint the card is 579 px. jsdom has no layout, so
     // the length stands in for the width; the budget is the longest title measured on one line,
     // CONTINUE_QUIZ_TITLE (31 characters, 301 px).
+    // v4 (2026-11-30): review-brief-v2 6.5's title, "🧪 Power-up: Power Cannon +1 · all 4 right: choose Drill
+    // Shot or Rockets", is 639 px (re-measured in the desktop app's Chromium pane, Nunito from Google Fonts, where
+    // CONTINUE_QUIZ_TITLE is 275 px and the star line above 365 px): two lines. So the title names the 3-right step
+    // alone, and the 4/4 cards take the hint's line from the second question on (upgradeBonusLine).
     const ONE_LINE_CHARS = 31;
 
     it.each([...WEAPON_IDS, 'star'] as const)('the %s capsule\'s title fits one line', capsule => {
@@ -61,9 +68,37 @@ describe('quiz titles — one line on the quiz card, or the card does not fit a 
         expect(CONTINUE_QUIZ_TITLE.length).toBeLessThanOrEqual(ONE_LINE_CHARS);
     });
 
-    it('names the weapon on a weapon capsule, and the bonus on a star', () => {
-        expect(upgradeQuizTitle('pierce')).toBe('🧪 Power-up: Drill Shot');
+    it('names what 3 right gives on a weapon capsule, and the bonus on a star', () => {
+        expect(upgradeQuizTitle('cannon')).toBe('🧪 Power-up: Power Cannon +1');
+        expect(upgradeQuizTitle('pierce')).toBe('🧪 Power-up: Drill Shot +1');
         expect(upgradeQuizTitle('star')).toMatch(/^⭐ Star capsule: .*bonus points!$/);
+    });
+});
+
+describe('upgradeBonusLine — what 4 right adds, on the hint\'s line of the quiz card', () => {
+    // Measured as the titles above (2026-11-30, 18 px Nunito 800, the hint's font): the longest line,
+    // 'All 4 right: Split Shot or Laser Beam!' (38 characters), is 316 px. Scaled by the largest gap between
+    // the pane and the 2026-11-28 measurement (409 / 365 for the star line) it is 354 px: one line of 365.
+    const BONUS_LINE_CHARS = 38;
+
+    it('names the 4/4 cards: two, one, or none (no line)', () => {
+        expect(upgradeBonusLine(BASE)).toBe('All 4 right: Drill Shot or Rockets!');
+        expect(upgradeBonusLine({ ...BASE, cannon: 6, pierce: 2, missile: 2, electric: 1, laser: 1 }))
+            .toBe('All 4 right: Rockets or Laser Beam!');
+        expect(upgradeBonusLine({ ...MAX, cannon: 5, laser: 4 })).toBe('All 4 right: Laser Beam too!');
+        expect(upgradeBonusLine({ ...MAX, cannon: 5 })).toBeUndefined();
+        expect(upgradeBonusLine(MAX)).toBeUndefined();
+    });
+
+    it('every pair of path weapons fits one line', () => {
+        const weapons = [...new Set(UPGRADE_PATH.map(s => s.weapon))];
+        for (const a of weapons) {
+            for (const b of weapons) {
+                if (a === b) continue;
+                const line = `All 4 right: ${WEAPON_INFO[a].name} or ${WEAPON_INFO[b].name}!`;
+                expect(line.length, line).toBeLessThanOrEqual(BONUS_LINE_CHARS);
+            }
+        }
     });
 });
 
@@ -78,22 +113,25 @@ describe('upgradeResultLine — one line per row of the outcome table', () => {
         expect(upgradeResultLine(res('RWWW'), 'star', MAX, 18)).toBe('So close! 3 right powers up your ship.');
     });
 
-    it('row 3: 3 right on a new weapon: it joins the ship', () => {
-        expect(upgradeResultLine(res('RRRW'), 'pierce', BASE, 1)).toBe('Drill Shot joins your ship!');
+    it('3 right: the Power Cannon +1 and its new level\'s tile text, until it is maxed', () => {
+        expect(upgradeResultLine(res('RRRW'), 'cannon', BASE, 1)).toBe('Power Cannon +1: Faster bolt!');
+        expect(upgradeResultLine(res('RRWR'), 'cannon', { ...BASE, cannon: 5, laser: 2 }, 6)).toBe('Power Cannon +1: Mega bolt!');
     });
 
-    it('row 4: 3 right on an owned weapon: +1 and the new level\'s tile text', () => {
-        expect(upgradeResultLine(res('RRWR'), 'missile', { ...BASE, missile: 2 }, 4)).toBe('Rockets +1: Aim!');
-        expect(upgradeResultLine(res('RWRR'), 'laser', { ...BASE, laser: 2 }, 4)).toBe('Laser Beam +1: Beam ×2!');
+    it('3 right, the cannon maxed: the path head; a new weapon joins the ship', () => {
+        expect(upgradeResultLine(res('RRRW'), 'pierce', { ...BASE, cannon: 6 }, 7)).toBe('Drill Shot joins your ship!');
+        const owned = { ...BASE, cannon: 6, pierce: 2, missile: 2, electric: 2, laser: 1 };
+        expect(upgradeResultLine(res('RRWR'), 'missile', owned, 9)).toBe('Rockets +1: Aim!');
     });
 
-    it('rows 6 and 7: 4 right with something left to grow asks the child to pick one more', () => {
-        expect(upgradeResultLine(res('RRRR'), 'split', BASE, 1)).toBe('All 4 right! Split Shot +1, and pick one more!');
-        expect(upgradeResultLine(res('RRRR'), 'cannon', { ...BASE, cannon: 3 }, 1)).toBe('All 4 right! Power Cannon +1, and pick one more!');
+    it('4 right with a card to offer asks the child to pick one more', () => {
+        expect(upgradeResultLine(res('RRRR'), 'cannon', BASE, 1)).toBe('All 4 right! Power Cannon +1, and pick one more!');
+        expect(upgradeResultLine(res('RRRR'), 'pierce', { ...BASE, cannon: 6 }, 7)).toBe('All 4 right! Drill Shot +1, and pick one more!');
     });
 
-    it('row 8: 4 right when nothing else can grow is the plain +1 line (no pick follows)', () => {
+    it('4 right when no card is left is the plain +1 line (no pick follows)', () => {
         expect(upgradeResultLine(res('RRRR'), 'laser', { ...MAX, laser: 4 }, 19)).toBe('Laser Beam +1: Beam ×3!');
+        expect(upgradeResultLine(res('RRRR'), 'cannon', { ...MAX, cannon: 5 }, 19)).toBe('Power Cannon +1: Mega bolt!');
     });
 
     it('rows 11 and 12: a star says its points', () => {
@@ -104,7 +142,8 @@ describe('upgradeResultLine — one line per row of the outcome table', () => {
     it('never shows a sum, a fraction or a level number past the max', () => {
         for (const id of WEAPON_IDS) {
             for (const pattern of ['W', 'RWWW', 'RRRW', 'RRRR']) {
-                const line = upgradeResultLine(res(pattern), id, { ...BASE, [id]: MAX[id] - 1 }, 3);
+                const owned = { ...BASE, cannon: 6, [id]: MAX[id] - 1 };
+                const line = upgradeResultLine(res(pattern), 'cannon', owned, 3);
                 expect(line, `${id} ${pattern}`).not.toMatch(/[=÷/]|level \d/);
             }
         }

@@ -1,11 +1,14 @@
 // Weapons v2, WP3: capsules come from carriers (design-v2-weapons.md D1-D7 and
 // section 6). In each carrier wave one hard invader (of the wave's two
-// toughest tiers, never A) carries a capsule and drops it where it dies; its
-// content is rolled then (a weapon, or a gold star once everything is maxed).
+// toughest tiers, never A) carries a capsule and drops it where it dies.
+// v4 (owner, 2026-11-30): nothing about a capsule is random. The carrier is a
+// fixed formation slot, and the capsule holds what 3 right gives (upgradePath
+// capsuleKindOf), kept up to date while it falls.
 // Pity hands an untouched carrier's capsule to the next hard kill, and one
 // missed capsule is replaced, once a level, while nothing was caught.
 import { describe, it, expect } from 'vitest';
 import type { CapsuleKind, Enemy, EnemyTier, Input, WeaponLevels, World } from '../types';
+import { ENEMY_HP } from '../config';
 import { ENEMY_TIERS, WORLD_H, WORLD_W } from '../types';
 import { createRng } from '../rng';
 import { LADDER_LENGTH, rungSpec } from '../levels';
@@ -17,8 +20,8 @@ import { createWorld } from './world';
 import { step } from './step';
 import { advanceWaves } from './waves';
 import { damageEnemy } from './combat';
-import { isHardTier, rollCapsule, spawnDrops } from './drops';
-import { anotherRoundWorld, nextLevelWorld } from '../invadersSession';
+import { isHardTier, markCarrier, refreshCapsules, spawnDrops } from './drops';
+import { anotherRoundWorld, nextLevelWorld, setWeapons } from '../invadersSession';
 
 const BASE: WeaponLevels = { cannon: 1, split: 0, pierce: 0, missile: 0, electric: 0, laser: 0 };
 const MAXED: WeaponLevels = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
@@ -88,15 +91,42 @@ describe('hard invaders and carriers (6.1-6.3)', () => {
         }
     });
 
-    it('the carrier is picked uniformly among the hard invaders by the seeded rng: never an A (negative)', () => {
-        const slots = new Set<number>();
-        for (let seed = 1; seed <= 80; seed++) {
-            const world = makeWorld(1, 1, BASE, seed); // B B A A: only B is hard
-            const c = theCarrier(world);
-            expect(c.tier).toBe('B');
-            slots.add(world.enemies.indexOf(c));
+    it('the carrier is a fixed slot: the toughest tier present, its lowest row, the middle column, for every seed', () => {
+        // [rung, tier, row] of wave 0 (the carrier wave at 1 carrier a level): B B A A · B B B B · C B B A ·
+        // D C A A (C, 4 HP, is tougher than D, 3) · D G A A A · D+2 G+2 E+1 C+1 C+1.
+        const cases: ReadonlyArray<readonly [number, EnemyTier, number]> = [
+            [1, 'B', 1], [2, 'B', 3], [3, 'C', 0], [5, 'C', 1], [10, 'G', 1], [26, 'G', 1],
+        ];
+        for (const [rung, tier, row] of cases) {
+            for (let seed = 1; seed <= 20; seed++) {
+                const world = makeWorld(Math.min(rung, LEVEL_CAP), rung, BASE, seed);
+                const c = theCarrier(world);
+                expect([c.tier, c.row, c.col], `r${rung} seed ${seed}`).toEqual([tier, row, 2]);
+                const toughest = Math.max(...alive(world).map(e => ENEMY_HP[e.tier]));
+                expect(ENEMY_HP[c.tier]).toBe(toughest);
+            }
         }
-        expect(slots.size).toBe(10);
+    });
+
+    it('when that slot is empty: the live one of its row nearest the middle (lower column first), then the row above; never an A', () => {
+        const world = makeWorld(1, 1, BASE, 3); // B B A A: the carrier is row 1, column 2
+        const remove = (row: number, col: number): void => { first(world, e => e.row === row && e.col === col).active = false; };
+        const slot = (): readonly [number, number] => {
+            for (const e of world.enemies) e.carrier = false;
+            markCarrier(world);
+            const c = theCarrier(world);
+            return [c.row, c.col];
+        };
+        remove(1, 2);
+        expect(slot()).toEqual([1, 1]);
+        remove(1, 1);
+        expect(slot()).toEqual([1, 3]);
+        for (const col of [0, 3, 4]) remove(1, col);
+        expect(slot()).toEqual([0, 2]);
+        for (const e of alive(world)) if (e.tier === 'B') e.active = false;
+        for (const e of world.enemies) e.carrier = false;
+        markCarrier(world);
+        expect(carriers(world)).toEqual([]); // only A is left: never a carrier
     });
 });
 
@@ -110,7 +140,7 @@ describe('the drop (6.4, 6.5)', () => {
             c.x = x; c.y = 333;
             kill(world, c);
             expect(world.dropCount).toBe(1);
-            spawnDrops(world, rng);
+            spawnDrops(world);
             expect(world.dropCount).toBe(0);
             expect(capsules(world).map(p => [p.x, p.y])).toEqual([[expected, 333]]);
         }
@@ -128,30 +158,41 @@ describe('the drop (6.4, 6.5)', () => {
         expect([capsules(world)[0].x, capsules(world)[0].y]).toEqual([c.x, c.y]);
     });
 
-    it('the roll weighs a weapon not owned 3, one owned below its max 1, one at its max 0 (D7)', () => {
-        const roll = (weapons: WeaponLevels, n: number): Map<CapsuleKind, number> => {
-            const r = createRng(12);
-            const out = new Map<CapsuleKind, number>();
-            for (let i = 0; i < n; i++) { const k = rollCapsule(weapons, r); out.set(k, (out.get(k) ?? 0) + 1); }
-            return out;
-        };
-        const base = roll(BASE, 32_000);
-        expect((base.get('cannon') ?? 0) / 32_000).toBeCloseTo(1 / 16, 1);
-        for (const id of ['split', 'pierce', 'missile', 'electric', 'laser'] as const) {
-            expect((base.get(id) ?? 0) / 32_000, id).toBeCloseTo(3 / 16, 1);
+    it('the capsule holds what 3 right gives (6.5 option A): the cannon, then the path head, never a roll', () => {
+        const cases: ReadonlyArray<readonly [WeaponLevels, CapsuleKind]> = [
+            [BASE, 'cannon'], [{ ...BASE, cannon: 5, missile: 2 }, 'cannon'], [{ ...BASE, cannon: 6 }, 'pierce'],
+            [{ ...BASE, cannon: 6, pierce: 1 }, 'missile'], [{ ...MAXED, split: 2 }, 'split'],
+        ];
+        for (const [weapons, kind] of cases) {
+            for (let seed = 1; seed <= 5; seed++) {
+                const world = makeWorld(1, 1, weapons, seed);
+                kill(world, theCarrier(world));
+                spawnDrops(world);
+                expect(capsules(world).map(p => p.capsule), `${JSON.stringify(weapons)} seed ${seed}`).toEqual([kind]);
+            }
         }
-        const some = roll({ cannon: 6, split: 3, pierce: 3, missile: 1, electric: 0, laser: 4 }, 20_000);
-        expect([...some.keys()].sort()).toEqual(['electric', 'laser', 'missile']);
-        expect((some.get('electric') ?? 0) / 20_000).toBeCloseTo(3 / 5, 1);
-        expect(base.has('star')).toBe(false);
     });
 
-    it('everything maxed: the roll is a gold star, and carriers still come and drop it (Q8)', () => {
-        for (let i = 0; i < 50; i++) expect(rollCapsule(MAXED, rng)).toBe('star');
+    it('everything maxed: the capsule is a gold star, and carriers still come and drop it (Q8)', () => {
         const world = makeWorld(5, 5, MAXED);
         kill(world, theCarrier(world));
-        spawnDrops(world, rng);
+        spawnDrops(world);
         expect(capsules(world).map(p => p.capsule)).toEqual(['star']);
+    });
+
+    it('a capsule already falling follows the loadout: a quiz that maxes the cannon turns it into the path head (6.5)', () => {
+        const world = makeWorld(1, 1, { ...BASE, cannon: 5 });
+        const [a, b] = world.pickups;
+        Object.assign(a, { active: true, capsule: 'cannon', x: 100, y: 200 });
+        Object.assign(b, { active: true, capsule: 'cannon', x: 300, y: 100 });
+        setWeapons(world, { ...BASE, cannon: 6 });
+        expect([a.capsule, b.capsule]).toEqual(['pierce', 'pierce']);
+        setWeapons(world, MAXED);
+        expect([a.capsule, b.capsule]).toEqual(['star', 'star']);
+        b.active = false;
+        b.capsule = 'laser';
+        refreshCapsules(world);
+        expect(b.capsule).toBe('laser'); // a free slot is left alone
     });
 
     it('a carrier killed while a drop is armed drops one; the armed drop waits for the next hard kill; one tick holds two (6.8)', () => {
@@ -162,7 +203,7 @@ describe('the drop (6.4, 6.5)', () => {
         const bs = alive(world).filter(e => e.tier === 'B');
         kill(world, bs[0]);
         expect([world.dropCount, world.dropArmed]).toEqual([2, false]);
-        spawnDrops(world, rng);
+        spawnDrops(world);
         expect(capsules(world)).toHaveLength(2);
         kill(world, bs[1]);
         expect(world.dropCount).toBe(0);
@@ -260,8 +301,46 @@ describe('pity, the spare and the catch (6.6, 6.7, 6.9)', () => {
     });
 });
 
+describe('no randomness in the capsules (owner, 2026-11-30)', () => {
+    /** Plays a level killing by formation slot (top row first, then column), never by position; logs every carrier and capsule. */
+    function capsuleLog(level: number, weapons: WeaponLevels, seed: number): string[] {
+        const world = makeWorld(level, level, weapons, seed);
+        const play = createRng(seed * 101);
+        const log: string[] = [];
+        let wave = -1;
+        const prevY = world.pickups.map(() => Number.NaN);
+        for (let frame = 0; frame < 30_000 && world.signal?.type !== 'level-clear'; frame++) {
+            if (world.wave !== wave && alive(world).length > 0) {
+                wave = world.wave;
+                for (const c of carriers(world)) log.push(`w${wave} carrier r${c.row} c${c.col} ${c.tier}`);
+            }
+            if (frame % 8 === 0) {
+                const next = alive(world).sort((p, q) => p.row - q.row || p.col - q.col)[0];
+                if (next) kill(world, next);
+            }
+            step(world, LEFT, play);
+            if (world.signal?.type === 'pickup') world.signal = null;
+            world.pickups.forEach((p, i) => {
+                if (p.active && (Number.isNaN(prevY[i]) || p.y < prevY[i])) log.push(`w${world.wave} capsule ${p.capsule}`);
+                prevY[i] = p.active ? p.y : Number.NaN;
+            });
+            if (frame === 400) setWeapons(world, { ...weapons, cannon: 6 }); // a quiz maxes the cannon mid-level
+        }
+        expect(world.signal, `L${level} seed ${seed}`).toEqual({ type: 'level-clear' });
+        return log;
+    }
+
+    it('two runs with different rng seeds and the same kills get the same carriers and the same capsules', () => {
+        for (const [level, weapons] of [[1, BASE], [5, { ...BASE, cannon: 4 }], [9, BASE], [15, { ...BASE, cannon: 5, pierce: 1 }]] as const) {
+            const first = capsuleLog(level, weapons, 1);
+            expect(first.some(line => line.includes('capsule')), `L${level}: ${first.join('; ')}`).toBe(true);
+            for (const seed of [2, 3]) expect(capsuleLog(level, weapons, seed), `L${level} seed ${seed}`).toEqual(first);
+        }
+    });
+});
+
 describe('drops across levels (6.10, lifecycle)', () => {
-    it('a capsule still falling at the level clear carries on; the carrier, pity, spare and caught state start afresh', () => {
+    it('a capsule still falling at the level clear carries on, holding what 3 right gives; carrier, pity, spare and caught start afresh', () => {
         const world = makeWorld(1);
         const p = world.pickups[0];
         p.active = true; p.capsule = 'laser'; p.x = 200; p.y = 300;
@@ -270,7 +349,7 @@ describe('drops across levels (6.10, lifecycle)', () => {
         step(world, IDLE, rng);
         expect(world.signal).toEqual({ type: 'level-clear' });
         const next = nextLevelWorld(world, createRng(2));
-        expect(capsules(next).map(c => [c.capsule, c.x, c.y])).toEqual([['laser', 200, 300]]);
+        expect(capsules(next).map(c => [c.capsule, c.x, c.y])).toEqual([['cannon', 200, 300]]); // BASE: 3 right is the cannon
         expect(next).toMatchObject({ carrierWait: 0, dropArmed: false, spareDrops: SPARE_DROPS_PER_LEVEL, caught: 0, dropCount: 0 });
         expect(carriers(next)).toHaveLength(1);
     });

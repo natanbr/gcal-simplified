@@ -179,8 +179,9 @@ describe('createWorld — level transition (lifecycle)', () => {
         expect(createWorld(2, 2, BASE, 3, 0, createRng(1), { scroll: Number.NaN }).scroll).toBe(0);
     });
 
+    // Each holds what 3 right gives with the new world's loadout (v4, 6.5): the BASE cannon, a star's too.
     it('carries the capsules still falling into its own pool; a free slot or nonsense is not carried', () => {
-        const falling = { active: true, capsule: 'laser', x: 120, y: 300 } as const;
+        const falling = { active: true, capsule: 'cannon', x: 120, y: 300 } as const;
         const star = { active: true, capsule: 'star', x: 220, y: 100 } as const;
         const carried = createWorld(2, 2, BASE, 3, 0, createRng(1), {
             pickups: [
@@ -191,8 +192,11 @@ describe('createWorld — level transition (lifecycle)', () => {
             ],
         });
         expect(carried.pickups).toHaveLength(POOL_SIZES.pickups);
-        expect(carried.pickups.filter(p => p.active)).toEqual([falling, star]);
+        expect(carried.pickups.filter(p => p.active)).toEqual([falling, { ...star, capsule: 'cannon' }]);
         expect(carried.pickups.includes(falling)).toBe(false); // copied: the old world's slot is not shared
+        const maxed = { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 5 };
+        const late = createWorld(2, 2, maxed, 3, 0, createRng(1), { pickups: [falling] });
+        expect(late.pickups.filter(p => p.active).map(p => p.capsule)).toEqual(['star']);
     });
 
     it('refuses a carried capsule of a kind the game does not have (an old save\'s "spread")', () => {

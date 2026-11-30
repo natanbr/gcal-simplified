@@ -9,7 +9,7 @@ import {
     SHIP_HIT_HALF_W, SHIP_HIT_HALF_H, SHIP_SPRITE_HALF_W, SHIP_SPRITE_HALF_H,
     SHIP_CATCH_HALF_W, SHIP_CATCH_HALF_H, SHIP_Y, INVULNERABLE_FRAMES, FRAMES_PER_SECOND,
     POOL_SIZES, CARRIERS_EARLY, CARRIERS_LATE_FROM_LEVEL, PITY_FRAMES, MAX_DROPS_PER_TICK,
-    PICKUP_WEIGHT_UNOWNED, PICKUP_WEIGHT_OWNED, WAVE_ENTRY_FRAMES,
+    WAVE_ENTRY_FRAMES,
     FORMATION_COLS, FORMATION_ROWS, FORMATION_PITCH, FORMATION_LEFT_X, FORMATION_TOP_Y,
     SWAY_RANGE, FORMATION_REACH_Y,
 } from './config';
@@ -146,11 +146,10 @@ describe('ship', () => {
 });
 
 describe('drops, waves and pools (D21, section 6)', () => {
-    it('carriers: 1 a level at every level (v4; CARRIERS_LATE 2 is the switch to 2 from L5); pity after 20 s; one spare; at most 2 drops a tick; weights 3 and 1', () => {
+    it('carriers: 1 a level at every level (v4; CARRIERS_LATE 2 is the switch to 2 from L5); pity after 20 s; one spare; at most 2 drops a tick', () => {
         expect([CARRIERS_EARLY, CARRIERS_LATE, CARRIERS_LATE_FROM_LEVEL]).toEqual([1, 1, 5]);
         expect(PITY_FRAMES).toBe(20 * FRAMES_PER_SECOND);
         expect([SPARE_DROPS_PER_LEVEL, MAX_DROPS_PER_TICK]).toEqual([1, 2]);
-        expect([PICKUP_WEIGHT_UNOWNED, PICKUP_WEIGHT_OWNED]).toEqual([3, 1]);
     });
 
     it('the next wave flies in 1.5 s after one is cleared', () => {

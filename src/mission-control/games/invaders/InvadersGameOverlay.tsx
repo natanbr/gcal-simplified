@@ -19,7 +19,7 @@ import { InvadersCanvas, type CanvasStatus } from './InvadersCanvas';
 import { InvadersHud, WeaponStrip } from './InvadersHud';
 import { ContinueOfferScreen, LevelClearBanner, PausedScreen, WaitingScreen } from './InvadersScreens';
 import { UpgradePickScreen } from './UpgradePickScreen';
-import { CONTINUE_QUIZ_TITLE, continueResultLine, upgradeQuizTitle, upgradeResultLine } from './weaponInfo';
+import { CONTINUE_QUIZ_TITLE, continueResultLine, upgradeBonusLine, upgradeQuizTitle, upgradeResultLine } from './weaponInfo';
 
 /**
  * A first-question miss ends the upgrade quiz: the right answer stays up this long (not the
@@ -66,6 +66,12 @@ export function InvadersGameOverlay({ open, onClose, engine }: InvadersGameOverl
     const upgradeLabel = useCallback(
         (results: readonly boolean[]) => upgradeResultLine(results, capsule, hud.weapons, hud.level),
         [capsule, hud.weapons, hud.level],
+    );
+    // What 4 right adds (the path's next cards), on the hint's line once the first answer is right, while
+    // all 4 can still be right: the title has room for one line only (weaponInfo.test.ts).
+    const bonusLine = useCallback(
+        (results: readonly boolean[]) => (capsule !== 'star' && results.every(Boolean) ? upgradeBonusLine(hud.weapons) : undefined),
+        [capsule, hud.weapons],
     );
 
     return (
@@ -146,6 +152,7 @@ export function InvadersGameOverlay({ open, onClose, engine }: InvadersGameOverl
                                 resultLabel={upgradeLabel}
                                 tone="reward"
                                 hint="Get the first one right!"
+                                runHint={bonusLine}
                                 endRevealMs={FIRST_MISS_REVEAL_MS}
                             />
                             <QuizBatchOverlay

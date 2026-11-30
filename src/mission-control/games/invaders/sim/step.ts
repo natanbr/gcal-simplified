@@ -93,7 +93,7 @@ export function step(world: World, input: Input, rng: Rng): void {
     // 5. Hits, then this tick's drops, then the catch.
     resolveShotHits(world);
     resolveBeamHits(world);
-    spawnDrops(world, rng);
+    spawnDrops(world);
     if (catchPickup(world)) return;
     // 6. The level clear (after the last wave only), then the ship's hazards.
     if (levelCleared(world)) {

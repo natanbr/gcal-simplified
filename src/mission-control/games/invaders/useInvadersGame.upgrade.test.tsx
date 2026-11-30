@@ -1,7 +1,7 @@
-// The upgrade half of useInvadersGame (design-v2-weapons.md sections 7 and 8): a caught capsule's quiz,
-// the +1, the pick screen of a 4-of-4 (a tile, "No thanks", a pick outside the choices), the star
-// capsule's bonus points, and a close on the pick screen. The REAL simulation catches the capsule;
-// only rAF, the clock and the renderer are fake.
+// The upgrade half of useInvadersGame (v4, review-brief-v2.md 6.1): a caught capsule's quiz, the +1 on
+// what 3 right gives (the cannon, then the path head), the 2-card pick screen of a 4-of-4 (a card, "No
+// thanks", a pick outside the cards), the star capsule's bonus points, and a close on the pick screen.
+// The REAL simulation catches the capsule; only rAF, the clock and the renderer are fake.
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubEngine } from '../quiz/quizTestKit';
@@ -34,12 +34,14 @@ function playing() {
     return { hook, engine, game, world };
 }
 
+const ALL_RIGHT = [true, true, true, true];
+
 describe('useInvadersGame — a capsule and its upgrade quiz', () => {
-    it('a caught capsule opens the upgrade quiz for its weapon and stops the loop', () => {
+    it('a caught capsule opens the upgrade quiz for what 3 right gives, and stops the loop', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'split');
+        capsuleOnShip(world());
         clock.frame();
-        expect(game().screen).toEqual({ phase: 'upgrade-quiz', capsule: 'split' });
+        expect(game().screen).toEqual({ phase: 'upgrade-quiz', capsule: 'cannon' });
         expect(game().running).toBe(false);
         expect(clock.pending()).toBe(0);
         const frozen = world().frame;
@@ -47,32 +49,34 @@ describe('useInvadersGame — a capsule and its upgrade quiz', () => {
         expect(world().frame).toBe(frozen);
     });
 
-    it('3 of 4 right: the weapon goes up through applyUpgrade, no pick screen, play resumes with a moment of safety', () => {
+    it('3 of 4 right: the Power Cannon goes up through applyUpgrade, no pick screen, play resumes with a moment of safety', () => {
         const { game, world } = playing();
-        world().weapons.split = 1;
-        capsuleOnShip(world(), 'split');
+        world().weapons.missile = 2;
+        capsuleOnShip(world());
         clock.frame();
         act(() => game().finishUpgradeQuiz([true, true, false, true]));
-        expect(world().weapons).toEqual(applyUpgrade({ ...BASE_WEAPONS, split: 1 }, 'split', { kind: 'plus1' }));
-        expect(world().weapons.split).toBe(2);
-        expect(game().hud.weapons.split).toBe(2);
+        expect(world().weapons).toEqual(applyUpgrade({ ...BASE_WEAPONS, missile: 2 }, { kind: 'plus1', weapon: 'cannon' }));
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 2, missile: 2 });
+        expect(game().hud.weapons.cannon).toBe(2);
         expect(game().screen.phase).toBe('playing');
         expect(world().signal).toBeNull();
         expect(world().ship.invulnerable).toBeGreaterThanOrEqual(RESUME_GRACE_FRAMES);
         expect(clock.pending()).toBe(1);
     });
 
-    it('3 of 4 on a weapon not owned: it joins at level 1', () => {
+    it('3 of 4 with the cannon maxed: the path head (Drill 1) joins at level 1', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'laser');
+        world().weapons.cannon = 6;
+        capsuleOnShip(world());
         clock.frame();
+        expect(game().screen).toEqual({ phase: 'upgrade-quiz', capsule: 'pierce' });
         act(() => game().finishUpgradeQuiz([true, true, true, false]));
-        expect(world().weapons).toEqual({ ...BASE_WEAPONS, laser: 1 });
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 6, pierce: 1 });
     });
 
     it('2 of 4 right (first right) earns nothing and play resumes', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'laser');
+        capsuleOnShip(world());
         clock.frame();
         act(() => game().finishUpgradeQuiz([true, false, true, false]));
         expect(world().weapons).toEqual(BASE_WEAPONS);
@@ -82,77 +86,97 @@ describe('useInvadersGame — a capsule and its upgrade quiz', () => {
 
     it('a wrong first answer gives nothing and play resumes', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'laser');
+        capsuleOnShip(world());
         clock.frame();
         act(() => game().finishUpgradeQuiz([false]));
         expect(world().weapons).toEqual(BASE_WEAPONS);
         expect(game().screen.phase).toBe('playing');
     });
 
-    it('4 of 4: the +1 first, then the pick screen with the exact choices; a tile gives that weapon +1', () => {
+    it('4 of 4: the +1 first, then the pick screen with the path\'s 2 cards; a card gives that weapon +1', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'missile');
+        capsuleOnShip(world());
         clock.frame();
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
-        expect(game().screen).toEqual({
-            phase: 'upgrade-pick', weapon: 'missile', choices: ['cannon', 'split', 'pierce', 'missile', 'electric', 'laser'],
-        });
-        expect(world().weapons).toEqual({ ...BASE_WEAPONS, missile: 1 });
-        expect(game().hud.weapons.missile).toBe(1); // the tiles show the new levels
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
+        expect(game().screen).toEqual({ phase: 'upgrade-pick', weapon: 'cannon', choices: ['pierce', 'missile'] });
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 2 });
+        expect(game().hud.weapons.cannon).toBe(2); // the cards show the new levels
         expect(clock.pending()).toBe(0);
 
-        act(() => game().pickExtra('electric'));
-        expect(world().weapons).toEqual({ ...BASE_WEAPONS, missile: 1, electric: 1 });
+        act(() => game().pickExtra('missile'));
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 2, missile: 1 }); // one rocket: Rockets 1
         expect(game().screen.phase).toBe('playing');
         expect(world().signal).toBeNull();
         expect(world().ship.invulnerable).toBeGreaterThanOrEqual(RESUME_GRACE_FRAMES);
         expect(clock.pending()).toBe(1);
     });
 
-    it('4 of 4, picking the capsule\'s own weapon again: +2 on it in all', () => {
+    it('the rockets regression (5.5 test c): Rockets 1 as the 3/4 step, then 4 of 4 never gives Rockets 2 in the same quiz', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'electric');
+        Object.assign(world().weapons, { cannon: 6, pierce: 2, electric: 1 });
+        capsuleOnShip(world());
         clock.frame();
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
-        act(() => game().pickExtra('electric'));
-        expect(world().weapons.electric).toBe(2);
+        expect(game().screen).toEqual({ phase: 'upgrade-quiz', capsule: 'missile' });
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
+        expect(game().screen).toEqual({ phase: 'upgrade-pick', weapon: 'missile', choices: ['laser', 'electric'] });
+        expect(world().weapons.missile).toBe(1);
+        act(() => game().pickExtra('missile')); // not a card: ignored
+        expect(game().screen.phase).toBe('upgrade-pick');
+        act(() => game().pickExtra('laser'));
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 6, pierce: 2, electric: 1, missile: 1, laser: 1 });
     });
 
-    it('"No thanks" keeps the +1 and nothing more', () => {
+    it('"No thanks" keeps the +1 and nothing more; the card not chosen is first in line next time', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'split');
+        capsuleOnShip(world());
         clock.frame();
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
         act(() => game().pickExtra(null));
-        expect(world().weapons).toEqual({ ...BASE_WEAPONS, split: 1 });
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 2 });
         expect(game().screen.phase).toBe('playing');
         expect(clock.pending()).toBe(1);
+        capsuleOnShip(world());
+        clock.frame();
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
+        expect(game().screen).toEqual({ phase: 'upgrade-pick', weapon: 'cannon', choices: ['pierce', 'missile'] });
     });
 
-    it('a pick outside the choices is ignored: the pick screen stays and nothing grows', () => {
+    it('a pick outside the cards is ignored: the pick screen stays and nothing grows', () => {
         const { game, world } = playing();
-        world().weapons.cannon = 6;
-        capsuleOnShip(world(), 'split');
+        capsuleOnShip(world());
         clock.frame();
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
         const screen = game().screen;
         if (screen.phase !== 'upgrade-pick') throw new Error(`expected the pick screen, got ${screen.phase}`);
-        expect(screen.choices).not.toContain('cannon'); // maxed: never a tile
-        act(() => game().pickExtra('cannon'));
-        expect(game().screen).toBe(screen);
-        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 6, split: 1 });
+        for (const pick of ['cannon', 'laser', 'split'] as const) {
+            act(() => game().pickExtra(pick));
+            expect(game().screen).toBe(screen);
+        }
+        expect(world().weapons).toEqual({ ...BASE_WEAPONS, cannon: 2 });
     });
 
-    it('4 of 4 when nothing else can grow (row 8): the +1, then straight back to play', () => {
+    it('4 of 4 when no card is left: the +1, then straight back to play', () => {
         const { game, world } = playing();
         Object.assign(world().weapons, { cannon: 6, split: 3, pierce: 3, missile: 5, electric: 5, laser: 4 });
-        capsuleOnShip(world(), 'laser');
+        capsuleOnShip(world());
         clock.frame();
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
+        expect(game().screen).toEqual({ phase: 'upgrade-quiz', capsule: 'laser' });
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
         expect(world().weapons.laser).toBe(5);
         expect(game().screen.phase).toBe('playing');
     });
 
+    it('a quiz that maxes the cannon turns a capsule still falling into the path head', () => {
+        const { game, world } = playing();
+        world().weapons.cannon = 5;
+        capsuleOnShip(world());
+        const second = world().pickups[1];
+        Object.assign(second, { active: true, capsule: 'cannon', x: 40, y: 100 });
+        clock.frame();
+        act(() => game().finishUpgradeQuiz([true, true, true, false]));
+        expect(world().weapons.cannon).toBe(6);
+        expect(second.capsule).toBe('pierce');
+    });
     it('a star capsule opens its quiz; 4 of 4 adds 1000 × level to the score, with no pick screen and no weapon change', () => {
         const { game, world } = playing();
         world().level = 6;
@@ -202,11 +226,11 @@ describe('useInvadersGame — a capsule and its upgrade quiz', () => {
 
     it('a second finishUpgradeQuiz on the pick screen changes nothing (one +1 per capsule)', () => {
         const { game, world } = playing();
-        capsuleOnShip(world(), 'split');
+        capsuleOnShip(world());
         clock.frame();
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
-        expect(world().weapons.split).toBe(1);
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
+        expect(world().weapons.cannon).toBe(2);
         expect(game().screen.phase).toBe('upgrade-pick');
     });
 });
@@ -214,14 +238,14 @@ describe('useInvadersGame — a capsule and its upgrade quiz', () => {
 describe('useInvadersGame — closing on the pick screen', () => {
     it('closing on the pick screen keeps the +1 already applied; reopening starts fresh, with no stale pick screen', () => {
         const { hook, game, world } = playing();
-        capsuleOnShip(world(), 'laser');
+        capsuleOnShip(world());
         clock.frame();
-        act(() => game().finishUpgradeQuiz([true, true, true, true]));
+        act(() => game().finishUpgradeQuiz(ALL_RIGHT));
         const closed = world();
         expect(game().screen.phase).toBe('upgrade-pick');
         act(() => { game().closeGame(); });
         hook.rerender({ open: false });
-        expect(closed.weapons.laser).toBe(1);
+        expect(closed.weapons.cannon).toBe(2);
         hook.rerender({ open: true });
         expect(game().screen).toEqual({ phase: 'waiting' });
         expect(world()).not.toBe(closed);
