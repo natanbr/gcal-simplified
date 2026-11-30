@@ -5,9 +5,9 @@
 // hold are gone, so the remote path is the one way in. These drive the REAL
 // remote path (allowlist, validators, timestamp scrub) into the real reducer
 // and pin that both Resets still reach the running mission from there. The
-// phone sends RESET_MISSION today; RESET_MISSION_WITH_TIMER stays allowlisted
-// for the phone's confirmed Restart session, coming with mc-remote PR 6 (not yet
-// merged; useRemoteControl.drift.test.ts).
+// phone sends RESET_MISSION (Reset tasks) and, since mc-remote PR 6 (merged
+// 2026-11-30), RESET_MISSION_WITH_TIMER for its confirmed Restart session
+// (useRemoteControl.drift.test.ts).
 // ============================================================
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
