@@ -36,12 +36,12 @@ const path = devPath();
 const s1 = (n: number): string => n.toFixed(1);
 
 function profileTable(profile: 'max' | 'half'): string {
-    const head = '| L | Loadout at the start | FP | Rung | Bullets | Time, model | 3 right gives | 4 right then offers |\n' +
+    const head = '| L | Loadout at the start | FP | Rung | Bullets | Time, model | 1 right gives | 3 right then offers |\n' +
         '|---|---|---|---|---|---|---|---|\n';
     return head + path.map(({ level, profiles }) => {
         const p = profiles[profile];
         return `| ${level} | ${loadoutText(p.weapons)} | ${p.fp.toFixed(2)} | ${p.rung} | ${p.bullets} | ${s1(p.modelSeconds)} s | ` +
-            `${stepName(p.weapons, p.step3)} | ${cardsText(p.weapons, p)} |`;
+            `${stepName(p.weapons, p.baseStep)} | ${cardsText(p.weapons, p)} |`;
     }).join('\n');
 }
 
@@ -52,8 +52,8 @@ function noneTable(): string {
 
 /** The tables that follow from the config alone: the committed file must hold them unchanged. */
 function planTables(): string {
-    return '### max: every capsule 4 of 4, the first card\n\n' + profileTable('max') + '\n\n' +
-        '### half: every capsule 3 of 4\n\n' + profileTable('half') + '\n\n' +
+    return '### max: every capsule 3 or 4 right, the first card\n\n' + profileTable('max') + '\n\n' +
+        '### half: every capsule 1 or 2 right\n\n' + profileTable('half') + '\n\n' +
         `### none: ${loadoutText(BASE_LOADOUT)}, FP ${firepower(BASE_LOADOUT).toFixed(2)} at every level\n\n` + noneTable() + '\n';
 }
 
@@ -125,9 +125,13 @@ so a retune that changes them fails until this file is regenerated.
 
 - One capsule a level (\`CARRIERS_EARLY\` and \`CARRIERS_LATE\` are 1), always caught. Its upgrade counts from the next
   level's start, when the game plans the rung: L1 is the base cannon for every profile.
-- **max**: every capsule answered 4 of 4: the +1 on what 3 right gives, then the first card. All 26 steps by the start
-  of L14.
-- **half**: every capsule answered 3 of 4: the +1 only, one step a level (max takes two).
+- The reward rule is the owner's of 2026-12-01 (\`upgradeRules.ts\`): all 4 questions are asked; 0 right earns
+  nothing, 1 or 2 right the base step (the Power Cannon +1, then the next step of the path), 3 or 4 right the base
+  step and then a pick of the path's next 2 cards.
+- **max**: every capsule answered 3 or 4 right: the base step, then the first card. All 26 steps by the start of L14.
+- **half**: every capsule answered 1 or 2 right: the base step only, one step a level (max takes two).
+- Until 2026-12-01, max was 4 of 4 and half 3 of 4 (a wrong first answer ended the quiz). The profiles take the same
+  steps as then, so no number below moved.
 - **none**: never upgrades: the base cannon.
 - **FP**: the loadout's firepower score (\`firepower.ts\`). **Rung**: what \`planRung\` makes of it at that level.
 - **Bullets**: the cannon bolts it takes to kill every germ of the rung, one germ a bolt: the sum of
@@ -184,14 +188,19 @@ describe('the development path (devPathTestKit)', () => {
         }
     });
 
-    it('the 3-right step and the 4-right cards are what the reward rule gives that loadout', () => {
+    it('the base step and the 3-right cards are what the reward rule gives that loadout', () => {
         for (const { profiles } of path) {
             for (const p of ['max', 'half'] as ProfileId[]) {
-                const { weapons, step3, cards } = profiles[p];
-                const outcome = scoreUpgradeQuiz([true, true, true, true], weapons);
-                if (step3 === null) expect(outcome.kind).toBe('none');
-                else if (outcome.kind === 'plus1-pick') expect([outcome.weapon, outcome.choices]).toEqual([step3, cards]);
-                else expect([outcome, cards]).toEqual([{ kind: 'plus1', weapon: step3 }, []]);
+                const { weapons, baseStep, cards } = profiles[p];
+                const one = scoreUpgradeQuiz([false, false, true, false], weapons);
+                const three = scoreUpgradeQuiz([false, true, true, true], weapons);
+                if (baseStep === null) {
+                    expect([one.kind, three.kind]).toEqual(['none', 'none']);
+                    continue;
+                }
+                expect(one).toEqual({ kind: 'plus1', weapon: baseStep });
+                if (three.kind === 'plus1-pick') expect([three.weapon, three.choices]).toEqual([baseStep, cards]);
+                else expect([three, cards]).toEqual([{ kind: 'plus1', weapon: baseStep }, []]);
             }
         }
     });

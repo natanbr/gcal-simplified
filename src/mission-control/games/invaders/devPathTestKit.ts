@@ -43,9 +43,9 @@ export interface ProfileLevel {
     /** Cannon bolts to kill the rung one germ at a time: Σ ceil((HP + bubble) / the cannon's bolt power). */
     readonly bullets: number;
     readonly modelSeconds: number;
-    /** What 3 right gives this level's capsule (null: a star capsule, everything maxed). */
-    readonly step3: WeaponId | null;
-    /** What 4 right then offers: the path's next 0-2 cards. */
+    /** The base step, what 1 right gives this level's capsule (null: a star capsule, everything maxed). */
+    readonly baseStep: WeaponId | null;
+    /** What 3 right then offers: the path's next 0-2 cards. */
     readonly cards: readonly WeaponId[];
 }
 
@@ -100,7 +100,7 @@ function profileLevel(level: number, weapons: Readonly<WeaponLevels>): ProfileLe
         weapons, fp, rung,
         bullets: bulletsFor(rung, weapons.cannon),
         modelSeconds: modelSeconds(rung, fp),
-        step3: mainStepOf(weapons),
+        baseStep: mainStepOf(weapons),
         cards: bonusChoices(weapons),
     };
 }
@@ -188,9 +188,9 @@ export function stepName(weapons: Readonly<WeaponLevels>, weapon: WeaponId | nul
     return weapon === null ? 'star (bonus points)' : `${WEAPON_INFO[weapon].name} ${weapons[weapon] + 1}`;
 }
 
-/** The 4-of-4 cards, each at the level it would take its weapon to after the +1. */
+/** The pick's cards (3 right), each at the level it would take its weapon to after the +1. */
 export function cardsText(weapons: Readonly<WeaponLevels>, p: ProfileLevel): string {
     if (p.cards.length === 0) return 'no card';
-    const after = p.step3 === null ? weapons : applyUpgrade(weapons, { kind: 'plus1', weapon: p.step3 });
+    const after = p.baseStep === null ? weapons : applyUpgrade(weapons, { kind: 'plus1', weapon: p.baseStep });
     return p.cards.map(id => `${WEAPON_INFO[id].name} ${after[id] + 1}`).join(' or ');
 }

@@ -12,9 +12,13 @@ so a retune that changes them fails until this file is regenerated.
 
 - One capsule a level (`CARRIERS_EARLY` and `CARRIERS_LATE` are 1), always caught. Its upgrade counts from the next
   level's start, when the game plans the rung: L1 is the base cannon for every profile.
-- **max**: every capsule answered 4 of 4: the +1 on what 3 right gives, then the first card. All 26 steps by the start
-  of L14.
-- **half**: every capsule answered 3 of 4: the +1 only, one step a level (max takes two).
+- The reward rule is the owner's of 2026-12-01 (`upgradeRules.ts`): all 4 questions are asked; 0 right earns
+  nothing, 1 or 2 right the base step (the Power Cannon +1, then the next step of the path), 3 or 4 right the base
+  step and then a pick of the path's next 2 cards.
+- **max**: every capsule answered 3 or 4 right: the base step, then the first card. All 26 steps by the start of L14.
+- **half**: every capsule answered 1 or 2 right: the base step only, one step a level (max takes two).
+- Until 2026-12-01, max was 4 of 4 and half 3 of 4 (a wrong first answer ended the quiz). The profiles take the same
+  steps as then, so no number below moved.
 - **none**: never upgrades: the base cannon.
 - **FP**: the loadout's firepower score (`firepower.ts`). **Rung**: what `planRung` makes of it at that level.
 - **Bullets**: the cannon bolts it takes to kill every germ of the rung, one germ a bolt: the sum of
@@ -54,9 +58,9 @@ so a retune that changes them fails until this file is regenerated.
 
 ## The profiles, level by level
 
-### max: every capsule 4 of 4, the first card
+### max: every capsule 3 or 4 right, the first card
 
-| L | Loadout at the start | FP | Rung | Bullets | Time, model | 3 right gives | 4 right then offers |
+| L | Loadout at the start | FP | Rung | Bullets | Time, model | 1 right gives | 3 right then offers |
 |---|---|---|---|---|---|---|---|
 | 1 | Cannon 1 | 3.33 | 1 | 30 | 11.9 s | Power Cannon 2 | Drill Shot 1 or Rockets 1 |
 | 2 | Cannon 2, Drill 1 | 5.04 | 2 | 40 | 11.1 s | Power Cannon 3 | Rockets 1 or Lightning 1 |
@@ -79,9 +83,9 @@ so a retune that changes them fails until this file is regenerated.
 | 19 | Cannon 6, Split 3, Drill 3, Rockets 5, Lightning 5, Laser 5 | 30.10 | 20 | 310 | 33.7 s | star (bonus points) | no card |
 | 20 | Cannon 6, Split 3, Drill 3, Rockets 5, Lightning 5, Laser 5 | 30.10 | 21 | 340 | 36.7 s | star (bonus points) | no card |
 
-### half: every capsule 3 of 4
+### half: every capsule 1 or 2 right
 
-| L | Loadout at the start | FP | Rung | Bullets | Time, model | 3 right gives | 4 right then offers |
+| L | Loadout at the start | FP | Rung | Bullets | Time, model | 1 right gives | 3 right then offers |
 |---|---|---|---|---|---|---|---|
 | 1 | Cannon 1 | 3.33 | 1 | 30 | 11.9 s | Power Cannon 2 | Drill Shot 1 or Rockets 1 |
 | 2 | Cannon 2 | 4.00 | 2 | 40 | 14.0 s | Power Cannon 3 | Drill Shot 1 or Rockets 1 |
