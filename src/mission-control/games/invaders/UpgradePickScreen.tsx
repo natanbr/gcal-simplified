@@ -1,12 +1,13 @@
 // ============================================================
-// Microbe Patrol — 4 of 4 right: the +1 is in, pick one more.
-// v4 (review-brief-v2.md 6.1): the 1-2 cards of the upgrade path's
-// window, side by side in path order, large for a finger. It opens
-// after the +1 was applied, so every card shows the levels as they
-// are now. A card: the weapon's badge, the name, the next step's tile
-// text (or the NEW ribbon and "New! Level 1"), and the pip row with
-// the next pip highlighted. A maxed weapon never gets a card. "No
-// thanks" keeps the +1 alone; a card not chosen stays first in line.
+// Microbe Patrol — 3 or 4 right: the +1 is in, pick one more.
+// Owner's rule, 2026-12-01 (upgradeRules.ts): the 1-2 cards of the
+// upgrade path's window, side by side in path order, large for a
+// finger. It opens after the +1 was applied, so every card shows the
+// levels as they are now. A card: the weapon's badge, the name, the
+// next step's tile text (or the NEW ribbon and "New! Level 1"), and
+// the pip row with the next pip highlighted. A maxed weapon never gets
+// a card. "No thanks" keeps the +1 alone; a card not chosen stays
+// first in line.
 // Taps are ignored for a moment after it appears (useTapGuard): the
 // finger that answered the last question is still on the glass. No
 // timer and no auto-pick. Left/right arrows move the focus.
@@ -27,7 +28,7 @@ const NO_THANKS = 'min-h-[56px] min-w-[160px] rounded-2xl px-8 text-[20px] font-
     + 'bg-slate-600 hover:bg-slate-500';
 
 interface UpgradePickProps {
-    /** The weapon the 3/4 step raised; it already has its +1 and is never a card. */
+    /** The weapon the base step raised; it already has its +1 and is never a card. */
     weapon: WeaponId;
     /** The cards, in path order (upgradeRules.scoreUpgradeQuiz): one or two. */
     choices: readonly WeaponId[];
@@ -87,7 +88,7 @@ export function UpgradePickScreen({ weapon, choices, weapons, onPick }: UpgradeP
 
     return (
         <ScreenCard label="Pick one more">
-            <h2 className="m-0 text-[30px] font-black text-slate-50">All 4 right!</h2>
+            <h2 className="m-0 text-[30px] font-black text-slate-50">Great job!</h2>
             <p className="m-0 text-[22px] font-extrabold text-slate-200">{WEAPON_INFO[weapon].name} +1. Pick one more:</p>
             <div className="flex gap-4">
                 {shown.map((id, i) => (

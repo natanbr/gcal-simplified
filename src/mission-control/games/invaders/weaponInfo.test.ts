@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPON_IDS, WEAPON_TRACK, type WeaponLevels } from './types';
 import {
-    CONTINUE_QUIZ_TITLE, WEAPON_INFO, ownedLevel, stepText, upgradeBonusLine, upgradeQuizTitle, upgradeResultLine,
+    CONTINUE_QUIZ_TITLE, WEAPON_INFO, ownedLevel, stepText, upgradeBonusLine, upgradeQuizHint, upgradeQuizTitle,
+    upgradeResultLine, upgradeRunHint,
 } from './weaponInfo';
 import { UPGRADE_PATH } from './upgradePath';
 
@@ -56,8 +57,8 @@ describe('quiz titles — one line on the quiz card, or the card does not fit a 
     // CONTINUE_QUIZ_TITLE (31 characters, 301 px).
     // v4 (2026-11-30): review-brief-v2 6.5's title, "🧪 Power-up: Power Cannon +1 · all 4 right: choose Drill
     // Shot or Rockets", is 639 px (re-measured in the desktop app's Chromium pane, Nunito from Google Fonts, where
-    // CONTINUE_QUIZ_TITLE is 275 px and the star line above 365 px): two lines. So the title names the 3-right step
-    // alone, and the 4/4 cards take the hint's line from the second question on (upgradeBonusLine).
+    // CONTINUE_QUIZ_TITLE is 275 px and the star line above 365 px): two lines. So the title names the base step
+    // alone, and the bonus has the hint's line (upgradeQuizHint, then upgradeRunHint).
     const ONE_LINE_CHARS = 31;
 
     it.each([...WEAPON_IDS, 'star'] as const)('the %s capsule\'s title fits one line', capsule => {
@@ -68,24 +69,47 @@ describe('quiz titles — one line on the quiz card, or the card does not fit a 
         expect(CONTINUE_QUIZ_TITLE.length).toBeLessThanOrEqual(ONE_LINE_CHARS);
     });
 
-    it('names what 3 right gives on a weapon capsule, and the bonus on a star', () => {
+    it('names the base step (what 1 right gives) on a weapon capsule, and the bonus on a star', () => {
         expect(upgradeQuizTitle('cannon')).toBe('🧪 Power-up: Power Cannon +1');
         expect(upgradeQuizTitle('pierce')).toBe('🧪 Power-up: Drill Shot +1');
         expect(upgradeQuizTitle('star')).toMatch(/^⭐ Star capsule: .*bonus points!$/);
     });
 });
 
-describe('upgradeBonusLine — what 4 right adds, on the hint\'s line of the quiz card', () => {
-    // Measured as the titles above (2026-11-30, 18 px Nunito 800, the hint's font): the longest line,
-    // 'All 4 right: Split Shot or Laser Beam!' (38 characters), is 316 px. Scaled by the largest gap between
-    // the pane and the 2026-11-28 measurement (409 / 365 for the star line) it is 354 px: one line of 365.
-    const BONUS_LINE_CHARS = 38;
+// The hint's line: measured as the titles above (2026-11-30, 18 px Nunito 800, the hint's font): the longest line
+// then, 'All 4 right: Split Shot or Laser Beam!' (38 characters), was 316 px. Scaled by the largest gap between the
+// pane and the 2026-11-28 measurement (409 / 365 for the star line) it is 354 px: one line of 365.
+// Re-measured 2026-12-01 in the same pane (that line 315.8 px): '1 right: power-up! 3 right: one more!' 311.2 px,
+// '1 right: points! 3 right: more points!' 303.4 px, '3 right: Laser Beam or Split Shot!' 285.3 px.
+const HINT_LINE_CHARS = 38;
 
-    it('names the 4/4 cards: two, one, or none (no line)', () => {
-        expect(upgradeBonusLine(BASE)).toBe('All 4 right: Drill Shot or Rockets!');
+describe('upgradeQuizHint — what 1 and 3 right earn, under the title on the first question (owner, 2026-12-01)', () => {
+    it('a weapon capsule: the power-up and one more; only the power-up when no card is left to offer', () => {
+        expect(upgradeQuizHint('cannon', BASE)).toBe('1 right: power-up! 3 right: one more!');
+        expect(upgradeQuizHint('pierce', { ...BASE, cannon: 6 })).toBe('1 right: power-up! 3 right: one more!');
+        expect(upgradeQuizHint('cannon', { ...MAX, cannon: 5 })).toBe('1 right: power-up!');
+    });
+
+    it('a star capsule: points, and more points', () => {
+        expect(upgradeQuizHint('star', MAX)).toBe('1 right: points! 3 right: more points!');
+    });
+
+    it('every hint fits one line', () => {
+        for (const capsule of [...WEAPON_IDS, 'star'] as const) {
+            for (const owned of [BASE, { ...MAX, cannon: 5 }]) {
+                const hint = upgradeQuizHint(capsule, owned);
+                expect(hint.length, hint).toBeLessThanOrEqual(HINT_LINE_CHARS);
+            }
+        }
+    });
+});
+
+describe('upgradeBonusLine — the cards 3 right adds, on the hint\'s line of the quiz card', () => {
+    it('names the cards: two, one, or none (no line)', () => {
+        expect(upgradeBonusLine(BASE)).toBe('3 right: Drill Shot or Rockets!');
         expect(upgradeBonusLine({ ...BASE, cannon: 6, pierce: 2, missile: 2, electric: 1, laser: 1 }))
-            .toBe('All 4 right: Rockets or Laser Beam!');
-        expect(upgradeBonusLine({ ...MAX, cannon: 5, laser: 4 })).toBe('All 4 right: Laser Beam too!');
+            .toBe('3 right: Rockets or Laser Beam!');
+        expect(upgradeBonusLine({ ...MAX, cannon: 5, laser: 4 })).toBe('3 right: Laser Beam too!');
         expect(upgradeBonusLine({ ...MAX, cannon: 5 })).toBeUndefined();
         expect(upgradeBonusLine(MAX)).toBeUndefined();
     });
@@ -95,10 +119,27 @@ describe('upgradeBonusLine — what 4 right adds, on the hint\'s line of the qui
         for (const a of weapons) {
             for (const b of weapons) {
                 if (a === b) continue;
-                const line = `All 4 right: ${WEAPON_INFO[a].name} or ${WEAPON_INFO[b].name}!`;
-                expect(line.length, line).toBeLessThanOrEqual(BONUS_LINE_CHARS);
+                const line = `3 right: ${WEAPON_INFO[a].name} or ${WEAPON_INFO[b].name}!`;
+                expect(line.length, line).toBeLessThanOrEqual(HINT_LINE_CHARS);
             }
         }
+    });
+});
+
+describe('upgradeRunHint — the hint\'s line from the second question on', () => {
+    it('names the cards while 3 right can still be reached, after a first miss too', () => {
+        for (const pattern of ['R', 'W', 'RW', 'WR', 'RRW', 'WRR', 'RRR']) {
+            expect(upgradeRunHint(res(pattern), 'cannon', BASE), pattern).toBe('3 right: Drill Shot or Rockets!');
+        }
+    });
+
+    it('is empty once 3 right is out of reach', () => {
+        for (const pattern of ['WW', 'RWW', 'WRW', 'WWR']) expect(upgradeRunHint(res(pattern), 'cannon', BASE), pattern).toBeUndefined();
+    });
+
+    it('is empty on a star capsule, and when no card is left to offer', () => {
+        expect(upgradeRunHint(res('R'), 'star', MAX)).toBeUndefined();
+        expect(upgradeRunHint(res('R'), 'cannon', { ...MAX, cannon: 5 })).toBeUndefined();
     });
 });
 

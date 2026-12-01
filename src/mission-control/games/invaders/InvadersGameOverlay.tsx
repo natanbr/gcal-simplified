@@ -20,7 +20,9 @@ import { releaseGameAssets } from './render/assets';
 import { InvadersHud, WeaponStrip } from './InvadersHud';
 import { ContinueOfferScreen, LevelClearBanner, PausedScreen, WaitingScreen } from './InvadersScreens';
 import { UpgradePickScreen } from './UpgradePickScreen';
-import { CONTINUE_QUIZ_TITLE, continueResultLine, upgradeBonusLine, upgradeQuizTitle, upgradeResultLine } from './weaponInfo';
+import {
+    CONTINUE_QUIZ_TITLE, continueResultLine, upgradeQuizHint, upgradeQuizTitle, upgradeResultLine, upgradeRunHint,
+} from './weaponInfo';
 
 /**
  * A miss on the last question ends the quiz: its right answer stays up this long (not the usual
@@ -72,10 +74,11 @@ export function InvadersGameOverlay({ open, onClose, engine }: InvadersGameOverl
         (results: readonly boolean[]) => upgradeResultLine(results, capsule, hud.weapons, hud.level),
         [capsule, hud.weapons, hud.level],
     );
-    // What 4 right adds (the path's next cards), on the hint's line once the first answer is right, while
-    // all 4 can still be right: the title has room for one line only (weaponInfo.test.ts).
-    const bonusLine = useCallback(
-        (results: readonly boolean[]) => (capsule !== 'star' && results.every(Boolean) ? upgradeBonusLine(hud.weapons) : undefined),
+    // The line under the title: what 1 and 3 right earn on the first question, then the cards 3 right adds
+    // while 3 right can still be reached. The title has room for one line only (weaponInfo.test.ts).
+    const upgradeHint = screen.phase === 'upgrade-quiz' ? upgradeQuizHint(capsule, hud.weapons) : undefined;
+    const runHint = useCallback(
+        (results: readonly boolean[]) => upgradeRunHint(results, capsule, hud.weapons),
         [capsule, hud.weapons],
     );
 
@@ -156,8 +159,8 @@ export function InvadersGameOverlay({ open, onClose, engine }: InvadersGameOverl
                                 onFinish={game.finishUpgradeQuiz}
                                 resultLabel={upgradeLabel}
                                 tone="reward"
-                                hint="Get the first one right!"
-                                runHint={bonusLine}
+                                hint={upgradeHint}
+                                runHint={runHint}
                                 endRevealMs={LAST_MISS_REVEAL_MS}
                             />
                             <QuizBatchOverlay
