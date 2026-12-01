@@ -66,7 +66,8 @@ A strictly isolated application module — the kid-facing reward/mission app.
   `sim/drops.ts`; the seeded balance bot is the test kit `balanceBotTestKit.ts`, driven by
   `balance.test.ts`; one hit per weapon in `sim/damagePerHit.test.ts`; `devPathTestKit.ts` +
   `devPath.test.ts` generate `docs/tasks/space-invaders/development-path.md` (L1-L20 for three loadouts);
-  design in `docs/tasks/space-invaders/`, current: `design-v2-weapons.md`, v4 in its section 4.11).
+  design in `docs/tasks/space-invaders/`, current: `design-v2-weapons.md`, v4 in its section 4.11, the
+  reward rule of 2026-12-01 in 4.12).
   Each follows the game structure pattern in CLAUDE.md → Conventions. The game list is `GAME_IDS`
   in `skills/types.ts`: the selector (`components/GameSelectorOverlay.tsx`), Learning Progress and the
   saved per-game counters iterate it, `QuizLab.test.tsx` fails when the level map lacks a game, and
