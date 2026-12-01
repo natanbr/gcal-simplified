@@ -55,8 +55,8 @@ describe('ContinueOfferScreen — a finger still mashing from the game is not an
     });
 });
 
-describe('UpgradePickScreen — 4 of 4: the +1 is in, pick 1 of 2 cards (v4)', () => {
-    // Cannon maxed, Drill 1-2 and Lightning 1 owned: 3 right took Rockets 1 (missile 0 → 1), and the window,
+describe('UpgradePickScreen — 3 or 4 right: the +1 is in, pick 1 of 2 cards (owner\'s rule, 2026-12-01)', () => {
+    // Cannon maxed, Drill 1-2 and Lightning 1 owned: the base step took Rockets 1 (missile 0 → 1), and the window,
     // which skips Rockets, is Laser 1 · Lightning 2. The cards show the levels as they are now.
     const AFTER: WeaponLevels = { ...BASE, cannon: 6, pierce: 2, electric: 1, missile: 1 };
     const CHOICES = ['laser', 'electric'] as const;
@@ -64,7 +64,7 @@ describe('UpgradePickScreen — 4 of 4: the +1 is in, pick 1 of 2 cards (v4)', (
 
     it('says what happened in words, with no sums: the title and the +1', () => {
         render(<UpgradePickScreen weapon="missile" choices={CHOICES} weapons={AFTER} onPick={vi.fn()} />);
-        expect(screen.getByRole('heading', { name: 'All 4 right!' })).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'Great job!' })).toBeDefined(); // 3 right opens it too, not only 4
         expect(screen.getByText('Rockets +1. Pick one more:')).toBeDefined();
         expect(screen.getByRole('button', { name: 'No thanks' })).toBeDefined();
     });

@@ -2,15 +2,16 @@
 // Microbe Patrol — what the child reads about each weapon
 // Display names, the tile text of every level (the v4 tracks of
 // review-brief-v2 6.2 and 7.2: the HUD, the pick screen), the capsule
-// quiz's title and 4/4 line (6.5 option A) and the result lines of the
-// two quizzes (section 7). Words for ages 7-9: no sums and no level
-// numbers. Plain strings; no React, no DOM.
+// quiz's title (6.5 option A) and the line under it (what 1 and 3 right
+// earn, owner 2026-12-01), and the result lines of the two quizzes
+// (section 7). Words for ages 7-9: no sums and no level numbers. Plain
+// strings; no React, no DOM.
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
 // ============================================================
 
 import type { QuizRunEnd } from '../quiz/quizRun';
 import type { CapsuleKind, QuizResults, WeaponId, WeaponLevels } from './types';
-import { applyUpgrade, bonusChoices, scoreStarQuiz, scoreUpgradeQuiz } from './upgradeRules';
+import { applyUpgrade, bonusChoices, bonusInReach, scoreStarQuiz, scoreUpgradeQuiz } from './upgradeRules';
 
 export interface WeaponInfo {
     readonly name: string;
@@ -64,22 +65,40 @@ export function upgradeResultLine(
 }
 
 /**
- * The capsule quiz's title: what 3 right gives (the capsule's icon, option A). It must fit one line of the
- * quiz card (weaponInfo.test.ts holds the measured budget): a second line pushes the card past a 1280 x 720
- * screen's game area, so the 4/4 bonus has a line of its own (upgradeBonusLine).
+ * The capsule quiz's title: the base step, what 1 right gives (the capsule's icon, option A). It must fit one
+ * line of the quiz card (weaponInfo.test.ts holds the measured budget): a second line pushes the card past a
+ * 1280 x 720 screen's game area, so what 3 right adds has the hint's line (upgradeQuizHint, upgradeRunHint).
  */
 export function upgradeQuizTitle(capsule: CapsuleKind): string {
     return capsule === 'star' ? '⭐ Star capsule: bonus points!' : `🧪 Power-up: ${WEAPON_INFO[capsule].name} +1`;
 }
 
 /**
- * What 4 right adds on top of the +1, named for the child: the path's next 1-2 cards (upgradeRules.bonusChoices).
- * Undefined when no card is left (4 right is then the +1 alone). One line of the card (weaponInfo.test.ts).
+ * The line under the title on the first question: what 1 and 3 right earn (owner, 2026-12-01). No "3 right"
+ * part when 3 right would add nothing (no card left to offer). One line of the card (weaponInfo.test.ts).
+ */
+export function upgradeQuizHint(capsule: CapsuleKind, owned: Readonly<WeaponLevels>): string {
+    if (capsule === 'star') return '1 right: points! 3 right: more points!';
+    return bonusChoices(owned).length > 0 ? '1 right: power-up! 3 right: one more!' : '1 right: power-up!';
+}
+
+/**
+ * What 3 right adds on top of the +1, named for the child: the path's next 1-2 cards (upgradeRules.bonusChoices).
+ * Undefined when no card is left (3 right is then the +1 alone). One line of the card (weaponInfo.test.ts).
  */
 export function upgradeBonusLine(owned: Readonly<WeaponLevels>): string | undefined {
     const names = bonusChoices(owned).map(id => WEAPON_INFO[id].name);
     if (names.length === 0) return undefined;
-    return names.length === 1 ? `All 4 right: ${names[0]} too!` : `All 4 right: ${names[0]} or ${names[1]}!`;
+    return names.length === 1 ? `3 right: ${names[0]} too!` : `3 right: ${names[0]} or ${names[1]}!`;
+}
+
+/**
+ * The same line from the second question on: the cards 3 right adds (upgradeBonusLine) while 3 right can still
+ * be reached (upgradeRules.bonusInReach), after a first miss too; nothing on a star capsule or once it cannot.
+ */
+export function upgradeRunHint(results: QuizResults, capsule: CapsuleKind, owned: Readonly<WeaponLevels>): string | undefined {
+    if (capsule === 'star' || !bonusInReach(results)) return undefined;
+    return upgradeBonusLine(owned);
 }
 
 /** The continue quiz's title. */

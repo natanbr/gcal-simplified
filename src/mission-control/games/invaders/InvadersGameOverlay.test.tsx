@@ -212,21 +212,36 @@ describe('InvadersGameOverlay', () => {
         expect(screen.getByRole('list', { name: 'Weapons' }).textContent).toBe('Power Cannon');
         capsuleOnShip(drawnWorld());
         clock.frame();
-        expect(screen.getByRole('dialog', { name: '🧪 Power-up: Power Cannon +1' })).toBeDefined(); // what 3 right gives
-        expect(screen.getByText('Get the first one right!')).toBeDefined(); // the first question decides it
+        expect(screen.getByRole('dialog', { name: '🧪 Power-up: Power Cannon +1' })).toBeDefined(); // the base step
+        expect(screen.getByText('1 right: power-up! 3 right: one more!')).toBeDefined(); // what 1 and 3 right earn
         expect(engine.setDifficulty).toHaveBeenCalledWith(0, 0);
         expect(screen.getByText('1 + 1 =')).toBeDefined(); // the stub engine's question, served by our generator
     });
 
-    it('once the first answer is right, the hint\'s line names the 4/4 cards: the path\'s next two', async () => {
+    it('after the first answer, the hint\'s line names the cards 3 right adds: the path\'s next two', async () => {
         await play();
         capsuleOnShip(drawnWorld());
         clock.frame();
-        expect(screen.queryByText('All 4 right: Drill Shot or Rockets!')).toBeNull();
+        expect(screen.queryByText('3 right: Drill Shot or Rockets!')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: '2' }));
         fireEvent.click(screen.getByRole('button', { name: '✓' }));
-        expect(screen.queryByText('Get the first one right!')).toBeNull();
-        expect(screen.getByText('All 4 right: Drill Shot or Rockets!')).toBeDefined();
+        expect(screen.queryByText('1 right: power-up! 3 right: one more!')).toBeNull();
+        expect(screen.getByText('3 right: Drill Shot or Rockets!')).toBeDefined();
+    });
+
+    it('a wrong first answer does not end the quiz: the right answer shows, then the second question, the cards still named', async () => {
+        await play();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        capsuleOnShip(drawnWorld());
+        clock.frame();
+        fireEvent.click(screen.getByRole('button', { name: '3' })); // 1 + 1 is 2
+        fireEvent.click(screen.getByRole('button', { name: '✓' }));
+        expect(screen.getByText('The answer is 2')).toBeDefined();
+        expect(screen.getByText('3 right: Drill Shot or Rockets!')).toBeDefined(); // 3 of the 3 left can still be right
+        act(() => { vi.advanceTimersByTime(QUIZ_REVEAL_MS); });
+        expect(screen.getByLabelText('Question 2: not answered yet')).toBeDefined();
+        expect(screen.queryByRole('status')).toBeNull(); // no result line: the quiz goes on
+        expect(screen.getByRole('button', { name: '✓' })).toBeDefined();
     });
 
     it('out of lives: "Another round?" with Another round and Done; a tap at once is ignored, then Done closes with the score', async () => {
@@ -257,7 +272,7 @@ describe('InvadersGameOverlay', () => {
         afterTapGuard();
         act(() => { fireEvent.click(screen.getByRole('button', { name: 'Another round' })); });
         expect(screen.getByRole('dialog', { name: '🔁 Another round? 3 of 4 right!' })).toBeDefined();
-        expect(screen.queryByText('Get the first one right!')).toBeNull(); // here a first miss is not the end
+        expect(screen.queryByText('1 right: power-up! 3 right: one more!')).toBeNull(); // the upgrade quiz's hint, not this quiz's
     });
 
     it('a blurred window shows "Paused — touch to continue"; focus alone keeps it, a touch plays on', async () => {
@@ -275,6 +290,9 @@ describe('InvadersGameOverlay', () => {
         expect(world.frame).toBe(frozen + 1);
     });
 });
+
+/** QuizBatchOverlay's reveal after a miss the run goes on from (QuizBatchOverlay.tsx REVEAL_MS). */
+const QUIZ_REVEAL_MS = 1800;
 
 /** Past the "Another round?" screen's tap guard (fake setTimeout installed before it appeared). */
 function afterTapGuard(): void {
