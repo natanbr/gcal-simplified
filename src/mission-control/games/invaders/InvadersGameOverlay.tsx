@@ -23,11 +23,11 @@ import { UpgradePickScreen } from './UpgradePickScreen';
 import { CONTINUE_QUIZ_TITLE, continueResultLine, upgradeBonusLine, upgradeQuizTitle, upgradeResultLine } from './weaponInfo';
 
 /**
- * A first-question miss ends the upgrade quiz: the right answer stays up this long (not the
- * usual 1.8 s) so a young reader sees it before "the capsule fizzled". A last-question miss
- * also ends the run, and is held as long.
+ * A miss on the last question ends the quiz: its right answer stays up this long (not the usual
+ * 1.8 s) so a young reader sees it before the result line takes its place. No other miss ends
+ * the upgrade quiz (owner, 2026-12-01: all 4 questions are always asked).
  */
-const FIRST_MISS_REVEAL_MS = 3000;
+const LAST_MISS_REVEAL_MS = 3000;
 
 interface InvadersGameOverlayProps {
     open: boolean;
@@ -158,7 +158,7 @@ export function InvadersGameOverlay({ open, onClose, engine }: InvadersGameOverl
                                 tone="reward"
                                 hint="Get the first one right!"
                                 runHint={bonusLine}
-                                endRevealMs={FIRST_MISS_REVEAL_MS}
+                                endRevealMs={LAST_MISS_REVEAL_MS}
                             />
                             <QuizBatchOverlay
                                 open={screen.phase === 'continue-quiz'}

@@ -149,10 +149,11 @@ describe('QuizBatchOverlay', { timeout: 20000 }, () => {
         fireEvent.click(right);
         fireEvent.keyDown(window, { key: '2' });
         expect(props.onAnswered).toHaveBeenCalledTimes(1);
-        // Upgrade policy: a first-question miss stops the quiz.
-        wait(REVEAL); wait(RESULT);
-        expect(props.onFinish).toHaveBeenCalledWith([false], 'stopped');
-        expect(generator).toHaveBeenCalledTimes(1);
+        // Upgrade policy: no miss ends the run, so a new question follows the reveal.
+        wait(REVEAL);
+        expect(generator).toHaveBeenCalledTimes(2);
+        expect(props.onAnswered).toHaveBeenCalledTimes(1);
+        expect(props.onFinish).not.toHaveBeenCalled();
     });
 
     it('choice: the 1-4 keys answer, once', () => {
@@ -164,21 +165,28 @@ describe('QuizBatchOverlay', { timeout: 20000 }, () => {
         expect(vi.mocked(props.onAnswered).mock.calls[0][1]).toBe(true);
     });
 
-    describe('upgrade policy (stop at a first-question miss, else all four)', () => {
-        it('a first miss stops: one question, the result line, then onFinish once', () => {
+    describe('upgrade policy (all four, whatever the answers; owner, 2026-12-01)', () => {
+        it('a first miss does not stop it: the next question follows; four misses end the run once, as done', () => {
             const { props, numeric } = setup();
             answerWrong(numeric);
-            wait(REVEAL);
-            expect(screen.getByRole('status').textContent).toBe('stopped: 0 right');
+            wait(REVEAL - 1);
+            expect(numeric.generator).toHaveBeenCalledTimes(1);
+            wait(1);
+            expect(numeric.generator).toHaveBeenCalledTimes(2);
+            expect(screen.queryByRole('status')).toBeNull();
+            answerWrong(numeric); wait(REVEAL);
+            answerWrong(numeric); wait(REVEAL);
+            answerWrong(numeric); wait(REVEAL);
+            expect(screen.getByRole('status').textContent).toBe('done: 0 right');
             expect(props.onFinish).not.toHaveBeenCalled();
             wait(RESULT - 1);
             expect(props.onFinish).not.toHaveBeenCalled();
             wait(1);
             expect(props.onFinish).toHaveBeenCalledTimes(1);
-            expect(props.onFinish).toHaveBeenCalledWith([false], 'stopped');
+            expect(props.onFinish).toHaveBeenCalledWith([false, false, false, false], 'done');
             wait(10_000);
             expect(props.onFinish).toHaveBeenCalledTimes(1);
-            expect(numeric.generator).toHaveBeenCalledTimes(1);
+            expect(numeric.generator).toHaveBeenCalledTimes(4);
         });
 
         it('a later miss does not stop it: all four are asked, each reported once', () => {
@@ -216,11 +224,12 @@ describe('QuizBatchOverlay', { timeout: 20000 }, () => {
     });
 
     it('a parent re-render with new callbacks neither restarts the result timer nor reports twice', () => {
-        const { props, numeric, rerenderWith } = setup();
+        const { props, numeric, rerenderWith } = setup({ verdict: continuePolicy });
         answerWrong(numeric); wait(REVEAL);
+        answerWrong(numeric); wait(REVEAL); // the second miss fails the continue quiz
         wait(RESULT / 2);
         const onFinish = vi.fn();
-        rerenderWith({ onFinish, verdict: results => upgradeVerdict(results), resultLabel: () => 'new copy' });
+        rerenderWith({ onFinish, verdict: results => continueVerdict(results), resultLabel: () => 'new copy' });
         wait(RESULT / 2);
         expect(onFinish).toHaveBeenCalledTimes(1);
         expect(props.onFinish).not.toHaveBeenCalled();
@@ -236,9 +245,10 @@ describe('QuizBatchOverlay', { timeout: 20000 }, () => {
     });
 
     it('unmounting during the result line never reports into the gone game', () => {
-        const { props, numeric, unmount } = setup();
+        const { props, numeric, unmount } = setup({ verdict: continuePolicy });
         answerWrong(numeric); wait(REVEAL);
-        expect(screen.getByRole('status').textContent).toBe('stopped: 0 right');
+        answerWrong(numeric); wait(REVEAL);
+        expect(screen.getByRole('status').textContent).toBe('failed: 0 right');
         unmount();
         wait(10_000);
         expect(props.onFinish).not.toHaveBeenCalled();
@@ -246,7 +256,8 @@ describe('QuizBatchOverlay', { timeout: 20000 }, () => {
 
     it('closing mid-result reports nothing; reopening starts a fresh run', () => {
         const onClosed = vi.fn();
-        const { props, numeric, rerenderWith } = setup({ onClosed });
+        const { props, numeric, rerenderWith } = setup({ onClosed, verdict: continuePolicy });
+        answerWrong(numeric); wait(REVEAL);
         answerWrong(numeric); wait(REVEAL);
         rerenderWith({ open: false });
         expect(onClosed).toHaveBeenCalledTimes(1);
@@ -254,10 +265,10 @@ describe('QuizBatchOverlay', { timeout: 20000 }, () => {
         expect(props.onFinish).not.toHaveBeenCalled();
 
         rerenderWith({ open: true });
-        expect(numeric.generator).toHaveBeenCalledTimes(2);
+        expect(numeric.generator).toHaveBeenCalledTimes(3);
         expect(dots()[0]).toBe('Question 1: not answered yet');
         answerRight(numeric);
-        expect(props.onAnswered).toHaveBeenLastCalledWith(numeric.served[1], true);
+        expect(props.onAnswered).toHaveBeenLastCalledWith(numeric.served[2], true);
     });
 
     it('unmounting while open ends the engine scope (onClosed), like QuizOverlay', () => {

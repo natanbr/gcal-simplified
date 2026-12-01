@@ -231,13 +231,13 @@ export const PITY_FRAMES = 20 * FRAMES_PER_SECOND;
 export const SPARE_DROPS_PER_LEVEL = 1;
 /** Capsules one tick can queue (two kills in the same tick: a carrier plus an armed drop). */
 export const MAX_DROPS_PER_TICK = 2;
-/** Star capsule bonus (Q8), multiplied by the capped level: 3 right, 4 right. */
-export const STAR_POINTS_3 = 500;
-export const STAR_POINTS_4 = 1000;
+/** Star capsule bonus (Q8), multiplied by the capped level: 1-2 right, 3-4 right (owner, 2026-12-01). */
+export const STAR_POINTS_BASE = 500;
+export const STAR_POINTS_BONUS = 1000;
 /** A capsule falls from where its carrier died at this speed; its x is kept PICKUP_HALF inside the walls. */
 export const PICKUP_SPEED = 2.2;
 export const PICKUP_HALF = 22;
-// v4: a capsule holds what 3 right gives (upgradePath.ts capsuleKindOf), never a roll: no weights.
+// v4: a capsule holds the base step, what 1 right gives (upgradePath.ts capsuleKindOf), never a roll: no weights.
 export const PICKUP_POINTS = 25;
 
 // ---- Flight paths (section 5; the shapes and their tables live in pathLibrary.ts) ----

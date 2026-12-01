@@ -221,9 +221,9 @@ export function useInvadersGame(open: boolean, engine: QuizEngineApi, options: I
         setPaused(false);
     }, []);
 
-    // The v4 rule (review-brief-v2.md 6.1, upgradeRules.ts). A star adds its points; otherwise the loadout's
-    // 3-right step (the cannon, then the path head) gets its +1 at once (closing on the pick screen keeps it),
-    // and a 4 of 4 then opens the pick screen with the path's next 1-2 cards.
+    // The owner's rule of 2026-12-01 (upgradeRules.ts). A star adds its points; otherwise 1 right gives the
+    // loadout's base step (the cannon, then the path head) its +1 at once (closing on the pick screen keeps it),
+    // and 3 right then opens the pick screen with the path's next 1-2 cards.
     const finishUpgradeQuiz = useCallback((results: readonly boolean[]) => {
         const current = screenRef.current;
         if (current.phase !== 'upgrade-quiz') return;

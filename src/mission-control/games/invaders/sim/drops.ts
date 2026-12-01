@@ -6,8 +6,8 @@
 //    calls markCarrier when the wave spawns): a fixed slot, never a roll.
 //  * A dead carrier, or a hard kill while `dropArmed`, queues a drop
 //    (damageEnemy → dropOnKill); spawnDrops turns the queue into capsules
-//    after the collisions of the same tick. A capsule holds what 3 right
-//    gives (upgradePath capsuleKindOf): the cannon, then the path head, a
+//    after the collisions of the same tick. A capsule holds the base step
+//    (upgradePath capsuleKindOf): the cannon, then the path head, a
 //    gold star once every weapon is maxed (Q8); refreshCapsules keeps the
 //    falling ones up to date when a quiz changes the loadout (v4, 6.5).
 //  * Nothing here reads the rng (owner, 2026-11-30): the same kills give the
@@ -145,7 +145,7 @@ export function tickCarrier(world: World): void {
     }
 }
 
-/** Every falling capsule holds what 3 right gives now: call it whenever the loadout changes (6.5, option A). */
+/** Every falling capsule holds the base step now: call it whenever the loadout changes (6.5, option A). */
 export function refreshCapsules(world: World): void {
     for (let i = 0; i < world.pickups.length; i++) {
         const p = world.pickups[i];

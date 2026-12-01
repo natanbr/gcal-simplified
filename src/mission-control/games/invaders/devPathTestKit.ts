@@ -3,9 +3,10 @@
 // A pure generator over the REAL config: the ladder, the level specs, the
 // firepower score, planRung and the upgrade rules. It builds three
 // loadout profiles level by level and what each one meets:
-//  * max: every capsule answered 4 of 4, the +1 and then the FIRST card;
-//  * half: every capsule answered 3 of 4, the +1 only (1 step a level,
-//    max takes 2);
+//  * max: every capsule answered 3 or 4 right, the base step and then
+//    the FIRST card;
+//  * half: every capsule answered 1 or 2 right, the base step only (1
+//    step a level, max takes 2);
 //  * none: the base cannon, no upgrade ever.
 // One capsule a level (CARRIERS_* are 1), caught; its upgrade counts from
 // the next level's start, when the session plans the rung.
@@ -14,7 +15,7 @@
 // Test-only: listed in TEST_SUPPORT (src/__tests__/test-kit-boundary.test.ts).
 // ============================================================
 
-import type { EnemyTier, WeaponId, WeaponLevels } from './types';
+import type { EnemyTier, QuizResults, WeaponId, WeaponLevels } from './types';
 import { WEAPON_IDS } from './types';
 import { BULLET_POWER, BUBBLE_HP, ENEMY_HP, FORMATION_COLS, FRAMES_PER_SECOND, LEVEL_CAP, WAVE_ENTRY_FRAMES } from './config';
 import { levelSpec, rungSpec, type LevelSpec } from './levels';
@@ -54,10 +55,16 @@ export interface DevPathLevel {
     readonly profiles: Readonly<Record<ProfileId, ProfileLevel>>;
 }
 
+/** How max and half answer every capsule: the fewest right answers that earn their reward (one more earns the same). */
+const ANSWERS: Readonly<Record<Exclude<ProfileId, 'none'>, QuizResults>> = {
+    max: [true, true, true, false], // 3 right: the base step, then the pick
+    half: [true, false, false, false], // 1 right: the base step alone
+};
+
 /** The loadout after one level's capsule, answered as the profile answers it. */
 export function afterCapsule(profile: ProfileId, weapons: Readonly<WeaponLevels>): WeaponLevels {
     if (profile === 'none') return { ...weapons };
-    const outcome = scoreUpgradeQuiz(profile === 'max' ? [true, true, true, true] : [true, true, true, false], weapons);
+    const outcome = scoreUpgradeQuiz(ANSWERS[profile], weapons);
     const after = applyUpgrade(weapons, outcome);
     return outcome.kind === 'plus1-pick' ? applyPick(after, outcome.choices[0], outcome.choices) : after;
 }

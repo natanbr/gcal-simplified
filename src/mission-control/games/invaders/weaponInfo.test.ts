@@ -102,46 +102,45 @@ describe('upgradeBonusLine — what 4 right adds, on the hint\'s line of the qui
     });
 });
 
-describe('upgradeResultLine — one line per row of the outcome table', () => {
-    it('row 1: a first-question miss says the capsule fizzled and that the next one counts (a star too)', () => {
-        expect(upgradeResultLine(res('W'), 'split', BASE, 1)).toBe('Oh no, the capsule fizzled! Catch the next one!');
-        expect(upgradeResultLine(res('W'), 'star', MAX, 18)).toBe('Oh no, the capsule fizzled! Catch the next one!');
+describe('upgradeResultLine — one line per row of the outcome table (owner\'s rule, 2026-12-01)', () => {
+    it('0 right says the capsule fizzled and that the next one counts (a star too)', () => {
+        expect(upgradeResultLine(res('WWWW'), 'split', BASE, 1)).toBe('Oh no, the capsule fizzled! Catch the next one!');
+        expect(upgradeResultLine(res('WWWW'), 'star', MAX, 18)).toBe('Oh no, the capsule fizzled! Catch the next one!');
     });
 
-    it('row 2: first right, 1-2 right says how many power up the ship', () => {
-        expect(upgradeResultLine(res('RRWW'), 'split', BASE, 1)).toBe('So close! 3 right powers up your ship.');
-        expect(upgradeResultLine(res('RWWW'), 'star', MAX, 18)).toBe('So close! 3 right powers up your ship.');
+    it('1 or 2 right: the Power Cannon +1 and its new level\'s tile text, until it is maxed (a first miss too)', () => {
+        expect(upgradeResultLine(res('WRWW'), 'cannon', BASE, 1)).toBe('Power Cannon +1: Faster bolt!');
+        expect(upgradeResultLine(res('RWWR'), 'cannon', { ...BASE, cannon: 5, laser: 2 }, 6)).toBe('Power Cannon +1: Mega bolt!');
     });
 
-    it('3 right: the Power Cannon +1 and its new level\'s tile text, until it is maxed', () => {
-        expect(upgradeResultLine(res('RRRW'), 'cannon', BASE, 1)).toBe('Power Cannon +1: Faster bolt!');
-        expect(upgradeResultLine(res('RRWR'), 'cannon', { ...BASE, cannon: 5, laser: 2 }, 6)).toBe('Power Cannon +1: Mega bolt!');
-    });
-
-    it('3 right, the cannon maxed: the path head; a new weapon joins the ship', () => {
-        expect(upgradeResultLine(res('RRRW'), 'pierce', { ...BASE, cannon: 6 }, 7)).toBe('Drill Shot joins your ship!');
+    it('1 or 2 right, the cannon maxed: the path head; a new weapon joins the ship', () => {
+        expect(upgradeResultLine(res('RWWW'), 'pierce', { ...BASE, cannon: 6 }, 7)).toBe('Drill Shot joins your ship!');
         const owned = { ...BASE, cannon: 6, pierce: 2, missile: 2, electric: 2, laser: 1 };
-        expect(upgradeResultLine(res('RRWR'), 'missile', owned, 9)).toBe('Rockets +1: Aim!');
+        expect(upgradeResultLine(res('WWRR'), 'missile', owned, 9)).toBe('Rockets +1: Aim!');
     });
 
-    it('4 right with a card to offer asks the child to pick one more', () => {
-        expect(upgradeResultLine(res('RRRR'), 'cannon', BASE, 1)).toBe('All 4 right! Power Cannon +1, and pick one more!');
-        expect(upgradeResultLine(res('RRRR'), 'pierce', { ...BASE, cannon: 6 }, 7)).toBe('All 4 right! Drill Shot +1, and pick one more!');
+    it('3 or 4 right with a card to offer asks the child to pick one more', () => {
+        for (const pattern of ['WRRR', 'RRRW', 'RRRR']) {
+            expect(upgradeResultLine(res(pattern), 'cannon', BASE, 1), pattern).toBe('Great job! Power Cannon +1, and pick one more!');
+        }
+        expect(upgradeResultLine(res('RRWR'), 'pierce', { ...BASE, cannon: 6 }, 7)).toBe('Great job! Drill Shot +1, and pick one more!');
     });
 
-    it('4 right when no card is left is the plain +1 line (no pick follows)', () => {
-        expect(upgradeResultLine(res('RRRR'), 'laser', { ...MAX, laser: 4 }, 19)).toBe('Laser Beam +1: Beam ×3!');
+    it('3 or 4 right when no card is left is the plain +1 line (no pick follows)', () => {
+        expect(upgradeResultLine(res('RRRW'), 'laser', { ...MAX, laser: 4 }, 19)).toBe('Laser Beam +1: Beam ×3!');
         expect(upgradeResultLine(res('RRRR'), 'cannon', { ...MAX, cannon: 5 }, 19)).toBe('Power Cannon +1: Mega bolt!');
     });
 
-    it('rows 11 and 12: a star says its points', () => {
-        expect(upgradeResultLine(res('RRWR'), 'star', MAX, 18)).toBe('Star power! +9000 points!');
+    it('rows 11 and 12: a star says its points, 1-2 right the lower bonus, 3-4 right the higher', () => {
+        expect(upgradeResultLine(res('WWRW'), 'star', MAX, 18)).toBe('Star power! +9000 points!');
+        expect(upgradeResultLine(res('RRWW'), 'star', MAX, 18)).toBe('Star power! +9000 points!');
+        expect(upgradeResultLine(res('RRWR'), 'star', MAX, 18)).toBe('Star power! +18000 points!');
         expect(upgradeResultLine(res('RRRR'), 'star', MAX, 18)).toBe('Star power! +18000 points!');
     });
 
     it('never shows a sum, a fraction or a level number past the max', () => {
         for (const id of WEAPON_IDS) {
-            for (const pattern of ['W', 'RWWW', 'RRRW', 'RRRR']) {
+            for (const pattern of ['WWWW', 'RWWW', 'RRWW', 'RRRW', 'RRRR']) {
                 const owned = { ...BASE, cannon: 6, [id]: MAX[id] - 1 };
                 const line = upgradeResultLine(res(pattern), 'cannon', owned, 3);
                 expect(line, `${id} ${pattern}`).not.toMatch(/[=÷/]|level \d/);
