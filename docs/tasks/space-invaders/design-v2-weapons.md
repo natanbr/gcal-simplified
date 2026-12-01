@@ -1183,7 +1183,8 @@ three loadouts, generated from the real config, is [`development-path.md`](devel
   ladder was fitted to it, then refitted once with the model calibrated on the bot where the bot's typical clear time
   was more than 25 % off the model's (L4-L6, L9-L11, L13, L14, L16).
 
-**The reward rule, as built** (`upgradeRules.ts`, `upgradePath.ts`; review-brief-v2 6.1-6.2):
+**The reward rule, as built** (`upgradeRules.ts`, `upgradePath.ts`; review-brief-v2 6.1-6.2). *Superseded on
+2026-12-01 by the owner's new rule: 4.12.*
 
 | Quiz result | What the child gets |
 |---|---|
@@ -1219,7 +1220,7 @@ title is 639 px long on a 365 px line, and the card fits a 1280 × 720 screen on
 line (579 of 580 px). So:
 
 - the title names what 3 right gives ("🧪 Power-up: Power Cannon +1"; a star: "⭐ Star capsule: bonus points!");
-- before the first answer the hint line keeps "Get the first one right!";
+- before the first answer the hint line keeps "Get the first one right!" (until 2026-12-01: 4.12 has the line now);
 - from the second question, while every answer so far is right, the hint line names the cards: "All 4 right: Drill
   Shot or Rockets!" (one card: "All 4 right: Rockets too!"). The quiz card takes this as a `runHint` callback
   (`QuizBatchOverlay.tsx`).
@@ -1287,6 +1288,65 @@ L13-L20 in 23.8-35.8 s, losing at most 1 life. The base cannon fails L12-L20 on 
    is too hard for its level, or the bot's dodging is weaker than a child's against L15's bombs; not analysed further.
 
 The feel, the touchscreen and real Electron were not measured: that is the owner's next play test.
+
+### 4.12 The owner's reward rule of 2026-12-01 (built; the ladder not refitted)
+
+The owner (2026-12-01): "Ask all 4 questions anyway. No correct answers: no upgrade. At least 1 correct: the first
+(base) upgrade, no selection. At least 3 correct: base upgrade + a second upgrade the child chooses." It replaces the
+reward table of 4.11 (and section 7 and Q1 before it).
+
+| Right answers of 4 | What the child gets |
+|---|---|
+| 0 | Nothing. |
+| 1-2 | The base step: +1 on the Power Cannon; cannon maxed: +1 on the path head; everything maxed: the capsule was a star. No pick screen. |
+| 3-4 | The base step, then 1 of 2 cards (the path's first two eligible steps, never the weapon that just got its +1), or "No thanks". 1 eligible step: 1 card; none: no pick screen. |
+| Star capsule | 1-2 right: `STAR_POINTS_BASE` (500) × level; 3-4 right: `STAR_POINTS_BONUS` (1000) × level (renamed from `STAR_POINTS_3` and `STAR_POINTS_4`). 0 right: nothing. |
+
+- All 4 questions are always asked (`upgradeVerdict` never ends a run early). Which answers were right does not
+  matter, only how many. A miss on the last question keeps its answer up 3 s, any other 1.8 s. The path, the cards,
+  the capsule's icon (the base step: the step 3 right gave before) and the continue quiz are unchanged. Nothing is
+  random.
+- The quiz card: "1 right: power-up! 3 right: one more!" under the title on the first question (a star: "1 right:
+  points! 3 right: more points!"; "1 right: power-up!" alone when no card is left); from the second question, while
+  3 right can still be reached, "3 right: Drill Shot or Rockets!" (`bonusInReach`, `upgradeRunHint`). Measured in the
+  same pane as 4.11 (its reference line re-measures 315.8 px): 311.2 px and 303.4 px on the 365 px line. The pick
+  screen's heading is "Great job!".
+- Tests: the 16-pattern table, the no-two-steps sweep over every pattern and all 20,736 loadouts, and the rockets
+  regression with Rockets 1 as the base step (`upgradeRules.test.ts`, `useInvadersGame.upgrade.test.tsx`).
+
+**The ladder was fitted to the old rule, and is not refitted now.** `FP_REF` is the v4 model's typical child
+(`review-model-v4.mjs`, `childRun`: `if (!a[0]) continue` ends the quiz at a wrong first answer, and `right < 3`
+earns nothing). With the same assumed answer rates, each caught capsule now gives (before the tracks are maxed;
+"No thanks" not counted):
+
+| Learner (4.2, 4.7) | Steps a capsule, old rule (base + pick) | New rule (base + pick) | × |
+|---|---|---|---|
+| Typical: first answer 80 %, others 75 % | 1.01 (0.68 + 0.34) | 1.76 (1.00 + 0.76) | 1.73 |
+| Weak: 60 %, 55 % | 0.44 (0.34 + 0.10) | 1.37 (0.96 + 0.41) | 3.09 |
+| Strong: 95 %, 90 % | 1.62 (0.92 + 0.69) | 1.96 (1.00 + 0.96) | 1.21 |
+
+These are the model's assumptions worked out exactly, not measurements.
+
+- With one carrier a level and the spare (a capsule caught in 97.75 % of levels at the model's 85 % catch rate), the
+  typical child now gains about 1.72 steps a level instead of about 0.99. It moves from the "half" profile of
+  [`development-path.md`](development-path.md) (1 step a level, which had almost exactly `FP_REF`) to near "max"
+  (2 a level). Its FP runs above `FP_REF`, so `planRung` gives it harder rungs (at most `MAX_SURCHARGE`, 4, up). The
+  max rows show what that looks like: the model's times are under the target at every level, the bot's at most 21 %
+  over it (L4) and under it from L10.
+- The weak learner now out-earns the old typical child (1.37 against 1.01 steps a capsule), so the discount
+  (`WEAK_RATIO`) will rarely engage. That is the rule's intent (partial knowledge is rewarded); the weak and strong
+  cases of `levelPlan.test.ts` are fixed-FP regression pins and do not show it.
+- Quiz time: every capsule now asks 4 questions (the typical child averaged 3.4 before: 80 % × 4 + 20 % × 1), about
+  18 % more quiz time a capsule.
+- **The balance tests still pass, honestly, but their "typical" is the old rule's.** `balance.test.ts` plays fixed
+  loadouts (`TYPICAL`, and `TYPICAL_L8` = Cannon 6, Rockets 2, Lightning 1); none is derived from the reward rule, so
+  what they assert about those loadouts still holds. What they no longer describe is the typical child under the new
+  rule, who owns about 12 steps at the start of L8 against `TYPICAL_L8`'s 8. `levelPlan.test.ts`'s "FP_REF plays
+  rung L" holds by construction.
+- **After the owner's play test**: if the game feels too easy from about L3 (as the max profile suggests), the refit
+  is to change those two lines of `childRun` to the new rule (and `row.questions` to 4 a quiz), rerun the model for a
+  new `FP_REF`, refit the ladder as in 4.5 and 4.11, and recalibrate the `TYPICAL` loadouts of `balance.test.ts`. If
+  it feels right, record that and keep the ladder.
 
 ---
 
