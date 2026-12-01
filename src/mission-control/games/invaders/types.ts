@@ -285,8 +285,8 @@ export const QUIZ_LENGTH = 4;
 export const CONTINUE_REQUIRED = 3;
 
 /**
- * What a capsule's quiz earned (v4, review-brief-v2 6.1). none: the first answer wrong, or fewer than 3 right ·
- * plus1: `weapon` +1 (the cannon, once maxed the path head) · plus1-pick: 4 right, the +1 and 1 of the 1-2 path
+ * What a capsule's quiz earned (owner's rule, 2026-12-01; upgradeRules.ts). none: 0 right · plus1: 1-2 right,
+ * `weapon` +1 (the cannon, once maxed the path head) · plus1-pick: 3-4 right, the +1 and 1 of the 1-2 path
  * cards in `choices` (never `weapon`) · star: `points` added to the score, weapons untouched.
  */
 export type UpgradeOutcome =

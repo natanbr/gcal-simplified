@@ -6,6 +6,7 @@ import {
     applyPick,
     applyUpgrade,
     bonusChoices,
+    bonusInReach,
     continueVerdict,
     scoreStarQuiz,
     scoreUpgradeQuiz,
@@ -40,13 +41,13 @@ function everyLoadout(): WeaponLevels[] {
 
 describe('scoreUpgradeQuiz — every combination of four first-try answers (the start loadout)', () => {
     // Written out by hand on purpose: a loop that recomputed the rule would only test it against itself.
-    // 1-2 right earns nothing (owner answer Q1, design-v2-weapons.md section 10).
+    // The owner's rule of 2026-12-01: all 4 are asked; 0 right nothing, 1-2 right the base step, 3-4 right the pick too.
     const TABLE: Record<string, UpgradeOutcome['kind']> = {
         RRRR: 'plus1-pick',
-        RRRW: 'plus1', RRWR: 'plus1', RWRR: 'plus1',
-        RRWW: 'none', RWRW: 'none', RWWR: 'none', RWWW: 'none',
-        WRRR: 'none', WRRW: 'none', WRWR: 'none', WRWW: 'none',
-        WWRR: 'none', WWRW: 'none', WWWR: 'none', WWWW: 'none',
+        RRRW: 'plus1-pick', RRWR: 'plus1-pick', RWRR: 'plus1-pick', WRRR: 'plus1-pick',
+        RRWW: 'plus1', RWRW: 'plus1', RWWR: 'plus1', WRRW: 'plus1', WRWR: 'plus1', WWRR: 'plus1',
+        RWWW: 'plus1', WRWW: 'plus1', WWRW: 'plus1', WWWR: 'plus1',
+        WWWW: 'none',
     };
 
     it('covers all 16 patterns', () => {
@@ -60,59 +61,60 @@ describe('scoreUpgradeQuiz — every combination of four first-try answers (the 
     }
 });
 
-describe('the v4 rule of review-brief-v2.md 6.1, row by row', () => {
-    it('first wrong (the quiz stops) → none, nothing changes', () => {
-        expect(scoreUpgradeQuiz(res('W'), levels())).toEqual({ kind: 'none' });
-        expect(scoreUpgradeQuiz(res('WRRR'), levels({ cannon: 6 }))).toEqual({ kind: 'none' });
-        expect(scoreStarQuiz(res('W'), 7)).toEqual({ kind: 'none' });
+describe('the owner\'s rule of 2026-12-01, row by row', () => {
+    it('0 right → none, nothing changes (a star too)', () => {
+        expect(scoreUpgradeQuiz(res('WWWW'), levels())).toEqual({ kind: 'none' });
+        expect(scoreUpgradeQuiz(res('WWWW'), levels({ cannon: 6 }))).toEqual({ kind: 'none' });
+        expect(scoreStarQuiz(res('WWWW'), 7)).toEqual({ kind: 'none' });
         expect(applyUpgrade(levels({ split: 2 }), { kind: 'none' })).toEqual(levels({ split: 2 }));
     });
 
-    it('first right, 1-2 right in all, a weapon or a star → none', () => {
-        for (const pattern of ['RWWW', 'RRWW', 'RWRW', 'RWWR']) {
-            expect(scoreUpgradeQuiz(res(pattern), levels({ laser: 3 }))).toEqual({ kind: 'none' });
-            expect(scoreStarQuiz(res(pattern), 7)).toEqual({ kind: 'none' });
-        }
+    it('the first answer no longer decides: a first miss then 3 right is the pick, then 1 right the base step', () => {
+        expect(scoreUpgradeQuiz(res('WRRR'), levels())).toEqual({ kind: 'plus1-pick', weapon: 'cannon', choices: ['pierce', 'missile'] });
+        expect(scoreUpgradeQuiz(res('WWRW'), levels())).toEqual({ kind: 'plus1', weapon: 'cannon' });
     });
 
-    it('3 right → +1 on the Power Cannon, whatever else is owned, until the cannon is maxed', () => {
+    it('1 or 2 right → +1 on the Power Cannon, no pick, whatever else is owned, until the cannon is maxed', () => {
         for (let cannon = 1; cannon < MAX.cannon; cannon++) {
             const owned = levels({ cannon, missile: 2, laser: 1 });
-            const outcome = scoreUpgradeQuiz(res('RRWR'), owned);
-            expect(outcome).toEqual({ kind: 'plus1', weapon: 'cannon' });
-            expect(applyUpgrade(owned, outcome)).toEqual({ ...owned, cannon: cannon + 1 });
+            for (const pattern of ['WWWR', 'RWRW']) {
+                const outcome = scoreUpgradeQuiz(res(pattern), owned);
+                expect(outcome, pattern).toEqual({ kind: 'plus1', weapon: 'cannon' });
+                expect(applyUpgrade(owned, outcome)).toEqual({ ...owned, cannon: cannon + 1 });
+            }
         }
     });
 
-    it('3 right, the cannon maxed → +1 on the head of the path (a weapon not owned joins at level 1)', () => {
-        const outcome = scoreUpgradeQuiz(res('RRRW'), levels({ cannon: 6 }));
+    it('1 or 2 right, the cannon maxed → +1 on the head of the path (a weapon not owned joins at level 1)', () => {
+        const outcome = scoreUpgradeQuiz(res('RWWW'), levels({ cannon: 6 }));
         expect(outcome).toEqual({ kind: 'plus1', weapon: 'pierce' });
         expect(applyUpgrade(levels({ cannon: 6 }), outcome)).toEqual(levels({ cannon: 6, pierce: 1 }));
         const later = levels({ cannon: 6, pierce: 2, missile: 2, electric: 1, laser: 1 });
-        expect(scoreUpgradeQuiz(res('RWRR'), later)).toEqual({ kind: 'plus1', weapon: 'electric' });
+        expect(scoreUpgradeQuiz(res('WRWR'), later)).toEqual({ kind: 'plus1', weapon: 'electric' });
     });
 
-    it('3 or 4 right with everything maxed → none: that capsule is a star, scored by scoreStarQuiz', () => {
-        expect(scoreUpgradeQuiz(res('RRRW'), MAX)).toEqual({ kind: 'none' });
-        expect(scoreUpgradeQuiz(res('RRRR'), MAX)).toEqual({ kind: 'none' });
+    it('any right answers with everything maxed → none: that capsule is a star, scored by scoreStarQuiz', () => {
+        for (const pattern of ['RWWW', 'WRRW', 'RRRW', 'RRRR']) expect(scoreUpgradeQuiz(res(pattern), MAX), pattern).toEqual({ kind: 'none' });
     });
 
-    it('4 right → the same +1, then 1 of the first 2 eligible path entries (table 6.3, first row)', () => {
-        const outcome = scoreUpgradeQuiz(res('RRRR'), levels());
-        expect(outcome).toEqual({ kind: 'plus1-pick', weapon: 'cannon', choices: ['pierce', 'missile'] });
-        expect(applyUpgrade(levels(), outcome)).toEqual(levels({ cannon: 2 }));
+    it('3 or 4 right → the same +1, then 1 of the first 2 eligible path entries (table 6.3, first row)', () => {
+        for (const pattern of ['RRWR', 'RRRR']) {
+            const outcome = scoreUpgradeQuiz(res(pattern), levels());
+            expect(outcome, pattern).toEqual({ kind: 'plus1-pick', weapon: 'cannon', choices: ['pierce', 'missile'] });
+            expect(applyUpgrade(levels(), outcome)).toEqual(levels({ cannon: 2 }));
+        }
     });
 
-    it('4 right, the cannon maxed: the window skips the weapon that just got the +1 (table 6.3, fifth row)', () => {
+    it('3 right, the cannon maxed: the window skips the weapon that just got the +1 (table 6.3, fifth row)', () => {
         const owned = levels({ cannon: 6, pierce: 2, missile: 2, electric: 1, laser: 1 });
-        const outcome = scoreUpgradeQuiz(res('RRRR'), owned);
+        const outcome = scoreUpgradeQuiz(res('RWRR'), owned);
         expect(outcome).toEqual({ kind: 'plus1-pick', weapon: 'electric', choices: ['missile', 'laser'] });
     });
 
-    it('4 right with one eligible entry left → 1 card; with none → plus1, no pick screen', () => {
-        expect(scoreUpgradeQuiz(res('RRRR'), { ...MAX, cannon: 5, laser: 4 }))
+    it('3 right with one eligible entry left → 1 card; with none → plus1, no pick screen', () => {
+        expect(scoreUpgradeQuiz(res('RRRW'), { ...MAX, cannon: 5, laser: 4 }))
             .toEqual({ kind: 'plus1-pick', weapon: 'cannon', choices: ['laser'] });
-        expect(scoreUpgradeQuiz(res('RRRR'), { ...MAX, cannon: 5 })).toEqual({ kind: 'plus1', weapon: 'cannon' });
+        expect(scoreUpgradeQuiz(res('RRRW'), { ...MAX, cannon: 5 })).toEqual({ kind: 'plus1', weapon: 'cannon' });
         expect(scoreUpgradeQuiz(res('RRRR'), { ...MAX, laser: 4 })).toEqual({ kind: 'plus1', weapon: 'laser' });
     });
 
@@ -123,61 +125,66 @@ describe('the v4 rule of review-brief-v2.md 6.1, row by row', () => {
         expect(applyPick(owned, null, ['pierce', 'missile'])).toEqual(owned);
     });
 
-    it('a star: 3 right → 500 × level, 4 right → 1000 × level; never a pick', () => {
-        expect(scoreStarQuiz(res('RRWR'), 7)).toEqual({ kind: 'star', points: 3500 });
+    it('a star: 1-2 right → 500 × level, 3-4 right → 1000 × level; never a pick', () => {
+        expect(scoreStarQuiz(res('WWRW'), 7)).toEqual({ kind: 'star', points: 3500 });
+        expect(scoreStarQuiz(res('RWWR'), 7)).toEqual({ kind: 'star', points: 3500 });
+        expect(scoreStarQuiz(res('WRRR'), 7)).toEqual({ kind: 'star', points: 7000 });
         expect(scoreStarQuiz(res('RRRR'), 7)).toEqual({ kind: 'star', points: 7000 });
     });
 });
 
 describe('the rockets regression (review-brief-v2.md 5.5 test a): no quiz gives one weapon two steps', () => {
-    it('over every loadout, 4 right then any card or "No thanks": each weapon rises at most once, never past its max', () => {
+    it('over every loadout and every answer pattern, then any card or "No thanks": each weapon rises at most once, never past its max', () => {
         const bad: string[] = [];
-        for (const owned of everyLoadout()) {
-            const outcome = scoreUpgradeQuiz(res('RRRR'), owned);
-            if (outcome.kind === 'none') continue;
-            if (outcome.kind !== 'plus1' && outcome.kind !== 'plus1-pick') { bad.push(`${JSON.stringify(owned)}: ${outcome.kind}`); continue; }
-            const after = applyUpgrade(owned, outcome);
-            const picks = outcome.kind === 'plus1-pick' ? [null, ...outcome.choices] : [null];
-            if (outcome.kind === 'plus1-pick' && outcome.choices.includes(outcome.weapon)) bad.push(`${JSON.stringify(owned)}: card ${outcome.weapon}`);
-            for (const pick of picks) {
-                const end = outcome.kind === 'plus1-pick' ? applyPick(after, pick, outcome.choices) : after;
-                for (const id of WEAPON_IDS) {
-                    const rise = end[id] - owned[id];
-                    if (rise < 0 || rise > 1 || end[id] > MAX[id]) bad.push(`${JSON.stringify(owned)} pick ${pick}: ${id} ${owned[id]} → ${end[id]}`);
+        for (const pattern of allPatterns(4)) {
+            for (const owned of everyLoadout()) {
+                const outcome = scoreUpgradeQuiz(res(pattern), owned);
+                if (outcome.kind === 'none') continue;
+                const at = `${pattern} ${JSON.stringify(owned)}`;
+                if (outcome.kind !== 'plus1' && outcome.kind !== 'plus1-pick') { bad.push(`${at}: ${outcome.kind}`); continue; }
+                const after = applyUpgrade(owned, outcome);
+                const picks = outcome.kind === 'plus1-pick' ? [null, ...outcome.choices] : [null];
+                if (outcome.kind === 'plus1-pick' && outcome.choices.includes(outcome.weapon)) bad.push(`${at}: card ${outcome.weapon}`);
+                for (const pick of picks) {
+                    const end = outcome.kind === 'plus1-pick' ? applyPick(after, pick, outcome.choices) : after;
+                    for (const id of WEAPON_IDS) {
+                        const rise = end[id] - owned[id];
+                        if (rise < 0 || rise > 1 || end[id] > MAX[id]) bad.push(`${at} pick ${pick}: ${id} ${owned[id]} → ${end[id]}`);
+                    }
                 }
             }
         }
         expect(bad).toEqual([]);
     });
 
-    it('the first Rockets as the 3/4 step: the 4/4 cards never offer Rockets 2 (they would without the skip)', () => {
+    it('the first Rockets as the base step: the pick never offers Rockets 2 (it would without the skip)', () => {
         const owned = levels({ cannon: 6, pierce: 2, electric: 1 });
-        const outcome = scoreUpgradeQuiz(res('RRRR'), owned);
+        const outcome = scoreUpgradeQuiz(res('RRRW'), owned);
         expect(outcome).toEqual({ kind: 'plus1-pick', weapon: 'missile', choices: ['laser', 'electric'] });
         if (outcome.kind !== 'plus1-pick') return;
         for (const pick of [null, ...outcome.choices]) expect(applyPick(applyUpgrade(owned, outcome), pick, outcome.choices).missile).toBe(1);
     });
 
-    it('a Rockets card taken on a 4/4 is one step: Rockets 1, never 2', () => {
-        const outcome = scoreUpgradeQuiz(res('RRRR'), levels());
+    it('a Rockets card taken on a pick is one step: Rockets 1, never 2', () => {
+        const outcome = scoreUpgradeQuiz(res('WRRR'), levels());
         expect(outcome.kind === 'plus1-pick' && outcome.choices).toEqual(['pierce', 'missile']);
         if (outcome.kind !== 'plus1-pick') return;
         expect(applyPick(applyUpgrade(levels(), outcome), 'missile', outcome.choices)).toEqual(levels({ cannon: 2, missile: 1 }));
     });
 });
 
-describe('bonusChoices — what a 4/4 would offer, for the quiz title', () => {
-    it('is the window after the 3/4 step, without that step\'s weapon; empty once nothing is left', () => {
+describe('bonusChoices — what 3 right would offer, for the quiz card', () => {
+    it('is the window after the base step, without that step\'s weapon; empty once nothing is left', () => {
         expect(bonusChoices(levels())).toEqual(['pierce', 'missile']);
         expect(bonusChoices(levels({ cannon: 6, pierce: 2, missile: 2, electric: 1, laser: 1 }))).toEqual(['missile', 'laser']);
         expect(bonusChoices({ ...MAX, cannon: 5 })).toEqual([]);
         expect(bonusChoices(MAX)).toEqual([]);
     });
 
-    it('over every loadout, is exactly the choices a 4/4 offers', () => {
+    it('over every loadout, is exactly the choices 3 right offers', () => {
         const bad: string[] = [];
         for (const owned of everyLoadout()) {
-            const outcome = scoreUpgradeQuiz(res('RRRR'), owned);
+            const outcome = scoreUpgradeQuiz(res('RRRW'), owned);
             const offered = outcome.kind === 'plus1-pick' ? outcome.choices.join() : '';
             if (bonusChoices(owned).join() !== offered) bad.push(JSON.stringify(owned));
         }
@@ -185,23 +192,35 @@ describe('bonusChoices — what a 4/4 would offer, for the quiz title', () => {
     });
 });
 
+describe('bonusInReach — 3 right can still be earned (the quiz card names the cards only then)', () => {
+    it.each([
+        ['', true], ['R', true], ['W', true], ['RW', true], ['WW', false],
+        ['RRW', true], ['RWW', false], ['WRR', true], ['RRWW', false], ['RRRW', true], ['WRRR', true], ['RRWWR', false],
+    ])('%j → %s', (pattern, reachable) => {
+        expect(bonusInReach(res(pattern))).toBe(reachable);
+    });
+});
+
 describe('scoreUpgradeQuiz and scoreStarQuiz — short, long and odd inputs', () => {
-    it('nothing answered is none (no first right answer)', () => {
+    it('nothing answered is none (no right answer)', () => {
         expect(scoreUpgradeQuiz([], levels())).toEqual({ kind: 'none' });
         expect(scoreStarQuiz([], 5)).toEqual({ kind: 'none' });
     });
 
     it('counts an unanswered question as not right', () => {
-        expect(scoreUpgradeQuiz(res('RR'), levels())).toEqual({ kind: 'none' });
-        expect(scoreUpgradeQuiz(res('RRR'), levels())).toEqual({ kind: 'plus1', weapon: 'cannon' });
-        expect(scoreStarQuiz(res('RRR'), 2)).toEqual({ kind: 'star', points: 1000 });
+        expect(scoreUpgradeQuiz(res('W'), levels())).toEqual({ kind: 'none' });
+        expect(scoreUpgradeQuiz(res('RR'), levels())).toEqual({ kind: 'plus1', weapon: 'cannon' });
+        expect(scoreUpgradeQuiz(res('RRR'), levels()).kind).toBe('plus1-pick');
+        expect(scoreStarQuiz(res('R'), 2)).toEqual({ kind: 'star', points: 1000 });
+        expect(scoreStarQuiz(res('RRR'), 2)).toEqual({ kind: 'star', points: 2000 });
     });
 
     it('ignores answers past the fourth', () => {
-        expect(scoreUpgradeQuiz(res('RWWWRRR'), levels())).toEqual({ kind: 'none' });
-        expect(scoreUpgradeQuiz(res('RRRWR'), levels())).toEqual({ kind: 'plus1', weapon: 'cannon' });
-        expect(scoreUpgradeQuiz(res('RRRRW'), levels()).kind).toBe('plus1-pick');
-        expect(scoreStarQuiz(res('RRRWR'), 1)).toEqual({ kind: 'star', points: 500 });
+        expect(scoreUpgradeQuiz(res('WWWWRRR'), levels())).toEqual({ kind: 'none' });
+        expect(scoreUpgradeQuiz(res('RRWWR'), levels())).toEqual({ kind: 'plus1', weapon: 'cannon' });
+        expect(scoreUpgradeQuiz(res('RRRWR'), levels()).kind).toBe('plus1-pick');
+        expect(scoreStarQuiz(res('WWWWR'), 1)).toEqual({ kind: 'none' });
+        expect(scoreStarQuiz(res('RRWWR'), 1)).toEqual({ kind: 'star', points: 500 });
     });
 
     it('the star level is capped at 20 and a bad level counts as level 1', () => {
@@ -210,7 +229,7 @@ describe('scoreUpgradeQuiz and scoreStarQuiz — short, long and odd inputs', ()
         for (const bad of [0, -4, Number.NaN, Number.POSITIVE_INFINITY]) {
             expect(scoreStarQuiz(res('RRRR'), bad), String(bad)).toEqual({ kind: 'star', points: 1000 });
         }
-        expect(scoreStarQuiz(res('RRRW'), 6.7)).toEqual({ kind: 'star', points: 3000 });
+        expect(scoreStarQuiz(res('RWRW'), 6.7)).toEqual({ kind: 'star', points: 3000 });
     });
 
     it('scores a repaired loadout: a nonsense one never yields a maxed weapon, nor a step that skips a level', () => {
@@ -259,12 +278,12 @@ describe('applyUpgrade and applyPick', () => {
         expect(applyPick(bad, 'electric', ['electric'])).toEqual({ ...repaired, electric: 1 });
     });
 
-    // 26 steps from the start loadout: 5 for the cannon, 21 on the path. 4 right and the first card each time is 2 a quiz.
-    it('4 of 4 and the first card every time maxes every track in 13 quizzes, in the order of the path', () => {
+    // 26 steps from the start loadout: 5 for the cannon, 21 on the path. 3 right and the first card each time is 2 a quiz.
+    it('3 right and the first card every time maxes every track in 13 quizzes, in the order of the path', () => {
         let owned = levels();
         const taken: string[] = [];
         for (let quiz = 1; quiz <= 13; quiz++) {
-            const outcome = scoreUpgradeQuiz(res('RRRR'), owned);
+            const outcome = scoreUpgradeQuiz(res('RWRR'), owned);
             expect(outcome.kind, `quiz ${quiz}`).toBe('plus1-pick');
             if (outcome.kind !== 'plus1-pick') return;
             owned = applyPick(applyUpgrade(owned, outcome), outcome.choices[0], outcome.choices);
@@ -306,13 +325,18 @@ describe('continueVerdict — 3 of 4 right buys another round', () => {
     });
 });
 
-describe('upgradeVerdict — stop at a first-question miss, else all four', () => {
+describe('upgradeVerdict — always all four, whatever the answers (owner, 2026-12-01)', () => {
     it.each([
-        ['', 'pending'], ['R', 'pending'], ['RW', 'pending'], ['RWW', 'pending'],
-        ['W', 'stopped'], ['WRRR', 'stopped'],
-        ['RRRR', 'done'], ['RWWW', 'done'], ['RRRRR', 'done'],
+        ['', 'pending'], ['R', 'pending'], ['W', 'pending'], ['WW', 'pending'], ['RWW', 'pending'], ['WWW', 'pending'],
+        ['WWWW', 'done'], ['WRRR', 'done'], ['RWWW', 'done'], ['RRRR', 'done'], ['RRRRR', 'done'],
     ])('%j → %s', (pattern, verdict) => {
         expect(upgradeVerdict(res(pattern))).toBe(verdict);
+    });
+
+    it('never ends a run before the fourth answer', () => {
+        for (const length of [0, 1, 2, 3]) {
+            for (const pattern of allPatterns(length)) expect(upgradeVerdict(res(pattern)), pattern).toBe('pending');
+        }
     });
 });
 

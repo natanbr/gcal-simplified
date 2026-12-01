@@ -1,9 +1,10 @@
 // ============================================================
 // Microbe Patrol — the upgrade path (v4, review-brief-v2.md 6.1-6.3)
 // One fixed order of the 21 steps that are not the cannon's ("drill
-// first"). 3 right feeds the cannon until it is maxed, then takes the
-// head of the path; 4 right offers the first two eligible entries,
-// skipping the weapon that just got its +1. Nothing here is random.
+// first"). The base step (1 right, owner 2026-12-01) feeds the cannon
+// until it is maxed, then takes the head of the path; 3 right offers the
+// first two eligible entries, skipping the weapon that just got its +1.
+// Nothing here is random.
 // capsuleKindOf runs in the sim (every drop, and when the loadout
 // changes under a falling capsule): no allocation in it
 // (sim/sim-boundary.test.ts).
@@ -34,7 +35,7 @@ export function isEligible(owned: Readonly<WeaponLevels>, step: UpgradeStep): bo
     return owned[step.weapon] === step.level - 1;
 }
 
-/** The 4/4 cards: the first two eligible entries, in path order, never of `skip` (the weapon the 3/4 step just raised). */
+/** The pick's cards: the first two eligible entries, in path order, never of `skip` (the weapon the base step just raised). */
 export function upgradeWindow(owned: Readonly<WeaponLevels>, skip: WeaponId | null = null): UpgradeStep[] {
     const cards: UpgradeStep[] = [];
     for (const step of UPGRADE_PATH) {
@@ -44,7 +45,7 @@ export function upgradeWindow(owned: Readonly<WeaponLevels>, skip: WeaponId | nu
     return cards;
 }
 
-/** What 3 right gives: the cannon until it is maxed, then the path head's weapon; null once everything is maxed. */
+/** The base step, what 1 right gives: the cannon until it is maxed, then the path head's weapon; null once everything is maxed. */
 export function mainStepOf(owned: Readonly<WeaponLevels>): WeaponId | null {
     if (owned.cannon < WEAPON_TRACK.cannon.length) return 'cannon';
     for (let i = 0; i < UPGRADE_PATH.length; i++) {
@@ -53,7 +54,7 @@ export function mainStepOf(owned: Readonly<WeaponLevels>): WeaponId | null {
     return null;
 }
 
-/** The capsule's content and icon (6.5 option A): what 3 right gives, or the gold star once everything is maxed. */
+/** The capsule's content and icon (6.5 option A): the base step, or the gold star once everything is maxed. */
 export function capsuleKindOf(owned: Readonly<WeaponLevels>): CapsuleKind {
     const main = mainStepOf(owned);
     return main === null ? 'star' : main;

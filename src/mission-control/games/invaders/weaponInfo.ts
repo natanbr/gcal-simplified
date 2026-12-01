@@ -39,14 +39,12 @@ export function ownedLevel(owned: Readonly<WeaponLevels>, weapon: WeaponId): num
     return applyUpgrade(owned, { kind: 'none' })[weapon];
 }
 
-/** Rows 1 and 2: nothing earned. A first-question miss ends the quiz; otherwise it was 1-2 right. */
-function missLine(results: QuizResults): string {
-    return results[0] === true ? 'So close! 3 right powers up your ship.' : 'Oh no, the capsule fizzled! Catch the next one!';
-}
+/** 0 right: nothing earned, from a weapon or a star capsule. */
+const MISS_LINE = 'Oh no, the capsule fizzled! Catch the next one!';
 
 /**
  * The capsule quiz's result line, from the same rules the game applies. `capsule` tells a star from a
- * weapon (its weapon is the loadout's 3-right step, as the rules find it); `owned` is the loadout before
+ * weapon (its weapon is the loadout's base step, as the rules find it); `owned` is the loadout before
  * the quiz; `level` is the game level (a star's points).
  */
 export function upgradeResultLine(
@@ -54,13 +52,13 @@ export function upgradeResultLine(
 ): string {
     if (capsule === 'star') {
         const star = scoreStarQuiz(results, level);
-        return star.kind === 'star' ? `Star power! +${star.points} points!` : missLine(results);
+        return star.kind === 'star' ? `Star power! +${star.points} points!` : MISS_LINE;
     }
     const outcome = scoreUpgradeQuiz(results, owned);
-    if (outcome.kind !== 'plus1' && outcome.kind !== 'plus1-pick') return missLine(results);
+    if (outcome.kind !== 'plus1' && outcome.kind !== 'plus1-pick') return MISS_LINE;
     const weapon = outcome.weapon;
     const name = WEAPON_INFO[weapon].name;
-    if (outcome.kind === 'plus1-pick') return `All 4 right! ${name} +1, and pick one more!`;
+    if (outcome.kind === 'plus1-pick') return `Great job! ${name} +1, and pick one more!`;
     if (ownedLevel(owned, weapon) === 0) return `${name} joins your ship!`;
     return `${name} +1: ${stepText(weapon, applyUpgrade(owned, outcome)[weapon])}!`;
 }
