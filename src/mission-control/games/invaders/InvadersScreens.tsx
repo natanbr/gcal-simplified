@@ -6,7 +6,7 @@
 // forever). Buttons are 56 px tall at least: the child plays on a
 // touch display. "Another round?" ignores taps for a moment after it
 // appears (useTapGuard): the child may still be mashing the field.
-// The 4-of-4 pick screen is UpgradePickScreen.tsx.
+// The pick screen (3 or 4 right) is UpgradePickScreen.tsx.
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
 // ============================================================
 

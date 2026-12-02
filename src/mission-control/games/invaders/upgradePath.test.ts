@@ -1,5 +1,6 @@
 // The v4 upgrade path (review-brief-v2.md 6.1-6.3): one fixed order of the 21 steps that are not the
-// cannon's, the 2-card window a 4/4 offers, and what 3 right gives (the capsule's icon).
+// cannon's, the 2-card window 3 right offers, and the base step 1 right gives (the capsule's icon). Until the
+// owner's rule of 2026-12-01 the base step took 3 right and the window 4 right; the path itself did not change.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -66,14 +67,14 @@ describe('upgradeWindow — the first two eligible entries (6.3)', () => {
         expect(steps(upgradeWindow(levels({ missile: 1, pierce: 1 })))).toEqual(['electric 1', 'pierce 2']);
         const mid = levels({ pierce: 2, missile: 2, electric: 1, laser: 1 });
         expect(steps(upgradeWindow(mid))).toEqual(['electric 2', 'missile 3']);
-        // Cannon maxed, the same state: 3 right takes the head (Lightning 2), then the 4/4 window skips Lightning.
+        // Cannon maxed, the same state: the base step takes the head (Lightning 2), then 3 right's window skips Lightning.
         const maxed = { ...mid, cannon: 6 };
         expect(mainStepOf(maxed)).toBe('electric');
         expect(steps(upgradeWindow({ ...maxed, electric: 2 }, 'electric'))).toEqual(['missile 3', 'laser 2']);
     });
 
     it('the skip rule: the weapon that just got its +1 is never a card, so no quiz gives it a second step (5.5)', () => {
-        // Cannon maxed, Drill 1-2 and Lightning 1 taken: 3 right takes Rockets 1, and Rockets 2 is eligible at once.
+        // Cannon maxed, Drill 1-2 and Lightning 1 taken: the base step takes Rockets 1, and Rockets 2 is eligible at once.
         const after = levels({ cannon: 6, pierce: 2, electric: 1, missile: 1 });
         expect(steps(upgradeWindow(after))).toEqual(['missile 2', 'laser 1']);
         expect(steps(upgradeWindow(after, 'missile'))).toEqual(['laser 1', 'electric 2']);
@@ -107,7 +108,7 @@ describe('upgradeWindow — the first two eligible entries (6.3)', () => {
     });
 });
 
-describe('mainStepOf and capsuleKindOf — what 3 right gives, and the icon on the capsule (6.1, 6.5 A)', () => {
+describe('mainStepOf and capsuleKindOf — the base step 1 right gives, and the icon on the capsule (6.1, 6.5 A)', () => {
     it('is the cannon until it is maxed, then the head of the path, then nothing (the capsule is a star)', () => {
         for (let cannon = 1; cannon < MAX.cannon; cannon++) {
             expect(mainStepOf(levels({ cannon, missile: 3 }))).toBe('cannon');
