@@ -9,7 +9,7 @@ each level, the static formation from L3, and the balance test.
 
 **What changed in v3 (2026-11-28)**
 - The owner's answers are built in (section 10):
-  - 1-2 right earns nothing.
+  - 1-2 right earns nothing (superseded by 4.12, the 2026-12-01 rule: 1-2 right now earn the base step).
   - Split = +0.25x per part (1.5x at 2 parts, 2.5x at 6). Every pellet does the cannon's full power and the volley
     is slower.
   - Pierce has 3 levels, so there are 39 upgrades.
@@ -24,7 +24,9 @@ each level, the static formation from L3, and the balance test.
   new WP3b) and the questions 10.
 
 How to read it:
-- Sections 2, 3, 5, 6 and 7 are the spec: exact types, numbers and rules. Build them as written.
+- Sections 2, 3, 5, 6 and 7 are the spec: exact types, numbers and rules. Build them as written. The reward rule in them
+  (D7, D9, 2.1, 2.2, section 7, Q1) is superseded by 4.12 (the 2026-12-01 rule): build and test the reward rule against
+  4.12.
 - Section 4 is the expected outcome. It is what the balance test in WP5 checks.
 - Section 10 lists the owner decisions: the answered ones and the new open ones. Each open one has a default, and
   the default is what you build.
@@ -43,9 +45,9 @@ How to read it:
 | D4 | Drop rate | A carrier drops 100 %, every other germ 0 %. On the typical rung, per kill: 1/20 at L1 and L3, 1/40 at L2 and L4, 2/40 at L5-L6, 2/60 at L7-L8, 2/75 at L9-L11, 2/100 at L12-L16, 2/125 at L17-L18, 2/150 at L19-L20. | Deterministic and testable. A level never yields zero (the carrier's wave must be cleared) and never a flood (at most carriers + 1). |
 | D5 | Pity timer | When a carrier is still alive 20 s (`PITY_FRAMES`) after its wave arrived, its mark moves on: the next hard germ killed drops the capsule. The timer runs only while the carrier is **targetable** (D31). | Covers a carrier hiding in the back rows of a slow level. It never runs while the carrier is off the field and cannot be shot. |
 | D6 | A missed capsule | It is lost. **Once per level, and only while nothing was caught this level**, the next hard kill drops a replacement with a new roll. | No level ends with zero catches just because one capsule was missed. Missing on purpose cannot farm capsules. |
-| D7 | What a capsule holds | Rolled when the capsule drops, with the world's seeded rng. Weights: not owned 3, owned below max 1, at max 0. **When every weight is 0 (everything maxed), the capsule is a gold star** (Q8). It asks the same 4-question quiz: 3 right = 500 × level bonus points, 4 right = 1000 × level (level capped at 20). | The learning continues after the tree is full. Bonus score is the cleaner reward (section 7). |
+| D7 | What a capsule holds | Rolled when the capsule drops, with the world's seeded rng. Weights: not owned 3, owned below max 1, at max 0. **When every weight is 0 (everything maxed), the capsule is a gold star** (Q8). It asks the same 4-question quiz: 3 right = 500 × level bonus points, 4 right = 1000 × level (level capped at 20). *Superseded by 4.12, the 2026-12-01 rule: 1-2 right 500 × level, 3-4 right 1000 × level.* | The learning continues after the tree is full. Bonus score is the cleaner reward (section 7). |
 | D8 | "Current weapon" (owner: "+1 on the current weapon") | **The capsule's weapon.** | The game has no selected weapon: every owned weapon fires at the same time. The capsule is the only weapon in play at that moment. |
-| D9 | Reward rule | First answer wrong → `none`. First right but fewer than 3 right → `none` (Q1). 3 right → `plus1`. 4 right → `plus1-pick`: the +1, then one optional +1 on any weapon below its max (an owned one, or a new one starting at level 1), or "No thanks". A star capsule: 3 or 4 right → `star` with its points. | Owner rule, 2026-11-27, and the answer to Q1. "Optional" is honoured literally with the "No thanks" button. |
+| D9 | Reward rule | First answer wrong → `none`. First right but fewer than 3 right → `none` (Q1). 3 right → `plus1`. 4 right → `plus1-pick`: the +1, then one optional +1 on any weapon below its max (an owned one, or a new one starting at level 1), or "No thanks". A star capsule: 3 or 4 right → `star` with its points. *Superseded by 4.12, the 2026-12-01 rule: all 4 asked; 0 right `none`, 1-2 right `plus1`, 3-4 right `plus1-pick`.* | Owner rule, 2026-11-27, and the answer to Q1. "Optional" is honoured literally with the "No thanks" button. |
 | D10 | Weapon ids | `cannon`, `split`, `pierce`, `missile`, `electric`, `laser`. `spread` is removed. | Owner's tech tree. `split` and `pierce` change the cannon's bullets; the other three fire on their own. Nothing replaces anything else. |
 | D11 | Main and sub steps | One level number per weapon. A fixed track (`WEAPON_TRACK`) says whether each level is a **main** or a **sub** step. A +1 is always the next step on the track. | For ages 7-9 the rule stays "+1 = one more pip". The owner's sub-upgrades still exist. |
 | D12 | Max levels | cannon 5, split 5, **pierce 3** (Q4), missile 7 (5 main + Aim + Freeze), electric 10 (5 strength + 5 jumps), laser 10 (5 thickness + 5 extra beams). That is 40 levels in all: **39 upgrades** from the start loadout. | Pierce 4 and 5 added +0.33 and +0.00 FP: a column holds at most 5 germs. |
@@ -80,7 +82,7 @@ How to read it:
 | C1 | **"The split sum is about 1.5x" against "an upgrade makes you stronger".** | Resolved by Q2: 1.5x at 2 parts, then +0.25x per part. Every split step now adds FP: +0.73 to +0.96 from base, +1.44 to +9.45 inside the maxed loadout. |
 | C2 | **Split pellets below power 1** made an A germ need 2-3 pellets. | Resolved by Q3: full-power pellets, slower volley, same FP. Split no longer changes any hit count. |
 | C3 | **Pierce 4 and 5 were dead steps.** | Resolved by Q4: 3 levels. |
-| C4 | **`base` equalled `plus1` for a new weapon.** | Resolved by Q1: 1-2 right earns nothing. Cost: a weak learner gets fewer upgrades (weak FP at L20 is 32.1, against 35.1 in v2). The discount partly makes up for it. |
+| C4 | **`base` equalled `plus1` for a new weapon.** | Resolved by Q1: 1-2 right earns nothing (superseded by 4.12, the 2026-12-01 rule). Cost: a weak learner gets fewer upgrades (weak FP at L20 is 32.1, against 35.1 in v2). The discount partly makes up for it. |
 | C5 | **Raising difficulty with firepower can punish learning.** | Only HP and count follow FP, with α = 0.5. Pressure follows the level. Twice the firepower still clears about 1.4x faster. The discount is the same rule mirrored, so a weak loadout is not left behind. **WP5 measured:** not at every level. Every wave lasts at least its entry hook (about 7 s), and the surcharge adds waves, so the maxed loadout is slower than the typical one at L3-L5 (4.10, item 3). Open for the owner. |
 | C6 | **FP is a model, not the truth.** It ignores overkill, bubble overflow, beams leaving their strip and missile flight time. The moving hit rate `h` is measured with a model bot, not a child. | The balance bot (WP5) measures the real game. If measured times differ from table 4.6 by more than 25 %, refit (4.9). |
 | C7 | **All weapons maxed meant no more quizzes.** | Resolved by Q8: the star capsule keeps the quiz going. 1 % of typical children are maxed at L18, 4 % at L19 and 8 % at L20; strong learners reach it from about L15. |
@@ -321,6 +323,7 @@ export interface World {
 }
 // REMOVED from World: pickupCountdown (no timed capsules). REMOVED from WorldCarry: pickupCountdown.
 
+// Superseded by 4.12, the 2026-12-01 rule: 0 right none, 1-2 right plus1, 3-4 right plus1-pick (v3 and v4 used the thresholds below).
 export type UpgradeOutcome =
     /** First answer wrong, or fewer than 3 right (Q1): nothing. */
     | { kind: 'none' }
@@ -420,6 +423,7 @@ export const SPARE_DROPS_PER_LEVEL = 1;
 /** Capsules one tick can queue (two kills in the same tick: a carrier plus an armed drop). */
 export const MAX_DROPS_PER_TICK = 2;
 /** Star capsule bonus (Q8), multiplied by the capped level: 3 right, 4 right. */
+// Superseded by 4.12, the 2026-12-01 rule: renamed STAR_POINTS_BASE (1-2 right) and STAR_POINTS_BONUS (3-4 right).
 export const STAR_POINTS_3 = 500;
 export const STAR_POINTS_4 = 1000;
 
@@ -777,7 +781,8 @@ child:
 - catches 85 % of capsules;
 - gets the first answer right 80 % of the time, and each other answer 75 %;
 - plays the reward rule of section 7: 1-2 right earns nothing, and the 4/4 extra +1 goes to the same weapon half the
-  time, otherwise to a random weapon below its max;
+  time, otherwise to a random weapon below its max (superseded by 4.12, the 2026-12-01 rule; `FP_REF` is not refitted to
+  it, see 4.12);
 - plays the carriers and the replacement rule of section 6.
 
 A star capsule adds no FP. **These probabilities are assumptions, not measurements**: mark them as unknown until a
@@ -1204,9 +1209,10 @@ three loadouts, generated from the real config, is [`development-path.md`](devel
 
 **No chance in the drops** (owner, 2026-11-30: "the upgrades plan is pre-defined"):
 
-- A capsule shows what 3 right gives (review-brief-v2 6.5, option A): the cannon, then the path head, then the star.
-  It is recomputed whenever the loadout changes: after a quiz (`setWeapons`), and for a capsule carried into the next
-  level or round (`refreshCapsules`). v3 rolled the capsule's weapon with weights 3 and 1.
+- A capsule shows what 3 right gives (review-brief-v2 6.5, option A; superseded by 4.12, the 2026-12-01 rule: 1 right
+  gives it): the cannon, then the path head, then the star. It is recomputed whenever the loadout changes: after a quiz
+  (`setWeapons`), and for a capsule carried into the next level or round (`refreshCapsules`). v3 rolled the capsule's
+  weapon with weights 3 and 1.
 - The carrier germ is chosen by a fixed order: the toughest hard-tier germ of the wave (by `ENEMY_HP`), then the lower
   row, then the column nearer the middle, then the lower column; never a tier A. v3 rolled it.
 - Pity and spare drops were already fixed. `sim/drops.ts` draws no rng at all now, and `sim/drops.test.ts` plays
@@ -1219,11 +1225,12 @@ Power Cannon +1 · all 4 right: choose Drill Shot or Rockets"). Measured in the 
 title is 639 px long on a 365 px line, and the card fits a 1280 × 720 screen only with a one-line title and one hint
 line (579 of 580 px). So:
 
-- the title names what 3 right gives ("🧪 Power-up: Power Cannon +1"; a star: "⭐ Star capsule: bonus points!");
+- the title names what 3 right gives (superseded by 4.12, the 2026-12-01 rule: 1 right) ("🧪 Power-up: Power Cannon +1";
+  a star: "⭐ Star capsule: bonus points!");
 - before the first answer the hint line keeps "Get the first one right!" (until 2026-12-01: 4.12 has the line now);
-- from the second question, while every answer so far is right, the hint line names the cards: "All 4 right: Drill
-  Shot or Rockets!" (one card: "All 4 right: Rockets too!"). The quiz card takes this as a `runHint` callback
-  (`QuizBatchOverlay.tsx`).
+- from the second question, while every answer so far is right, the hint line names the cards: "All 4 right: Drill Shot
+  or Rockets!" (one card: "All 4 right: Rockets too!"; superseded by 4.12, the 2026-12-01 rule, which has the lines
+  now). The quiz card takes this as a `runHint` callback (`QuizBatchOverlay.tsx`).
 - The pick screen shows up to 2 cards of 200 × 200 px, the "No thanks" button and the tap guard of v3.
 
 **Measured, L1-L12** (bot, seeds 1-5, `INVADERS_BALANCE_REPORT=1`; clear s · lives lost in all runs together; a time
@@ -1732,6 +1739,10 @@ output.
 
 ## 7. Reward rule: `upgradeRules.ts` changes and the outcome table
 
+> **Superseded by 4.12 (the owner's rule of 2026-12-01).** All 4 questions are always asked; 0 right earns nothing,
+> 1-2 right the base step, 3-4 right the base step and the pick (the path's cards, 4.11). The thresholds, the table
+> rows and the result lines below are v3's (v4 kept the thresholds), kept as their record: build and test against 4.12.
+
 Changes (the test still pins the imports to `./types` only):
 - Remove `suggestWeapon`, `BONUS`, `PARTIAL_TIER` and the `choose` and `base` outcomes. Remove the `rng` parameter of
   `scoreUpgradeQuiz`, which no longer needs one.
@@ -1804,7 +1815,8 @@ the stakes are small.
 
 **Pick screen** (`UpgradePickScreen.tsx`, replaces `UpgradeChoiceScreen.tsx`)
 - Opens on `plus1-pick`, after the +1 has been applied, so the tiles show the new levels.
-- Title: "All 4 right!". Subtitle: "{Name} +1. Pick one more:".
+- Title: "All 4 right!" (superseded by 4.12, the 2026-12-01 rule: "Great job!", since 3 right opens it too). Subtitle:
+  "{Name} +1. Pick one more:".
 - Tiles in a grid of 3 × 2, in `WEAPON_IDS` order, so a child learns where each weapon sits. Only `choices` are shown.
   Each tile is at least 120 × 120 CSS px, because the child plays on a Windows touch display. A tile holds:
   - the capsule badge (`hudArt.ts`);
@@ -2225,7 +2237,7 @@ Where packages touch the same file (the second to merge rebases onto the first):
 
 | # | Question | Answer (built) |
 |---|---|---|
-| Q1 | What do **1-2 right** (first right) earn? | **Nothing** (`none`). C4 resolved. |
+| Q1 | What do **1-2 right** (first right) earn? | **Nothing** (`none`). C4 resolved. *Superseded by 4.12, the 2026-12-01 rule: the base step.* |
 | Q2 | The split rule | **+0.25x per part**: 1.5x at 2 parts up to 2.5x at 6 (D13). |
 | Q3 | Split pellets below power 1 | **Every pellet at the cannon's full power**, the volley slower (`SPLIT_INTERVAL`, same FP). |
 | Q4 | Pierce levels | **3.** 39 upgrades in all. |

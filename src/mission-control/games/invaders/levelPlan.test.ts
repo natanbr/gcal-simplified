@@ -15,7 +15,8 @@ describe('planRung — the rule of 4.4', () => {
         for (let i = 1; i < FP_REF.length; i++) expect(FP_REF[i]).toBeGreaterThan(FP_REF[i - 1]);
     });
 
-    it('the typical child (FP = FP_REF of the level) plays rung L at every level', () => {
+    // FP_REF is the v4 reward rule's typical child, not refitted to the 2026-12-01 rule (design 4.12): this holds by construction.
+    it('a loadout at the reference (FP = FP_REF of the level) plays rung L at every level', () => {
         for (const level of LEVELS) expect(planRung(level, FP_REF[level - 1]), `L${level}`).toBe(level);
     });
 
@@ -35,7 +36,8 @@ describe('planRung — the rule of 4.4', () => {
     // learners are another model's (FP 10.6 and 39.3 at L8). The rungs are what planRung returns today. The weak curve
     // runs 0.46-1.00 × FP_REF and falls under WEAK_RATIO from L8 (the discount); the strong one runs 1.00-1.48 × (the
     // surcharge). A change to FP_REF, the ladder's HP or the plan's constants moves them: check the new rungs against
-    // the rule of 4.4 before updating a pin.
+    // the rule of 4.4 before updating a pin. Neither curve is a learner under the owner's rule of 2026-12-01 either: a
+    // weak learner now earns more a capsule than the old typical child, so the discount will rarely engage (design 4.12).
     it('regression pin: an FP curve below the reference plays these rungs, 1-2 below the level from L8 (the discount)', () => {
         const weak: ReadonlyArray<readonly [level: number, fp: number, rung: number]> = [
             [1, 3.3, 1], [3, 4.0, 3], [5, 5.0, 5], [8, 6.4, 7], [10, 6.8, 9], [12, 8.1, 11], [15, 10.0, 14], [20, 13.6, 18],
