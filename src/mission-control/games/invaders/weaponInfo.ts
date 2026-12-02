@@ -3,15 +3,16 @@
 // Display names, the tile text of every level (the v4 tracks of
 // review-brief-v2 6.2 and 7.2: the HUD, the pick screen), the capsule
 // quiz's title (6.5 option A) and the line under it (what 1 and 3 right
-// earn, owner 2026-12-01), and the result lines of the two quizzes
+// earn, then what is won or still can be, owner 2026-12-01), and the
+// result lines of the two quizzes
 // (section 7). Words for ages 7-9: no sums and no level numbers. Plain
 // strings; no React, no DOM.
 // ⚠️  Internal to src/mission-control/games/invaders/ only.
 // ============================================================
 
 import type { QuizRunEnd } from '../quiz/quizRun';
-import type { CapsuleKind, QuizResults, WeaponId, WeaponLevels } from './types';
-import { applyUpgrade, bonusChoices, bonusInReach, scoreStarQuiz, scoreUpgradeQuiz } from './upgradeRules';
+import { QUIZ_LENGTH, type CapsuleKind, type QuizResults, type WeaponId, type WeaponLevels } from './types';
+import { applyUpgrade, baseWon, bonusChoices, bonusInReach, scoreStarQuiz, scoreUpgradeQuiz } from './upgradeRules';
 
 export interface WeaponInfo {
     readonly name: string;
@@ -89,16 +90,23 @@ export function upgradeQuizHint(capsule: CapsuleKind, owned: Readonly<WeaponLeve
 export function upgradeBonusLine(owned: Readonly<WeaponLevels>): string | undefined {
     const names = bonusChoices(owned).map(id => WEAPON_INFO[id].name);
     if (names.length === 0) return undefined;
-    return names.length === 1 ? `3 right: ${names[0]} too!` : `3 right: ${names[0]} or ${names[1]}!`;
+    return names.length === 1 ? `3 right: ${names[0]} too!` : `3 right: ${names[0]} or ${names[1]} too!`;
 }
 
 /**
- * The same line from the second question on: the cards 3 right adds (upgradeBonusLine) while 3 right can still
- * be reached (upgradeRules.bonusInReach), after a first miss too; nothing on a star capsule or once it cannot.
+ * The same line from the second question to the last, from the answers so far: what 3 right adds (the cards, or more
+ * points) while 3 right can still be reached (upgradeRules.bonusInReach); after that, that the power-up (the points)
+ * is won once 1 is right (upgradeRules.baseWon), or what 1 right earns while none is. Never blank while the run goes
+ * on; undefined once all QUIZ_LENGTH are answered, so the result line stands alone. The cards and "won" do not fit one
+ * line together (weaponInfo.test.ts), so the cards come first: 3 right is what is still to play for.
  */
 export function upgradeRunHint(results: QuizResults, capsule: CapsuleKind, owned: Readonly<WeaponLevels>): string | undefined {
-    if (capsule === 'star' || !bonusInReach(results)) return undefined;
-    return upgradeBonusLine(owned);
+    if (results.length >= QUIZ_LENGTH) return undefined;
+    const star = capsule === 'star';
+    const bonus = star ? '3 right: more points!' : upgradeBonusLine(owned);
+    if (bonus !== undefined && bonusInReach(results)) return bonus;
+    if (baseWon(results)) return star ? 'Points won!' : 'Power-up won!';
+    return star ? '1 right: points!' : '1 right: power-up!';
 }
 
 /** The continue quiz's title. */

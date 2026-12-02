@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
     applyPick,
     applyUpgrade,
+    baseWon,
     bonusChoices,
     bonusInReach,
     continueVerdict,
@@ -192,12 +193,14 @@ describe('bonusChoices — what 3 right would offer, for the quiz card', () => {
     });
 });
 
-describe('bonusInReach — 3 right can still be earned (the quiz card names the cards only then)', () => {
+describe('bonusInReach and baseWon — what the quiz card\'s line says from the second question (weaponInfo.upgradeRunHint)', () => {
     it.each([
-        ['', true], ['R', true], ['W', true], ['RW', true], ['WW', false],
-        ['RRW', true], ['RWW', false], ['WRR', true], ['RRWW', false], ['RRRW', true], ['WRRR', true], ['RRWWR', false],
-    ])('%j → %s', (pattern, reachable) => {
+        ['', true, false], ['R', true, true], ['W', true, false], ['RW', true, true], ['WW', false, false],
+        ['RRW', true, true], ['RWW', false, true], ['WRR', true, true], ['WWW', false, false], ['RRWW', false, true],
+        ['RRRW', true, true], ['WRRR', true, true], ['RRWWR', false, true], ['WWWWR', false, false],
+    ])('%j → 3 right in reach: %s, 1 right reached: %s', (pattern, reachable, won) => {
         expect(bonusInReach(res(pattern))).toBe(reachable);
+        expect(baseWon(res(pattern))).toBe(won);
     });
 });
 
