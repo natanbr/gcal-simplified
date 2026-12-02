@@ -21,34 +21,34 @@
 // splits the one writer in two. A new action is by definition not covered by
 // an existing behavioural test, hence this guard.
 //
-// What counts as a write (writesOf): a property in an object literal, written
-// out (`f: x`) or as a shorthand (`{ ...m, f }`); a member on the left of any
-// assignment operator (`=`, `??=`, `||=`, `+=` ...), of `++`/`--`, of a delete
-// or of a destructuring assignment, however it is reached (`m.f`, `m['f']`,
-// `m.f.length`, `m.f[0]`); a call of an array mutator on the member (`push`,
-// `splice`, `pop`, `shift`, `unshift`, `sort`, `reverse`, `fill`,
-// `copyWithin`, optional chaining included), for a stamp that is ever an array;
-// a rest-destructure that drops it; and a type member declaring it. A read is
-// not a write.
-// Known gap: an alias (`const list = m.f; list.push(x)`), `Object.assign` and
-// `Object.defineProperty` are not followed.
+// What counts as a write, and what the detector does not follow:
+// src/__tests__/helpers/fieldWrites.ts. Also not covered here: the allowed files
+// are exempt whole, so a second function in one of them passes.
 //
 // verifiedRedBy: add `lastActiveAt: undefined` to the CANCEL_MISSION case in
-// mcReducer.ts — the third test names the case and fails; or write the field
-// from missionStreak.ts — the second test names the file and line and fails.
-// Add `startsAtChangedAt: undefined` to freshAttempt (store/missionAttempt.ts)
-// — the second test names store/missionAttempt.ts and fails (proven 2026-11-13).
-// The line regexp this guard used before stayed green on three other writes in
-// freshAttempt: a bare `startsAtChangedAt,`, `m.lastActiveAt ??= nowIso;` and
-// `m.startsAtChangedAt ||= nowIso;`. On the parser each of them turns the guard
-// red (proven 2026-12-02).
+// mcReducer.ts — 'is written by no case of the reducer' names the case and fails;
+// or write the field from missionStreak.ts — 'is not written anywhere outside the
+// allowed files' names the file and line and fails. Add
+// `startsAtChangedAt: undefined` to freshAttempt (store/missionAttempt.ts) — the
+// outside-the-allowed-files case names store/missionAttempt.ts and fails (proven
+// 2026-11-13). The line regexp this guard used before stayed green on three other
+// writes in freshAttempt: a bare `startsAtChangedAt,`, `m.lastActiveAt ??= nowIso;`
+// and `m.startsAtChangedAt ||= nowIso;`. On the parser each of them turns the
+// guard red (proven 2026-12-02).
+// In the detector, each of these turns the write-forms case red when removed:
+// class fields, unwrapping a key, the conditional and the `??`/`||` key,
+// recording assignment patterns (their reads are then flagged), the rest drop in
+// a pattern, and the for-in/of head (proven 2026-12-02, Codex review of PR 218).
+// A full Reset rebuilt field by field without the two stamps passes this guard
+// and passed all of Mission Control's tests; store/mcReducer.reset-stamps.test.ts
+// goes red on it (proven 2026-12-02).
 // ============================================================
 
 import { describe, it, expect } from 'vitest';
-import ts from 'typescript';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeLines } from '../../__tests__/helpers/fieldWrites';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const mcRoot = resolve(here, '..');
@@ -76,84 +76,6 @@ const STAMPS = {
     startsAtChangedAt: 'a Settings save hands out a fresh attempt again',
 } as const;
 
-const MUTATORS = new Set(['push', 'splice', 'pop', 'shift', 'unshift', 'sort', 'reverse', 'fill', 'copyWithin']);
-
-function unwrap(e: ts.Expression): ts.Expression {
-    while (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e) || ts.isNonNullExpression(e) || ts.isTypeAssertionExpression(e)) e = e.expression;
-    return e;
-}
-
-/** The name a property access or an element access with a string key reaches: `.f`, `['f']`. */
-function memberName(e: ts.Node): string | undefined {
-    if (ts.isPropertyAccessExpression(e)) return e.name.text;
-    if (ts.isElementAccessExpression(e) && ts.isStringLiteralLike(e.argumentExpression)) return e.argumentExpression.text;
-    return undefined;
-}
-
-function keyName(name: ts.PropertyName | ts.BindingName): string | undefined {
-    if (ts.isComputedPropertyName(name)) return ts.isStringLiteralLike(name.expression) ? name.expression.text : undefined;
-    return ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name) ? name.text : undefined;
-}
-
-/** Whether `e` is the member `field` or goes through it: `m.f`, `m?.['f']!`, `m.f.length`, `m.f[0].savedAt`. */
-function reaches(e: ts.Expression, field: string): boolean {
-    let cur = unwrap(e);
-    while (ts.isPropertyAccessExpression(cur) || ts.isElementAccessExpression(cur)) {
-        if (memberName(cur) === field) return true;
-        cur = unwrap(cur.expression);
-    }
-    return false;
-}
-
-/** What an assignment (or a for-in/of head) stores into: the expression itself, or each member of a destructuring pattern. */
-function targetsOf(e: ts.Expression): ts.Expression[] {
-    const t = unwrap(e);
-    if (ts.isArrayLiteralExpression(t)) return t.elements.flatMap(el => targetsOf(ts.isSpreadElement(el) ? el.expression : el));
-    if (ts.isObjectLiteralExpression(t)) {
-        return t.properties.flatMap(p => (ts.isPropertyAssignment(p) ? targetsOf(p.initializer) : ts.isSpreadAssignment(p) ? targetsOf(p.expression) : []));
-    }
-    return [t];
-}
-
-/** `const { f, ...rest } = m` (or `{ f: _, ...rest }`) copies `m` without `f`: a clear. */
-function droppedByRest(el: ts.BindingElement, field: string): boolean {
-    return ts.isObjectBindingPattern(el.parent) && el.dotDotDotToken === undefined
-        && el.parent.elements.some(e => e.dotDotDotToken !== undefined)
-        && keyName(el.propertyName ?? el.name) === field;
-}
-
-const isAssignment = (kind: ts.SyntaxKind) => kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
-
-/** The 1-based lines on which `field` is written in `file`, in any form (see the header). */
-function writesOf(file: ts.SourceFile, field: string): number[] {
-    const lines = new Set<number>();
-    const hit = (n: ts.Node) => lines.add(file.getLineAndCharacterOfPosition(n.getStart(file)).line + 1);
-    const writesTo = (target: ts.Expression) => { if (reaches(target, field)) hit(target); };
-    const visit = (node: ts.Node): void => {
-        if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || ts.isPropertySignature(node)) && keyName(node.name) === field) hit(node);
-        else if (ts.isBindingElement(node) && droppedByRest(node, field)) hit(node);
-        else if (ts.isBinaryExpression(node) && isAssignment(node.operatorToken.kind)) targetsOf(node.left).forEach(writesTo);
-        else if (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) {
-            if (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken) writesTo(node.operand);
-        } else if (ts.isDeleteExpression(node)) writesTo(node.expression);
-        else if ((ts.isForInStatement(node) || ts.isForOfStatement(node)) && !ts.isVariableDeclarationList(node.initializer)) targetsOf(node.initializer).forEach(writesTo);
-        else if (ts.isCallExpression(node)) {
-            const callee = unwrap(node.expression);
-            if ((ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) && MUTATORS.has(memberName(callee) ?? '') && reaches(callee.expression, field)) hit(node);
-        }
-        ts.forEachChild(node, visit);
-    };
-    visit(file);
-    return [...lines].sort((a, b) => a - b);
-}
-
-/** The lines on which the source text `text`, a file called `name`, writes `field`. */
-function writeLines(text: string, name: string, field: string): number[] {
-    if (!text.includes(field)) return [];
-    const kind = name.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-    return writesOf(ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true, kind), field);
-}
-
 describe.each(Object.entries(STAMPS))('Mission.%s has exactly one writer', (field, breaks) => {
     const isWrite = (code: string) => writeLines(code, 'snippet.ts', field).length > 0;
 
@@ -180,6 +102,19 @@ describe.each(Object.entries(STAMPS))('Mission.%s has exactly one writer', (fiel
             `m.${field}[0] = entry;`,
             `m.${field}[0].savedAt = now;`,
             `interface Copy { ${field}?: string }`,
+            `delete next[flag ? '${field}' : 'other'];`,
+            `delete next[key ?? '${field}'];`,
+            `next[flag ? 'other' : '${field}'] = undefined;`,
+            `const next = { ...m, [flag ? '${field}' : 'other']: undefined };`,
+            `for (m.${field} of instants) {}`,
+            `for (m.${field} in source) {}`,
+            `class ResetPatch { ${field}: string | undefined = undefined }`,
+            `delete mission['${field}' as const];`,
+            `m[('${field}')] = now;`,
+            `const next = { ...m, ['${field}' as const]: undefined };`,
+            `({ ${field}, ...rest } = m);`,
+            `({ ${field}: dropped, ...rest } = m);`,
+            `[{ ${field}, ...rest }] = list;`,
             ...['push', 'splice', 'pop', 'shift', 'unshift', 'sort', 'reverse', 'fill', 'copyWithin'].flatMap(fn => [
                 `m.${field}.${fn}(entry);`,
                 `m.${field}?.${fn}(entry);`,
@@ -197,6 +132,14 @@ describe.each(Object.entries(STAMPS))('Mission.%s has exactly one writer', (fiel
             `if (m.${field} === x) return;`,
             `const { ${field} } = m;`,
             `const { ${field}: copy, other } = m;`,
+            `const stamp = m[flag ? '${field}' : 'other'];`,
+            `({ ${field} } = mission);`,
+            `({ ${field}: copy } = mission);`,
+            `({ ${field} = fallback } = mission);`,
+            `[{ ${field} }] = list;`,
+            `({ a: { ${field} } } = source);`,
+            `({ a: { ${field} } = {} } = source);`,
+            `for ({ ${field} } of list) {}`,
             `const list = m.${field} ?? [];`,
             `m.${field}?.map(w => w.savedAt);`,
             `m.${field}?.filter(Boolean).sort();`,
