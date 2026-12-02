@@ -97,12 +97,16 @@ describe('InvadersCanvas', () => {
         const { world, rendererRef, onStatus } = setup();
         expect(screen.getByRole('status').textContent).toBe('Loading…');
         expect(onStatus).toHaveBeenLastCalledWith('loading');
-        await ready();
-        const r = renderers[0];
-        expect(rendererRef.current).toBe(r);
-        expect(r.render).toHaveBeenCalledWith(world);
-        expect(onStatus).toHaveBeenLastCalledWith('ready');
-        expect(screen.queryByRole('status')).toBeNull();
+        // One waitFor for the whole ready state: the renderer exists a render before the
+        // 'ready' status lands, and under a loaded full run that gap outlasted a bare check.
+        await waitFor(() => {
+            const r = renderers[0];
+            expect(r).toBeDefined();
+            expect(rendererRef.current).toBe(r);
+            expect(r.render).toHaveBeenCalledWith(world);
+            expect(onStatus).toHaveBeenLastCalledWith('ready');
+            expect(screen.queryByRole('status')).toBeNull();
+        });
     });
 
     it('fits a 3:4 field into the zone and sizes the backing store for the device pixel ratio', async () => {
