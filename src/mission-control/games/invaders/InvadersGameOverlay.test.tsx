@@ -13,7 +13,7 @@ import { HUD_EVERY_FRAMES } from './invadersSession';
 import { InvadersGameOverlay } from './InvadersGameOverlay';
 import { TAP_GUARD_MS } from './useTapGuard';
 import {
-    bombOnShip, capsuleOnShip, fakeRenderer, installFrameClock, type FakeRenderer, type FrameClock,
+    bombOnShip, fakeRenderer, installFrameClock, type FakeRenderer, type FrameClock,
 } from './__tests__/gameHarness';
 
 const mocks = vi.hoisted(() => ({ loadAtlas: vi.fn(), createBackground: vi.fn(), createRenderer: vi.fn() }));
@@ -207,42 +207,7 @@ describe('InvadersGameOverlay', () => {
         expect(screen.getByRole('img', { name: '3 lives left' }).querySelectorAll('img')).toHaveLength(3);
     });
 
-    it('a caught capsule opens the power-up quiz, at the level difficulty, over the stopped field', async () => {
-        const { engine } = await play();
-        expect(screen.getByRole('list', { name: 'Weapons' }).textContent).toBe('Power Cannon');
-        capsuleOnShip(drawnWorld());
-        clock.frame();
-        expect(screen.getByRole('dialog', { name: '🧪 Power-up: Power Cannon +1' })).toBeDefined(); // the base step
-        expect(screen.getByText('1 right: power-up! 3 right: one more!')).toBeDefined(); // what 1 and 3 right earn
-        expect(engine.setDifficulty).toHaveBeenCalledWith(0, 0);
-        expect(screen.getByText('1 + 1 =')).toBeDefined(); // the stub engine's question, served by our generator
-    });
-
-    it('after the first answer, the hint\'s line names the cards 3 right adds: the path\'s next two', async () => {
-        await play();
-        capsuleOnShip(drawnWorld());
-        clock.frame();
-        expect(screen.queryByText('3 right: Drill Shot or Rockets!')).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: '2' }));
-        fireEvent.click(screen.getByRole('button', { name: '✓' }));
-        expect(screen.queryByText('1 right: power-up! 3 right: one more!')).toBeNull();
-        expect(screen.getByText('3 right: Drill Shot or Rockets!')).toBeDefined();
-    });
-
-    it('a wrong first answer does not end the quiz: the right answer shows, then the second question, the cards still named', async () => {
-        await play();
-        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-        capsuleOnShip(drawnWorld());
-        clock.frame();
-        fireEvent.click(screen.getByRole('button', { name: '3' })); // 1 + 1 is 2
-        fireEvent.click(screen.getByRole('button', { name: '✓' }));
-        expect(screen.getByText('The answer is 2')).toBeDefined();
-        expect(screen.getByText('3 right: Drill Shot or Rockets!')).toBeDefined(); // 3 of the 3 left can still be right
-        act(() => { vi.advanceTimersByTime(QUIZ_REVEAL_MS); });
-        expect(screen.getByLabelText('Question 2: not answered yet')).toBeDefined();
-        expect(screen.queryByRole('status')).toBeNull(); // no result line: the quiz goes on
-        expect(screen.getByRole('button', { name: '✓' })).toBeDefined();
-    });
+    // The capsule quiz itself, played through this overlay: InvadersGameOverlay.quiz.test.tsx.
 
     it('out of lives: "Another round?" with Another round and Done; a tap at once is ignored, then Done closes with the score', async () => {
         const { onClose } = await play();
@@ -290,9 +255,6 @@ describe('InvadersGameOverlay', () => {
         expect(world.frame).toBe(frozen + 1);
     });
 });
-
-/** QuizBatchOverlay's reveal after a miss the run goes on from (QuizBatchOverlay.tsx REVEAL_MS). */
-const QUIZ_REVEAL_MS = 1800;
 
 /** Past the "Another round?" screen's tap guard (fake setTimeout installed before it appeared). */
 function afterTapGuard(): void {
