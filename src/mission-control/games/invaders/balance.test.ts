@@ -45,7 +45,11 @@ const load = (cannon: number, split: number, pierce: number, missile: number, el
     ({ cannon, split, pierce, missile, electric, laser });
 const BASE = load(1, 0, 0, 0, 0, 0);
 const MAXED = load(6, 3, 3, 5, 5, 5);
-/** The v4 model's median run at the start of L8 (FP 11.54): rung 8. */
+/**
+ * The v4 model's median run at the start of L8 (FP 11.54): rung 8. That model played the v4 reward rule (a wrong first
+ * answer ended the quiz); under the owner's rule of 2026-12-01 the typical child owns about 12 steps here, not 8 (design
+ * 4.12). Kept as a fixed loadout until the refit after the play test: what it asserts about this loadout still holds.
+ */
 const TYPICAL_L8 = load(6, 0, 0, 2, 1, 0);
 /** Target clear time of table 4.5. */
 const T = (level: number): number => Math.min(40, 12 + 2 * (level - 1));
@@ -177,7 +181,8 @@ const REPORT = Boolean(process.env.INVADERS_BALANCE_REPORT);
 /**
  * The v4 model's loadouts at the start of L1-L12 around the median (the five runs either side of it, design 4.11),
  * [cannon, split, pierce, missile, electric, laser]. The upgrade path is fixed, so the five are one loadout at every
- * level but L6, where they are two.
+ * level but L6, where they are two. The v4 reward rule's typical child, not the 2026-12-01 rule's, who earns about 1.7
+ * times the steps a capsule (design 4.12): fixed loadouts, recalibrated with the ladder if the play test asks for a refit.
  */
 const TYPICAL: readonly (readonly (readonly [number, number, number, number, number, number])[])[] = [
     [[1, 0, 0, 0, 0, 0]], [[2, 0, 0, 0, 0, 0]], [[2, 0, 0, 1, 0, 0]], [[3, 0, 0, 1, 0, 0]], [[4, 0, 0, 1, 0, 0]],

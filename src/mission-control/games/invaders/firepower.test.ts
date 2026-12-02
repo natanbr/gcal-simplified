@@ -45,6 +45,7 @@ describe('firepower — the v4 numbers', () => {
         expectNear(parts.laser, 1.79, 0.01, 'laser');
     });
 
+    // "Typical" is the v4 reward rule's typical child (balance.test.ts TYPICAL_L8), not the 2026-12-01 rule's (design 4.12).
     it('the named loadouts: typical L8 11.54 (FP_REF 11.5), typical L12 16.71, a strong L12 22.82', () => {
         expectNear(firepower(loadout({ cannon: 6, missile: 2, electric: 1 })), 11.54, 0.01, 'typical-L8');
         expectNear(firepower(loadout({ cannon: 6, pierce: 2, missile: 1, electric: 1, laser: 1 })), 16.71, 0.01, 'typical-L12');
