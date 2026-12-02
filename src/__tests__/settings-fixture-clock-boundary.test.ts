@@ -34,10 +34,11 @@
 // test sets its clock is not seen, nor is a dispatch made before it; a pure
 // reducer test that never mounts the scheduler is not scanned; a call's
 // arguments are not followed (`new Date(t)` passes whatever `t` is);
-// SAVED_LONG_AGO is trusted by name, even a local one that shadows the kit's;
-// a spread after the timestamp (`{ timestamp: SAVED_LONG_AGO, ...overrides }`)
-// is read as the timestamp, though the spread can set it back to undefined
-// (review of PR 209, Codex).
+// SAVED_LONG_AGO is trusted by name, even a local one that shadows the kit's.
+// A spread after the `timestamp` (`{ timestamp: SAVED_LONG_AGO, ...overrides }`) is
+// refused as no timestamp, because the spread can set it back to undefined: one
+// before it (`{ ...base, timestamp: SAVED_LONG_AGO }`) is the timestamp (review of
+// PR 209, Codex).
 //
 // verifiedRedBy: remove `timestamp: SAVED_LONG_AGO` from `tenSeconds()` in
 // useMissionScheduler.skipped-window.test.tsx — the last case names that file
@@ -59,7 +60,8 @@
 // constInitializer — both scope cases go red: the five shadowing rows (a
 // parameter, an arrow's parameter, a `let`, a hoisted `var`, a loop variable)
 // are accepted, and the nearest `const` shadowing a real-clock one is refused
-// (proven 2026-11-27, the same review).
+// (proven 2026-11-27, the same review). Drop the spread clause from namesAnInstant
+// — the spread case goes red (proven 2026-11-29, the same review).
 // ============================================================
 
 import { describe, it, expect } from 'vitest';
@@ -124,9 +126,13 @@ function chosenInstant(value: ts.Expression, depth = 0): boolean {
     return false;
 }
 
-/** The action's `timestamp` names an instant the test chose (chosenInstant); `{ timestamp }` reads the name in scope there. */
-function namesAnInstant(p: ts.ObjectLiteralElementLike | undefined): boolean {
-    if (p === undefined) return false;
+/**
+ * The action's `timestamp` names an instant the test chose (chosenInstant); `{ timestamp }` reads the name
+ * in scope there. A spread after it can set it back to undefined, so it is not the one the test chose.
+ */
+function namesAnInstant(action: ts.ObjectLiteralExpression): boolean {
+    const p = property(action, 'timestamp');
+    if (p === undefined || action.properties.slice(action.properties.indexOf(p) + 1).some(ts.isSpreadAssignment)) return false;
     if (ts.isShorthandPropertyAssignment(p)) return chosenInstant(p.name);
     return ts.isPropertyAssignment(p) && chosenInstant(p.initializer);
 }
@@ -169,7 +175,7 @@ function settingsSaves(source: string, fileName = 'file.tsx'): Save[] {
                     line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
                     context: contextOf(node),
                     window: mayChangeWindow(settings && ts.isPropertyAssignment(settings) ? settings.initializer : undefined),
-                    timestamp: namesAnInstant(property(node, 'timestamp')),
+                    timestamp: namesAnInstant(node),
                 });
             }
         }
@@ -268,6 +274,15 @@ describe('the classifier', () => {
             `const when = nov(10, 7, 0);\n${save('timestamp: when.toISOString()')}`,
             `const timestamp = at(8, 0);\n${save('timestamp')}`,
         ].map(src => one(src).map(s => refused(s, false)))).toEqual([[false], [false], [false], [false], [false], [false]]);
+    });
+
+    it('refuses a timestamp that a spread after it may set back to undefined, and accepts one before it', () => {
+        const save = (...fields: string[]) => `mcReducer(s, { type: 'SET_SETTINGS', settings: { morningStartsAt: '07:00' }, ${fields.join(', ')} });`;
+        expect([
+            save('timestamp: SAVED_LONG_AGO', '...overrides'),
+            save('timestamp: at(8, 0)', 'extra: 1', '...overrides'),
+            save('...base', 'timestamp: SAVED_LONG_AGO'),
+        ].map(src => one(src).map(s => refused(s, false)))).toEqual([[true], [true], [false]]);
     });
 
     it('reads a computed settings key as one that may change a window', () => {
