@@ -1307,12 +1307,25 @@ reward table of 4.11 (and section 7 and Q1 before it).
   the capsule's icon (the base step: the step 3 right gave before) and the continue quiz are unchanged. Nothing is
   random.
 - The quiz card: "1 right: power-up! 3 right: one more!" under the title on the first question (a star: "1 right:
-  points! 3 right: more points!"; "1 right: power-up!" alone when no card is left); from the second question, while
-  3 right can still be reached, "3 right: Drill Shot or Rockets!" (`bonusInReach`, `upgradeRunHint`). Measured in the
-  same pane as 4.11 (its reference line re-measures 315.8 px): 311.2 px and 303.4 px on the 365 px line. The pick
-  screen's heading is "Great job!".
+  points! 3 right: more points!"; "1 right: power-up!" alone when no card is left). From the second question the
+  line says what the answers so far still can earn or have won, and is never blank while the quiz goes on
+  (`upgradeRunHint`; review fix 2026-12-02, it was blank once 3 right was out of reach):
+
+  | Answers so far | Line (a star) |
+  |---|---|
+  | 3 right still in reach (`bonusInReach`) | "3 right: Drill Shot or Rockets too!", one card "3 right: Laser Beam too!" ("3 right: more points!") |
+  | out of reach, at least 1 right (`baseWon`) | "Power-up won!" ("Points won!") |
+  | out of reach, none right yet | "1 right: power-up!" ("1 right: points!") |
+  | no card left to offer | "1 right: power-up!" until 1 is right, then "Power-up won!" |
+
+  Measured in the same pane as 4.11 (its reference line re-measures 315.8 px): 311.2 px and 303.4 px for the
+  first-question lines, 318.6 px for the longest card line ("3 right: Laser Beam or Split Shot too!"), on the 365 px
+  line. "Power-up won! 3 right: Drill Shot or Rockets too!" is 418.5 px, two lines, so the cards and "won" are never
+  shown together: the cards come first, as what is still to play for. The pick screen's heading is "Great job!".
 - Tests: the 16-pattern table, the no-two-steps sweep over every pattern and all 20,736 loadouts, and the rockets
-  regression with Rockets 1 as the base step (`upgradeRules.test.ts`, `useInvadersGame.upgrade.test.tsx`).
+  regression with Rockets 1 as the base step (`upgradeRules.test.ts`, `useInvadersGame.upgrade.test.tsx`), and whole
+  capsule quizzes played through the real overlay, the wiring of `upgradeVerdict` and the finish included
+  (`InvadersGameOverlay.quiz.test.tsx`).
 
 **The ladder was fitted to the old rule, and is not refitted now.** `FP_REF` is the v4 model's typical child
 (`review-model-v4.mjs`, `childRun`: `if (!a[0]) continue` ends the quiz at a wrong first answer, and `right < 3`
