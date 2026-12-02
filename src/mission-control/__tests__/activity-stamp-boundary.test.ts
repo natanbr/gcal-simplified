@@ -109,6 +109,7 @@ describe.each(Object.entries(STAMPS))('Mission.%s has exactly one writer', (fiel
             `for (m.${field} of instants) {}`,
             `for (m.${field} in source) {}`,
             `class ResetPatch { ${field}: string | undefined = undefined }`,
+            `class ResetPatch { constructor(public ${field}?: string) {} }`,
             `delete mission['${field}' as const];`,
             `m[('${field}')] = now;`,
             `const next = { ...m, ['${field}' as const]: undefined };`,

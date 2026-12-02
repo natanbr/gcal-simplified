@@ -4,8 +4,8 @@
 // module may not import from src/__tests__ (mission-control-isolation).
 // ------------------------------------------------------------
 // What counts as a write (writesOf): a property in an object literal, written
-// out (`f: x`) or as a shorthand (`{ ...m, f }`); a class field or a type
-// member declaring it; a member on the left of any assignment operator (`=`,
+// out (`f: x`) or as a shorthand (`{ ...m, f }`); a class field, a constructor
+// parameter property or a type member declaring it; a member on the left of any assignment operator (`=`,
 // `??=`, `||=`, `+=` ...), of `++`/`--`, of a delete, of a destructuring
 // assignment or of a for-in/of head, however it is reached (`m.f`, `m['f']`,
 // `m[a ? 'f' : 'g']`, `m.f.length`, `m.f[0]`); a call of an array mutator on
@@ -102,7 +102,7 @@ function writesOf(file: ts.SourceFile, field: string): number[] {
     const stores = (e: ts.Expression) => targetsOf(e, patterns).forEach(writesTo);
     const visit = (node: ts.Node): void => {
         if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) { if (writesByName(node, field, patterns)) hit(node); }
-        else if ((ts.isPropertySignature(node) || ts.isPropertyDeclaration(node)) && keyNames(node.name).includes(field)) hit(node);
+        else if ((ts.isPropertySignature(node) || ts.isPropertyDeclaration(node) || ts.isParameterPropertyDeclaration(node, node.parent)) && keyNames(node.name).includes(field)) hit(node);
         else if (ts.isBindingElement(node) && droppedByRest(node, field)) hit(node);
         else if (ts.isBinaryExpression(node) && isAssignment(node.operatorToken.kind)) stores(node.left);
         else if (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) {

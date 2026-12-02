@@ -43,8 +43,9 @@
 // Also not seen: an action composed from a spread without writing its own `type`
 // (`mcReducer(s, { ...base, timestamp: undefined })`); a test that mounts the
 // scheduler only through a component such as `<App />`; and a call with
-// arguments may still read the clock inside (the kit's `at()` takes today's date,
-// so before the fake clock a test chooses only the time of day with it).
+// arguments may still read the clock inside (the kit's `at()` counts from the
+// clock's date: before the fake clock a test chooses the time of day and a day
+// offset with it, not the date).
 //
 // verifiedRedBy: remove `timestamp: SAVED_LONG_AGO` from `tenSeconds()` in
 // useMissionScheduler.skipped-window.test.tsx — the last case names that file
