@@ -101,6 +101,11 @@ export function bonusInReach(results: QuizResults): boolean {
     return answers.filter(Boolean).length + (QUIZ_LENGTH - answers.length) >= BONUS_RIGHT;
 }
 
+/** 1 right is reached: the base step (a star's lower points) is won, whatever the questions still to come. */
+export function baseWon(results: QuizResults): boolean {
+    return rightCount(results) >= BASE_RIGHT;
+}
+
 /**
  * What one quiz for a star capsule earned (rows 11 and 12): bonus points, never a weapon or a pick.
  * 1-2 right → STAR_POINTS_BASE × level, 3-4 right → STAR_POINTS_BONUS × level, the level capped at

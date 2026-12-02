@@ -25,6 +25,8 @@ const RIGHT_DWELL_MS = 600;
 const REVEAL_MS = 1800;
 const RESULT_MS = 1200;
 const LAST_MISS_REVEAL_MS = 3000;
+/** The line under the title while 3 right can still add a card: the base loadout's two path cards. */
+const CARDS = '3 right: Drill Shot or Rockets too!';
 
 let clock: FrameClock;
 let renderer: FakeRenderer;
@@ -103,6 +105,7 @@ function expectPlayResumed(): void {
 describe('InvadersGameOverlay — the capsule quiz (owner\'s rule, 2026-12-01)', () => {
     it('a caught capsule opens the power-up quiz, at the level difficulty, over the stopped field', async () => {
         const engine = await catchCapsule();
+        expect(screen.getByRole('list', { name: 'Weapons' }).textContent).toBe('Power Cannon');
         expect(quizCard()).not.toBeNull(); // the base step
         expect(screen.getByText('1 right: power-up! 3 right: one more!')).toBeDefined(); // what 1 and 3 right earn
         expect(engine.setDifficulty).toHaveBeenCalledWith(0, 0);
@@ -111,21 +114,39 @@ describe('InvadersGameOverlay — the capsule quiz (owner\'s rule, 2026-12-01)',
 
     it('after the first answer, the hint\'s line names the cards 3 right adds: the path\'s next two', async () => {
         await catchCapsule();
-        expect(screen.queryByText('3 right: Drill Shot or Rockets!')).toBeNull();
+        expect(screen.queryByText(CARDS)).toBeNull();
         answer(true);
         expect(screen.queryByText('1 right: power-up! 3 right: one more!')).toBeNull();
-        expect(screen.getByText('3 right: Drill Shot or Rockets!')).toBeDefined();
+        expect(screen.getByText(CARDS)).toBeDefined();
     });
 
     it('a wrong first answer does not end the quiz: the right answer shows, then the second question, the cards still named', async () => {
         await catchCapsule();
         answer(false); // 1 + 1 is 2
         expect(screen.getByText('The answer is 2')).toBeDefined();
-        expect(screen.getByText('3 right: Drill Shot or Rockets!')).toBeDefined(); // 3 of the 3 left can still be right
+        expect(screen.getByText(CARDS)).toBeDefined(); // 3 of the 3 left can still be right
         wait(REVEAL_MS);
         expect(screen.getByLabelText('Question 2: not answered yet')).toBeDefined();
         expect(screen.queryByRole('status')).toBeNull(); // no result line: the quiz goes on
         expect(screen.getByRole('button', { name: '✓' })).toBeDefined();
+    });
+
+    // The reviewer's two blank lines: after two misses 1 right still pays, and after right, wrong, wrong it is won.
+    it.each([
+        ['wrong, wrong, right', [false, false, true], [CARDS, '1 right: power-up!', 'Power-up won!']],
+        ['right, wrong, wrong', [true, false, false], [CARDS, CARDS, 'Power-up won!']],
+    ])('the line under the title is never blank while the quiz goes on: %s', async (_, answers, lines) => {
+        await catchCapsule();
+        answers.forEach((right, i) => {
+            answer(right);
+            wait(right ? RIGHT_DWELL_MS : REVEAL_MS);
+            expect(screen.getByLabelText(`Question ${i + 2}: not answered yet`)).toBeDefined();
+            expect(screen.getByText(lines[i])).toBeDefined();
+        });
+        answer(true);
+        wait(RIGHT_DWELL_MS);
+        expect(screen.queryByText(lines[lines.length - 1])).toBeNull(); // the run is over: the result line stands alone
+        expect(screen.getByText('Power Cannon +1: Faster bolt!')).toBeDefined();
     });
 
     it('wrong, right, right, right: all 4 are asked; the Power Cannon +1, then the pick screen with the path\'s two cards', async () => {

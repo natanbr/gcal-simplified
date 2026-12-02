@@ -74,8 +74,8 @@ export function InvadersGameOverlay({ open, onClose, engine }: InvadersGameOverl
         (results: readonly boolean[]) => upgradeResultLine(results, capsule, hud.weapons, hud.level),
         [capsule, hud.weapons, hud.level],
     );
-    // The line under the title: what 1 and 3 right earn on the first question, then the cards 3 right adds
-    // while 3 right can still be reached. The title has room for one line only (weaponInfo.test.ts).
+    // The line under the title: what 1 and 3 right earn on the first question, then, from the answers so far, the
+    // cards 3 right adds while it can be reached, else the power-up won or what 1 right earns. One line (weaponInfo.test.ts).
     const upgradeHint = screen.phase === 'upgrade-quiz' ? upgradeQuizHint(capsule, hud.weapons) : undefined;
     const runHint = useCallback(
         (results: readonly boolean[]) => upgradeRunHint(results, capsule, hud.weapons),
