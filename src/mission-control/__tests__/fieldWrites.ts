@@ -1,6 +1,7 @@
 // ============================================================
 // Where a source file writes a field (on the TypeScript parser), for
-// activity-stamp-boundary.test.ts.
+// activity-stamp-boundary.test.ts. It lives inside Mission Control because the
+// module may not import from src/__tests__ (mission-control-isolation).
 // ------------------------------------------------------------
 // What counts as a write (writesOf): a property in an object literal, written
 // out (`f: x`) or as a shorthand (`{ ...m, f }`); a class field or a type

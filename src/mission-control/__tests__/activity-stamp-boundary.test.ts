@@ -22,7 +22,7 @@
 // an existing behavioural test, hence this guard.
 //
 // What counts as a write, and what the detector does not follow:
-// src/__tests__/helpers/fieldWrites.ts. Also not covered here: the allowed files
+// fieldWrites.ts, beside this file. Also not covered here: the allowed files
 // are exempt whole, so a second function in one of them passes.
 //
 // verifiedRedBy: add `lastActiveAt: undefined` to the CANCEL_MISSION case in
@@ -48,7 +48,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeLines } from '../../__tests__/helpers/fieldWrites';
+import { writeLines } from './fieldWrites';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const mcRoot = resolve(here, '..');
