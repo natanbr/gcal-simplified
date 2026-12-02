@@ -2,6 +2,9 @@
 // Microbe Patrol — which rung of the ladder a level is played at (pure)
 // The rule of design-v2-weapons.md 4.4. A loadout as strong as the
 // typical child's at the start of level L (FP_REF, 4.2) plays rung L.
+// That typical child is the v4 reward rule's (a wrong first answer ended
+// the quiz, 3 right the +1, 4 right the pick): FP_REF is not refitted to
+// the owner's rule of 2026-12-01, which earns more per capsule (4.12).
 // A stronger one plays a rung whose HP grows with the square root of
 // its lead, at most MAX_SURCHARGE rungs up; a much weaker one (below
 // WEAK_RATIO of the reference) gets at most MAX_DISCOUNT rungs off.
@@ -16,7 +19,9 @@ import { LADDER_LENGTH, rungSpec } from './levels';
 
 /**
  * Median FP at the start of level L (index L - 1) over 1,500 seeded runs of the "typical child" (4.2),
- * v4: the v4 weapons, the reward rule and the upgrade path, one carrier a level (design 4.11).
+ * v4: the v4 weapons, the v4 reward rule and the upgrade path, one carrier a level (design 4.11). Not refitted
+ * to the 2026-12-01 rule (all 4 asked, 1 right the base step, 3 right the pick): under it that child earns about
+ * 1.7 times the steps a capsule, so its FP runs above these numbers (design 4.12; the refit waits for the play test).
  */
 export const FP_REF: readonly number[] = [
     3.3, 4, 5.3, 6.7, 7.7, 8.7, 10, 11.5, 13.6, 14.7, 15.6, 16.7, 17.6, 18, 18.9, 20, 22.8, 23.3, 23.9, 24.8,

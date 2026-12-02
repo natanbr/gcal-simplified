@@ -102,7 +102,7 @@ describe('what a world hands on', () => {
         return world;
     }
 
-    // It holds what 3 right gives (v4, 6.5): the start loadout's cannon, whatever it held before.
+    // It holds the base step, what 1 right gives (v4, 6.5): the start loadout's cannon, whatever it held before.
     it('the next level keeps a capsule that was still falling when the level cleared', () => {
         const next = nextLevelWorld(withFallingCapsule(), createRng(4));
         expect(next.level).toBe(2);

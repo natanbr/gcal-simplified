@@ -15,7 +15,10 @@ vi.mock('./Fireworks', () => ({ Fireworks: () => null }));
 const RIGHT_DWELL = 600;
 const REVEAL = 1800;
 
-/** Stops at a first-question miss, else asks all 4 (the upgrade quiz's shape, without the game). */
+/**
+ * Stops at a first-question miss, else asks all 4: the shortest way to a miss that ends the run. Microbe Patrol's
+ * upgrade quiz had this shape until 2026-12-01; no game has it now, and these tests are of the card alone.
+ */
 const stopAtFirstMiss: QuizVerdictFn = results => (results[0] === false ? 'stopped' : results.length >= 4 ? 'done' : 'pending');
 
 type Props = React.ComponentProps<typeof QuizBatchOverlay>;

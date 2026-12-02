@@ -2,8 +2,9 @@
 // section 6). In each carrier wave one hard invader (of the wave's two
 // toughest tiers, never A) carries a capsule and drops it where it dies.
 // v4 (owner, 2026-11-30): nothing about a capsule is random. The carrier is a
-// fixed formation slot, and the capsule holds what 3 right gives (upgradePath
-// capsuleKindOf), kept up to date while it falls.
+// fixed formation slot, and the capsule holds the base step (upgradePath
+// capsuleKindOf: what 3 right gave then, 1 right since 2026-12-01), kept up
+// to date while it falls.
 // Pity hands an untouched carrier's capsule to the next hard kill, and one
 // missed capsule is replaced, once a level, while nothing was caught.
 import { describe, it, expect } from 'vitest';
@@ -158,7 +159,7 @@ describe('the drop (6.4, 6.5)', () => {
         expect([capsules(world)[0].x, capsules(world)[0].y]).toEqual([c.x, c.y]);
     });
 
-    it('the capsule holds what 3 right gives (6.5 option A): the cannon, then the path head, never a roll', () => {
+    it('the capsule holds the base step, what 1 right gives (6.5 option A): the cannon, then the path head, never a roll', () => {
         const cases: ReadonlyArray<readonly [WeaponLevels, CapsuleKind]> = [
             [BASE, 'cannon'], [{ ...BASE, cannon: 5, missile: 2 }, 'cannon'], [{ ...BASE, cannon: 6 }, 'pierce'],
             [{ ...BASE, cannon: 6, pierce: 1 }, 'missile'], [{ ...MAXED, split: 2 }, 'split'],
@@ -340,7 +341,7 @@ describe('no randomness in the capsules (owner, 2026-11-30)', () => {
 });
 
 describe('drops across levels (6.10, lifecycle)', () => {
-    it('a capsule still falling at the level clear carries on, holding what 3 right gives; carrier, pity, spare and caught start afresh', () => {
+    it('a capsule still falling at the level clear carries on, holding the base step; carrier, pity, spare and caught start afresh', () => {
         const world = makeWorld(1);
         const p = world.pickups[0];
         p.active = true; p.capsule = 'laser'; p.x = 200; p.y = 300;

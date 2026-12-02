@@ -179,7 +179,7 @@ describe('createWorld — level transition (lifecycle)', () => {
         expect(createWorld(2, 2, BASE, 3, 0, createRng(1), { scroll: Number.NaN }).scroll).toBe(0);
     });
 
-    // Each holds what 3 right gives with the new world's loadout (v4, 6.5): the BASE cannon, a star's too.
+    // Each holds the base step (what 1 right gives) of the new world's loadout (v4, 6.5): the BASE cannon, a star's too.
     it('carries the capsules still falling into its own pool; a free slot or nonsense is not carried', () => {
         const falling = { active: true, capsule: 'cannon', x: 120, y: 300, carried: false } as const; // marked carried in the copy
         const star = { active: true, capsule: 'star', x: 220, y: 100, carried: false } as const;

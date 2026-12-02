@@ -4,8 +4,9 @@
 // question, whether the FIRST attempt was right. Unlike
 // QuizOverlay there is no retry: a wrong first attempt shows the
 // right answer for a moment and the next question follows. The
-// caller's `verdict` ends the run early (stop at a first miss,
-// pass or fail early); then a result line, then `onFinish`. A
+// caller's `verdict` may end the run early (pass or fail early;
+// 'stopped' too, which no game returns since 2026-12-01: the
+// upgrade quiz asks all N); then a result line, then `onFinish`. A
 // caller may add a `hint` under the title for the first question,
 // a `runHint` on that line after it while the run goes on, and hold
 // a run-ending miss's answer longer (`endRevealMs`).

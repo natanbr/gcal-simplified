@@ -2,12 +2,18 @@
 // Quiz Module — one N-question run (pure reducer)
 // Scores a fixed-length quiz in which only the FIRST try of each
 // question counts. The caller's `verdict` decides when the run
-// ends (stop at a first miss, pass or fail early, ...); reaching
+// ends (pass or fail early, stop at a first miss, ...); reaching
 // N answers always ends it. Game-agnostic: no game's rules here.
+// Today's callers: Microbe Patrol's continue quiz passes or fails
+// early; its upgrade quiz always asks all N (owner, 2026-12-01).
 // ⚠️  Internal to src/mission-control/games/quiz/ only.
 // ============================================================
 
-/** Where a run stands. Everything but 'pending' ends it. */
+/**
+ * Where a run stands. Everything but 'pending' ends it. No production verdict returns 'stopped' since
+ * 2026-12-01 (Microbe Patrol's upgrade quiz no longer stops at a first miss); it stays for a caller that
+ * ends a run early with neither a pass nor a fail, and the quiz module's tests still play it.
+ */
 export type QuizBatchVerdict = 'pending' | 'passed' | 'failed' | 'stopped' | 'done';
 export type QuizRunEnd = Exclude<QuizBatchVerdict, 'pending'>;
 export type QuizVerdictFn = (results: readonly boolean[]) => QuizBatchVerdict;
