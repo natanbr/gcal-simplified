@@ -34,10 +34,18 @@
 // test sets its clock is not seen, nor is a dispatch made before it; a pure
 // reducer test that never mounts the scheduler is not scanned; a call's
 // arguments are not followed (`new Date(t)` passes whatever `t` is);
-// SAVED_LONG_AGO is trusted by name, even a local one that shadows the kit's;
-// a spread after the timestamp (`{ timestamp: SAVED_LONG_AGO, ...overrides }`)
-// is read as the timestamp, though the spread can set it back to undefined
-// (review of PR 209, Codex).
+// SAVED_LONG_AGO is trusted by name, even a local one that shadows the kit's.
+// A spread after the `timestamp` (`{ timestamp: SAVED_LONG_AGO, ...overrides }`) is
+// refused as no timestamp, because the spread can set it back to undefined: one
+// before it (`{ ...base, timestamp: SAVED_LONG_AGO }`) is the timestamp (review of
+// PR 209, Codex). A spread after the `settings` counts as a possible window
+// change for the same reason.
+// Also not seen: an action composed from a spread without writing its own `type`
+// (`mcReducer(s, { ...base, timestamp: undefined })`); a test that mounts the
+// scheduler only through a component such as `<App />`; and a call with
+// arguments may still read the clock inside (the kit's `at()` counts from the
+// clock's date: before the fake clock a test chooses the time of day and a day
+// offset with it, not the date).
 //
 // verifiedRedBy: remove `timestamp: SAVED_LONG_AGO` from `tenSeconds()` in
 // useMissionScheduler.skipped-window.test.tsx — the last case names that file
@@ -45,8 +53,8 @@
 // schedulerTestKit.ts — the same, naming the kit, and the scanning case fails;
 // drop useRemoteControl.start.test.tsx from DELIBERATE — the last case names
 // its `retime` ("built outside a dispatch") (all three proven 2026-11-15); make the
-// kit's `timestamp` `new Date().toISOString()` — the classifier case for the real
-// clock goes red (proven 2026-11-16). Make SAVED_LONG_AGO itself
+// kit's `timestamp` `new Date().toISOString()` — the scanning case and the last
+// case go red (proven 2026-12-02). Make SAVED_LONG_AGO itself
 // `new Date().toISOString()` — the SAVED_LONG_AGO case goes red (before it, the
 // classifier trusted the name and every fixture saved at the real clock). Put
 // back the old name-only `namesAnInstant` (any timestamp but the real clock's
@@ -59,7 +67,12 @@
 // constInitializer — both scope cases go red: the five shadowing rows (a
 // parameter, an arrow's parameter, a `let`, a hoisted `var`, a loop variable)
 // are accepted, and the nearest `const` shadowing a real-clock one is refused
-// (proven 2026-11-27, the same review).
+// (proven 2026-11-27, the same review). Drop the spread clause from namesAnInstant
+// — the spread case goes red (proven 2026-11-29, the same review). Drop the
+// spread-after-settings clause from saveMayChangeWindow — its case goes red; ask
+// only whether the LAST property is a spread — the spread-after-timestamp case
+// goes red; collect `.test` files only — the file-name case goes red (all proven
+// 2026-12-02, Codex review of PR 218).
 // ============================================================
 
 import { describe, it, expect } from 'vitest';
@@ -124,9 +137,13 @@ function chosenInstant(value: ts.Expression, depth = 0): boolean {
     return false;
 }
 
-/** The action's `timestamp` names an instant the test chose (chosenInstant); `{ timestamp }` reads the name in scope there. */
-function namesAnInstant(p: ts.ObjectLiteralElementLike | undefined): boolean {
-    if (p === undefined) return false;
+/**
+ * The action's `timestamp` names an instant the test chose (chosenInstant); `{ timestamp }` reads the name
+ * in scope there. A spread after it can set it back to undefined, so it is not the one the test chose.
+ */
+function namesAnInstant(action: ts.ObjectLiteralExpression): boolean {
+    const p = property(action, 'timestamp');
+    if (p === undefined || action.properties.slice(action.properties.indexOf(p) + 1).some(ts.isSpreadAssignment)) return false;
     if (ts.isShorthandPropertyAssignment(p)) return chosenInstant(p.name);
     return ts.isPropertyAssignment(p) && chosenInstant(p.initializer);
 }
@@ -140,6 +157,13 @@ function mayChangeWindow(value: ts.Expression | undefined): boolean {
     }
     if (ts.isConditionalExpression(e)) return mayChangeWindow(e.whenTrue) || mayChangeWindow(e.whenFalse);
     return true;
+}
+
+/** A spread after the `settings` can replace them with ones that move a window, whatever is written out. */
+function saveMayChangeWindow(action: ts.ObjectLiteralExpression): boolean {
+    const p = property(action, 'settings');
+    if (p === undefined || action.properties.slice(action.properties.indexOf(p) + 1).some(ts.isSpreadAssignment)) return true;
+    return mayChangeWindow(ts.isPropertyAssignment(p) ? p.initializer : undefined);
 }
 
 /** Whose argument the literal is: a dispatch (stamped at the test's clock), mcReducer (a fixture), or neither. */
@@ -164,12 +188,11 @@ function settingsSaves(source: string, fileName = 'file.tsx'): Save[] {
             const type = property(node, 'type');
             const value = type && ts.isPropertyAssignment(type) ? skipWrappers(type.initializer) : undefined;
             if (value && (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) && value.text === 'SET_SETTINGS') {
-                const settings = property(node, 'settings');
                 saves.push({
                     line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
                     context: contextOf(node),
-                    window: mayChangeWindow(settings && ts.isPropertyAssignment(settings) ? settings.initializer : undefined),
-                    timestamp: namesAnInstant(property(node, 'timestamp')),
+                    window: saveMayChangeWindow(node),
+                    timestamp: namesAnInstant(node),
                 });
             }
         }
@@ -190,6 +213,9 @@ function mountsScheduler(source: string, fileName: string): boolean {
         && /\/(schedulerTestKit|useMissionScheduler)$/.test(s.moduleSpecifier.text));
 }
 
+/** The test file names vitest.config.ts collects. */
+const isTestFile = (name: string) => /\.(test|spec)\.tsx?$/.test(name);
+
 function testFilesUnder(dir: string, out: string[] = []): string[] {
     let entries: Dirent[];
     try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return out; }
@@ -197,7 +223,7 @@ function testFilesUnder(dir: string, out: string[] = []): string[] {
         const full = join(dir, dirent.name);
         if (!entryResolves(dirent, full)) continue;
         if (dirent.isDirectory()) testFilesUnder(full, out);
-        else if (/\.test\.tsx?$/.test(dirent.name)) out.push(full);
+        else if (isTestFile(dirent.name)) out.push(full);
     }
     return out;
 }
@@ -270,6 +296,26 @@ describe('the classifier', () => {
         ].map(src => one(src).map(s => refused(s, false)))).toEqual([[false], [false], [false], [false], [false], [false]]);
     });
 
+    it('refuses a timestamp that a spread after it may set back to undefined, and accepts one before it', () => {
+        const save = (...fields: string[]) => `mcReducer(s, { type: 'SET_SETTINGS', settings: { morningStartsAt: '07:00' }, ${fields.join(', ')} });`;
+        expect([
+            save('timestamp: SAVED_LONG_AGO', '...overrides'),
+            save('timestamp: at(8, 0)', 'extra: 1', '...overrides'),
+            save('timestamp: SAVED_LONG_AGO', '...overrides', 'extra: 1'),
+            save('...base', 'timestamp: SAVED_LONG_AGO'),
+        ].map(src => one(src).map(s => refused(s, false)))).toEqual([[true], [true], [true], [false]]);
+    });
+
+    it('reads a spread after the settings as one that may replace them', () => {
+        const save = (fields: string) => `mcReducer(s, { type: 'SET_SETTINGS', ${fields} });`;
+        expect([
+            save('settings: {}, timestamp: SAVED_LONG_AGO, ...overrides'),
+            save('settings: { creamTaskEnabled: true }, ...overrides'),
+            save('settings: {}, ...overrides, timestamp: SAVED_LONG_AGO'),
+            save('...base, settings: { creamTaskEnabled: true }'),
+        ].map(src => one(src).map(s => refused(s, false)))).toEqual([[true], [true], [false], [false]]);
+    });
+
     it('reads a computed settings key as one that may change a window', () => {
         expect(one("mcReducer(s, { type: 'SET_SETTINGS', settings: { [key]: '07:00' } });").map(s => refused(s, false))).toEqual([true]);
         expect(one("mcReducer(s, { type: 'SET_SETTINGS', settings: { [`${phase}StartsAt`]: '07:00' } });").map(s => refused(s, false))).toEqual([true]);
@@ -294,6 +340,10 @@ describe('the classifier', () => {
 describe('scheduler test fixtures save at an instant the test chose', () => {
     it("the kit's SAVED_LONG_AGO is long before any clock a test sets (the classifier trusts it by name)", () => {
         expect(Date.parse(SAVED_LONG_AGO), 'SAVED_LONG_AGO must be a fixed instant before 2000').toBeLessThan(Date.UTC(2000, 0, 1));
+    });
+
+    it('scans every file name Vitest collects as a test', () => {
+        expect(['a.test.ts', 'a.test.tsx', 'a.spec.ts', 'a.spec.tsx', 'a.ts', 'aTestKit.ts'].filter(isTestFile)).toEqual(['a.test.ts', 'a.test.tsx', 'a.spec.ts', 'a.spec.tsx']);
     });
 
     it('is actually scanning the scheduler tests and the kit', () => {
