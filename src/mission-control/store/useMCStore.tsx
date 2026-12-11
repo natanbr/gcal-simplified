@@ -107,6 +107,7 @@ export function loadPersistedStateWithRepairs(): { state: MCState; missionTimeRe
                     // The run's day and base length, kept only when real (missing: the derivations they replace).
                     occurrenceDate: isDateKey(savedM.occurrenceDate) ? savedM.occurrenceDate : undefined,
                     baseDurationMins: isValidDurationMins(savedM.baseDurationMins) ? savedM.baseDurationMins : undefined,
+                    peakDurationMins: isValidDurationMins(savedM.peakDurationMins) ? savedM.peakDurationMins : undefined,
                     // Icon + label come from the code; a Cream or School Bag task
                     // the saved run carried is kept, ticked or not (routineTasks.ts).
                     tasks: hydrateMissionTasks(defaultM.tasks, savedM.tasks),

@@ -19,6 +19,7 @@ export function freshAttempt(m: Mission, settings: MCSettings, nowIso: string): 
         startedAt: nowIso,
         durationMins,
         baseDurationMins: durationMins, // the +/- cap counts from it, not from a later Settings save
+        peakDurationMins: durationMins, // the bar's full width; a plus press past it raises it (missionEndAdjust.ts)
         loggedTimeoutAt: undefined, // a fresh attempt: a stale stamp capped the streak at 2
         whiningDetected: false,
         whiningLocked: false,
