@@ -3,6 +3,7 @@ import React from 'react';
 
 import { useLiveClock } from '../hooks/useLiveClock';
 import type { Mission } from '../types';
+import { missionBarTotalMins } from '../store/missionEndAdjust';
 
 interface MissionTimerDisplayProps {
     mission: Mission | null;
@@ -110,17 +111,12 @@ export function MissionDepletingBar({ mission, allDone, accent, onAdjust }: Miss
         const endMs = startMs + mission.durationMins * 60 * 1000;
         const remaining = Math.floor((endMs - now.getTime()) / 1000);
 
-        // ── Fixed pct calculation ────────────────────────────────────────────────
-        // BUG (old): pct = remainingSecs / (durationMins * 60)
-        //   → when durationMins changes, both numerator & denominator jump, causing
-        //     the bar to go the wrong direction (appears fuller after reducing time).
-        //
-        // FIX: pct = 1 - elapsed / totalMs, anchored on startedAt.
-        //   elapsed is stable regardless of durationMins adjustments, so the bar
-        //   correctly shows how much of the NEW total has been consumed already.
-        const totalMs = mission.durationMins * 60 * 1000;
-        const elapsedMs = now.getTime() - startMs;
-        const pctValue = totalMs > 0 ? Math.max(0, Math.min(100, (1 - elapsedMs / totalMs) * 100)) : 0;
+        // The bar is what is left of the run's full width: the longest it has
+        // been set to (missionBarTotalMins), so a minus press empties it (45/45
+        // −10 reads 35/45) and a plus press past that width raises it. Anchored
+        // on startedAt, so the bar never jumps the wrong way when the length moves.
+        const totalMs = (missionBarTotalMins(mission) ?? mission.durationMins) * 60 * 1000;
+        const pctValue = totalMs > 0 ? Math.max(0, Math.min(100, ((endMs - now.getTime()) / totalMs) * 100)) : 0;
 
         return {
             remainingSecs: remaining,

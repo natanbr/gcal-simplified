@@ -139,6 +139,24 @@ describe('MissionDepletingBar — progress calculation (bug regression)', () => 
         expect(pct).toBeLessThanOrEqual(73);
     });
 
+    // Owner request 2026-12-11: a minus press takes time off what is left, so the
+    // bar's full width is the longest the run has been set to (peakDurationMins).
+    it('a 30-min run cut to 25 keeps its full width: 15 of 30 left reads half full', () => {
+        render(<BarWrapper mission={makeMission({ durationMins: 25, peakDurationMins: 30 })} />);
+        expect(getBarFillWidth()).toBeCloseTo(50, 0);
+    });
+
+    it('cut at the start (30/30 −10) reads 20/30, not a full bar', () => {
+        render(<BarWrapper mission={makeMission({ startedAt: MOCK_NOW.toISOString(), durationMins: 20, peakDurationMins: 30 })} />);
+        expect(getBarFillWidth()).toBeCloseTo(66.7, 0);
+    });
+
+    it('a width below the current length is never used (a repair lengthened the run)', () => {
+        // 20 left of a 30-min run: 66.7 %, not 20/25 clamped to 100 %
+        render(<BarWrapper mission={makeMission({ durationMins: 30, peakDurationMins: 25 })} />);
+        expect(getBarFillWidth()).toBeCloseTo(66.7, 0);
+    });
+
     it('expired mission (elapsed > duration) — bar element is absent (returns null)', () => {
         const startedAt = new Date(MOCK_NOW.getTime() - 40 * 60 * 1000).toISOString();
         const mission = makeMission({ startedAt, durationMins: 30 });

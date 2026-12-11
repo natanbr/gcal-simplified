@@ -172,18 +172,19 @@ describe('hydration — a running mission’s stored day and base length', () =>
     }
 
     it('real ones survive a restart', () => {
-        const reloaded = restartRunning({ occurrenceDate: '2026-10-04', baseDurationMins: 60 });
-        expect(mission(reloaded, 'evening')).toMatchObject({ occurrenceDate: '2026-10-04', baseDurationMins: 60 });
+        const reloaded = restartRunning({ occurrenceDate: '2026-10-04', baseDurationMins: 60, peakDurationMins: 75 });
+        expect(mission(reloaded, 'evening')).toMatchObject({ occurrenceDate: '2026-10-04', baseDurationMins: 60, peakDurationMins: 75 });
     });
 
     it.each([
-        [{ occurrenceDate: 'tomorrow', baseDurationMins: 0 }],
-        [{ occurrenceDate: 20261004, baseDurationMins: null }],
-        [{ occurrenceDate: '2026-10-4', baseDurationMins: 1440 }],
+        [{ occurrenceDate: 'tomorrow', baseDurationMins: 0, peakDurationMins: 0 }],
+        [{ occurrenceDate: 20261004, baseDurationMins: null, peakDurationMins: null }],
+        [{ occurrenceDate: '2026-10-4', baseDurationMins: 1440, peakDurationMins: '75' }],
     ])('anything else is dropped: %j', (fields) => {
         const m = mission(restartRunning(fields), 'evening');
         expect(m.occurrenceDate).toBeUndefined();
         expect(m.baseDurationMins).toBeUndefined();
+        expect(m.peakDurationMins).toBeUndefined();
     });
 });
 

@@ -450,7 +450,7 @@ function _mcReducer(state: MCState, action: MCAction): MCState {
         case 'ADJUST_MISSION_END': {
             const adjusted = adjustedMissionEnd(state, action); // activityLog.ts mirrors this
             if (adjusted === null) return state;
-            return { ...state, missions: state.missions.map(m => (m.phase === action.missionPhase ? { ...m, durationMins: adjusted.durationMins } : m)) };
+            return { ...state, missions: state.missions.map(m => (m.phase === action.missionPhase ? { ...m, durationMins: adjusted.durationMins, peakDurationMins: adjusted.peakDurationMins } : m)) };
         }
 
         case 'CONSUME_CASE': {
